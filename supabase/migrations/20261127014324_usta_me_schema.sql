@@ -96,49 +96,6 @@ CREATE TABLE IF NOT EXISTS service_categories (
   sort_order int DEFAULT 0
 );
 
--- Admin check runs with the function owner's privileges to avoid recursive RLS checks.
-CREATE OR REPLACE FUNCTION public.current_user_is_admin()
-RETURNS boolean
-LANGUAGE sql
-STABLE
-SECURITY DEFINER
-SET search_path = public
-AS $
-  SELECT EXISTS (
-    SELECT 1 FROM public.user_profiles
-    WHERE id = auth.uid() AND role = 'admin'
-  );
-$;
-
-REVOKE ALL ON FUNCTION public.current_user_is_admin() FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION public.current_user_is_admin() TO authenticated;
-
--- Users may create their own profile, but cannot assign themselves an elevated role.
-CREATE OR REPLACE FUNCTION public.protect_user_profile_role()
-RETURNS trigger
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = public
-AS $
-BEGIN
-  IF TG_OP = 'INSERT' THEN
-    IF auth.uid() IS NOT NULL AND NEW.id = auth.uid() THEN
-      NEW.role := 'customer';
-    END IF;
-  ELSIF TG_OP = 'UPDATE' AND NEW.role IS DISTINCT FROM OLD.role THEN
-    IF auth.uid() IS NOT NULL AND NOT public.current_user_is_admin() THEN
-      RAISE EXCEPTION 'Only an administrator may change a user role';
-    END IF;
-  END IF;
-  RETURN NEW;
-END;
-$;
-
-DROP TRIGGER IF EXISTS protect_user_profile_role ON public.user_profiles;
-CREATE TRIGGER protect_user_profile_role
-BEFORE INSERT OR UPDATE OF role ON public.user_profiles
-FOR EACH ROW EXECUTE FUNCTION public.protect_user_profile_role();
-
 -- ── user_profiles ──
 CREATE TABLE IF NOT EXISTS user_profiles (
   id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
@@ -151,6 +108,49 @@ CREATE TABLE IF NOT EXISTS user_profiles (
   is_demo boolean NOT NULL DEFAULT false,
   created_at timestamptz NOT NULL DEFAULT now()
 );
+
+-- Admin check runs with the function owner's privileges to avoid recursive RLS checks.
+CREATE OR REPLACE FUNCTION public.current_user_is_admin()
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $function$
+  SELECT EXISTS (
+    SELECT 1 FROM public.user_profiles
+    WHERE id = auth.uid() AND role = 'admin'
+  );
+$function$;
+
+REVOKE ALL ON FUNCTION public.current_user_is_admin() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.current_user_is_admin() TO authenticated;
+
+-- Users may create their own profile, but cannot assign themselves an elevated role.
+CREATE OR REPLACE FUNCTION public.protect_user_profile_role()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $function$
+BEGIN
+  IF TG_OP = 'INSERT' THEN
+    IF auth.uid() IS NOT NULL AND NEW.id = auth.uid() THEN
+      NEW.role := 'customer';
+    END IF;
+  ELSIF TG_OP = 'UPDATE' AND NEW.role IS DISTINCT FROM OLD.role THEN
+    IF auth.uid() IS NOT NULL AND NOT public.current_user_is_admin() THEN
+      RAISE EXCEPTION 'Only an administrator may change a user role';
+    END IF;
+  END IF;
+  RETURN NEW;
+END;
+$function$;
+
+DROP TRIGGER IF EXISTS protect_user_profile_role ON public.user_profiles;
+CREATE TRIGGER protect_user_profile_role
+BEFORE INSERT OR UPDATE OF role ON public.user_profiles
+FOR EACH ROW EXECUTE FUNCTION public.protect_user_profile_role();
 
 -- ── provider_profiles ──
 CREATE TABLE IF NOT EXISTS provider_profiles (
@@ -314,7 +314,7 @@ DROP POLICY IF EXISTS "pp_update_own_or_admin" ON provider_profiles;
 CREATE POLICY "pp_update_own_or_admin" ON provider_profiles
   FOR UPDATE TO authenticated
   USING (auth.uid() = user_id OR public.current_user_is_admin())
-  WITH CHECK (auth.uid() = user_id OR EXISTS (SELECT 1 FROM user_profiles WHERE id = auth.uid() AND role = 'admin'));
+  WITH CHECK (auth.uid() = user_id OR public.current_user_is_admin());
 
 -- ── service_requests ──
 GRANT SELECT, INSERT, UPDATE ON service_requests TO authenticated;
@@ -325,8 +325,16 @@ CREATE POLICY "sr_read_parties" ON service_requests
   FOR SELECT TO authenticated
   USING (
     customer_id = auth.uid()
-    OR status = 'open'
-    OR EXISTS (SELECT 1 FROM user_profiles WHERE id = auth.uid() AND role = 'admin')
+    OR (
+      status = 'open'
+      AND EXISTS (
+        SELECT 1 FROM provider_profiles pp
+        WHERE pp.user_id = auth.uid()
+          AND service_requests.category = ANY(pp.categories)
+          AND service_requests.city = ANY(pp.coverage_areas)
+      )
+    )
+    OR public.current_user_is_admin()
     OR EXISTS (SELECT 1 FROM offers o WHERE o.request_id = service_requests.id AND o.provider_id = auth.uid())
   );
 
@@ -338,8 +346,8 @@ CREATE POLICY "sr_insert_own" ON service_requests
 DROP POLICY IF EXISTS "sr_update_own_or_admin" ON service_requests;
 CREATE POLICY "sr_update_own_or_admin" ON service_requests
   FOR UPDATE TO authenticated
-  USING (customer_id = auth.uid() OR EXISTS (SELECT 1 FROM user_profiles WHERE id = auth.uid() AND role = 'admin'))
-  WITH CHECK (customer_id = auth.uid() OR EXISTS (SELECT 1 FROM user_profiles WHERE id = auth.uid() AND role = 'admin'));
+  USING (customer_id = auth.uid() OR public.current_user_is_admin())
+  WITH CHECK (customer_id = auth.uid() OR public.current_user_is_admin());
 
 -- ── offers ──
 GRANT SELECT, INSERT, UPDATE ON offers TO authenticated;
@@ -351,7 +359,7 @@ CREATE POLICY "of_read_parties" ON offers
   USING (
     provider_id = auth.uid()
     OR EXISTS (SELECT 1 FROM service_requests WHERE id = offers.request_id AND customer_id = auth.uid())
-    OR EXISTS (SELECT 1 FROM user_profiles WHERE id = auth.uid() AND role = 'admin')
+    OR public.current_user_is_admin()
   );
 
 DROP POLICY IF EXISTS "of_insert_own" ON offers;
@@ -365,12 +373,12 @@ CREATE POLICY "of_update_parties" ON offers
   USING (
     provider_id = auth.uid()
     OR EXISTS (SELECT 1 FROM service_requests WHERE id = offers.request_id AND customer_id = auth.uid())
-    OR EXISTS (SELECT 1 FROM user_profiles WHERE id = auth.uid() AND role = 'admin')
+    OR public.current_user_is_admin()
   )
   WITH CHECK (
     provider_id = auth.uid()
     OR EXISTS (SELECT 1 FROM service_requests WHERE id = offers.request_id AND customer_id = auth.uid())
-    OR EXISTS (SELECT 1 FROM user_profiles WHERE id = auth.uid() AND role = 'admin')
+    OR public.current_user_is_admin()
   );
 
 -- ── messages ──
@@ -384,7 +392,7 @@ CREATE POLICY "msg_read_parties" ON messages
     sender_id = auth.uid()
     OR EXISTS (SELECT 1 FROM service_requests WHERE id::text = messages.thread_id AND customer_id = auth.uid())
     OR EXISTS (SELECT 1 FROM offers o WHERE o.request_id::text = messages.thread_id AND o.provider_id = auth.uid() AND o.status = 'accepted')
-    OR EXISTS (SELECT 1 FROM user_profiles WHERE id = auth.uid() AND role = 'admin')
+    OR public.current_user_is_admin()
   );
 
 DROP POLICY IF EXISTS "msg_insert_parties" ON messages;
@@ -424,7 +432,7 @@ CREATE POLICY "pay_read_own_or_admin" ON payment_records
   FOR SELECT TO authenticated
   USING (
     provider_id = auth.uid()
-    OR EXISTS (SELECT 1 FROM user_profiles WHERE id = auth.uid() AND role = 'admin')
+    OR public.current_user_is_admin()
   );
 
 DROP POLICY IF EXISTS "pay_insert_own" ON payment_records;
@@ -435,8 +443,8 @@ CREATE POLICY "pay_insert_own" ON payment_records
 DROP POLICY IF EXISTS "pay_update_admin" ON payment_records;
 CREATE POLICY "pay_update_admin" ON payment_records
   FOR UPDATE TO authenticated
-  USING (EXISTS (SELECT 1 FROM user_profiles WHERE id = auth.uid() AND role = 'admin'))
-  WITH CHECK (EXISTS (SELECT 1 FROM user_profiles WHERE id = auth.uid() AND role = 'admin'));
+  USING (public.current_user_is_admin())
+  WITH CHECK (public.current_user_is_admin());
 
 -- ── complaints ──
 GRANT SELECT, INSERT, UPDATE ON complaints TO authenticated;
@@ -448,7 +456,7 @@ CREATE POLICY "cmp_read_own_or_admin" ON complaints
   USING (
     filed_by = auth.uid()
     OR against_user_id = auth.uid()
-    OR EXISTS (SELECT 1 FROM user_profiles WHERE id = auth.uid() AND role = 'admin')
+    OR public.current_user_is_admin()
   );
 
 DROP POLICY IF EXISTS "cmp_insert_own" ON complaints;
@@ -459,8 +467,8 @@ CREATE POLICY "cmp_insert_own" ON complaints
 DROP POLICY IF EXISTS "cmp_update_admin" ON complaints;
 CREATE POLICY "cmp_update_admin" ON complaints
   FOR UPDATE TO authenticated
-  USING (EXISTS (SELECT 1 FROM user_profiles WHERE id = auth.uid() AND role = 'admin'))
-  WITH CHECK (EXISTS (SELECT 1 FROM user_profiles WHERE id = auth.uid() AND role = 'admin'));
+  USING (public.current_user_is_admin())
+  WITH CHECK (public.current_user_is_admin());
 
 -- ════════════════════════════════════════════
 -- Seed service_categories
