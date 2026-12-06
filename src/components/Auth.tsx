@@ -68,6 +68,7 @@ export function Auth({ navigate }: AuthProps) {
           setNotice(t('auth.confirmEmail'));
           return;
         }
+        if (!data.user) throw new Error(t('auth.signInFailed'));
 
         await finishSignIn(data.user.id);
       } else {
