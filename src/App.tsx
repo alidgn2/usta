@@ -51,7 +51,9 @@ function Shell({ route, navigate }: { route: string; navigate: (r: string) => vo
 export default function App() {
   return (
     <ToastProvider>
-      <SessionProvider>\n        <Router />\n      </SessionProvider>
+      <SessionProvider>
+        <Router />
+      </SessionProvider>
     </ToastProvider>
   );
 }
