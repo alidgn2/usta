@@ -228,8 +228,9 @@ export async function createOffer(providerId: string, input: CreateOfferInput): 
       price: input.price,
       estimated_days: input.estimatedDays,
       message: input.message,
-      fee_paid: true,
+      fee_paid: false,
       fee_amount: OFFER_FEE_EUR,
+      is_demo: false,
     })
     .select('*')
     .maybeSingle();
@@ -241,15 +242,7 @@ export async function createOffer(providerId: string, input: CreateOfferInput): 
   }
   if (!data) return { offer: null, error: 'Failed to create offer' };
 
-  // Record demo payment
-  await supabase.from('payment_records').insert({
-    provider_id: providerId,
-    request_id: input.requestId,
-    amount: OFFER_FEE_EUR,
-    type: 'offer_fee',
-    status: 'demo_completed',
-    is_demo: true,
-  });
+  // Offer is stored as unpaid until a real payment provider is integrated.
 
   return { offer: rowToOffer(data as OfferRow), error: null };
 }
