@@ -94,8 +94,9 @@ export async function createProviderProfileRow(
 export async function updateProviderProfile(
   profileId: string,
   patch: { business_name?: string; bio?: string; categories?: string[]; coverage_areas?: string[] },
-): Promise<void> {
-  await supabase.from('provider_profiles').update(patch).eq('id', profileId);
+ ): Promise<boolean> {
+  const { error } = await supabase.from('provider_profiles').update(patch).eq('id', profileId);
+  return !error;
 }
 
 export async function updateProviderVerification(profileId: string, verification: 'verified' | 'rejected' | 'pending'): Promise<void> {
