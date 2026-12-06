@@ -9,7 +9,7 @@ const VALID_ROUTES = new Set(['landing', 'how', 'auth', 'customer', 'provider', 
 function getInitialRoute(): string {
   if (typeof window === 'undefined') return 'landing';
   const hash = window.location.hash.slice(1);
-  const route = hash.replace(/^\\/+/, '').split('?')[0];
+  const route = hash.replace(/^\/+/, '').split('?')[0];
   return VALID_ROUTES.has(route) ? route : 'landing';
 }
 
