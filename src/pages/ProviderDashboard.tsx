@@ -16,7 +16,7 @@ import { CategoryIcon } from '@/components/CategoryIcon';
 import { RequestStatusBadge, OfferStatusBadge, VerificationBadge, Stars, DemoBadge } from '@/components/Badges';
 import { Avatar } from '@/components/Avatar';
 import { formatEur, formatDate, relativeTime } from '@/lib/format';
-import { fetchProviderProfile, fetchOpenRequestsForProvider, fetchOffersForProvider, createOffer as createOfferApi, updateProviderProfile as updateProviderProfileApi } from '@/data/api';
+import { fetchProviderProfile, fetchOpenRequestsForProvider, fetchOffersForProvider, createOffer as createOfferApi, updateProviderProfile as updateProviderProfileApi, createProviderProfileRow } from '@/data/api';
 
 export function ProviderDashboard() {
   const [tab, setTab] = useState<ProviderTab>('overview');
@@ -387,140 +387,88 @@ function Payments() {
 function ProfileView() {
   const { t } = useI18n();
   const { user } = useSession();
-  const store = useDataStore();
   const { toast } = useToasts();
-  const profile = store.profiles.find((p) => p.userId === user?.id);
+  const [profile, setProfile] = useState<import('@/types').ProviderProfile | null>(null);
+  const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState(false);
 
-  if (!user) return null;
+  const refresh = async () => {
+    if (!user) return;
+    const result = await fetchProviderProfile(user.id);
+    setProfile(result);
+    setLoading(false);
+  };
 
-  if (!profile) {
-    // prompt to create profile
-    return (
-      <div className="max-w-lg">
-        <h1 className="text-2xl font-bold text-forest-900 mb-6">{t('dash.profile')}</h1>
-        <div className="card p-6 text-center">
-          <Wrench size={40} className="mx-auto text-forest-300" />
-          <p className="mt-4 text-forest-700">{t('prov.businessName')}</p>
-          <button onClick={() => setEditing(true)} className="btn-primary mt-4">{t('common.save')}</button>
-        </div>
-        {editing && <ProfileEditor user={user} onClose={() => setEditing(false)} onSaved={() => { toast(t('common.save'), 'success'); setEditing(false); }} />}
-      </div>
-    );
-  }
+  useEffect(() => { refresh(); }, [user?.id]);
+  if (!user) return null;
 
   return (
     <div className="max-w-2xl">
       <h1 className="text-2xl font-bold text-forest-900 mb-6">{t('dash.profile')}</h1>
-      <div className="card p-6">
-        <div className="flex items-center gap-4">
-          <Avatar name={user.name} color={user.avatarColor} size={64} />
-          <div className="flex-1 min-w-0">
-            <p className="font-semibold text-lg text-forest-900">{profile.businessName}</p>
-            <p className="text-sm text-forest-500">{user.name}</p>
-            <div className="flex items-center gap-2 mt-1">
-              <Stars rating={profile.rating} size={12} />
-              <VerificationBadge status={profile.verification} />
-            </div>
+      {loading ? <p className="text-sm text-forest-500">{t('common.loading')}</p> : !profile ? (
+        <div className="card p-6 text-center"><Wrench size={40} className="mx-auto text-forest-300" /><p className="mt-4 text-forest-700">{t('prov.businessName')}</p><button onClick={() => setEditing(true)} className="btn-primary mt-4">{t('common.save')}</button></div>
+      ) : (
+        <div className="card p-6">
+          <div className="flex items-center gap-4"><Avatar name={user.name} color={user.avatarColor} size={64} /><div className="flex-1 min-w-0"><p className="font-semibold text-lg text-forest-900">{profile.businessName || user.name}</p><p className="text-sm text-forest-500">{user.name}</p><div className="flex items-center gap-2 mt-1"><Stars rating={profile.rating} size={12} /><VerificationBadge status={profile.verification} /></div></div></div>
+          <p className="text-sm text-forest-600 mt-4 leading-relaxed">{profile.bio}</p>
+          <div className="grid sm:grid-cols-2 gap-4 mt-5">
+            <div><p className="text-xs text-forest-400 mb-2">{t('prov.categories')}</p><div className="flex flex-wrap gap-1.5">{profile.categories.map((cat) => <span key={cat} className="badge bg-forest-100 text-forest-700"><CategoryIcon category={cat} className="size-3" />{t(`cat.${cat}`)}</span>)}</div></div>
+            <div><p className="text-xs text-forest-400 mb-2">{t('prov.coverage')}</p><div className="flex flex-wrap gap-1.5">{profile.coverageAreas.map((city) => <span key={city} className="badge bg-forest-50 text-forest-600 border border-forest-100"><MapPin size={10} />{t(`city.${city}`)}</span>)}</div></div>
           </div>
+          <div className="grid grid-cols-3 gap-4 mt-5 pt-5 border-t border-forest-50"><div><p className="font-display text-xl font-bold text-forest-900">{profile.jobsCompleted}</p><p className="text-xs text-forest-500">{t('prov.jobsCompleted')}</p></div><div><p className="font-display text-xl font-bold text-forest-900">{profile.reviewCount}</p><p className="text-xs text-forest-500">{t('dash.reviews')}</p></div><div><p className="font-display text-xl font-bold text-forest-900">{profile.rating.toFixed(1)}★</p><p className="text-xs text-forest-500">{t('prov.rating')}</p></div></div>
+          <button onClick={() => setEditing(true)} className="btn-secondary mt-6 w-full">{t('common.save')}</button>
         </div>
-        <p className="text-sm text-forest-600 mt-4 leading-relaxed">{profile.bio}</p>
-
-        <div className="grid sm:grid-cols-2 gap-4 mt-5">
-          <div>
-            <p className="text-xs text-forest-400 mb-2">{t('prov.categories')}</p>
-            <div className="flex flex-wrap gap-1.5">
-              {profile.categories.map((c) => <span key={c} className="badge bg-forest-100 text-forest-700"><CategoryIcon category={c} className="size-3" />{t(`cat.${c}`)}</span>)}
-            </div>
-          </div>
-          <div>
-            <p className="text-xs text-forest-400 mb-2">{t('prov.coverage')}</p>
-            <div className="flex flex-wrap gap-1.5">
-              {profile.coverageAreas.map((c) => <span key={c} className="badge bg-forest-50 text-forest-600 border border-forest-100"><MapPin size={10} />{t(`city.${c}`)}</span>)}
-            </div>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-3 gap-4 mt-5 pt-5 border-t border-forest-50">
-          <div><p className="font-display text-xl font-bold text-forest-900">{profile.jobsCompleted}</p><p className="text-xs text-forest-500">{t('prov.jobsCompleted')}</p></div>
-          <div><p className="font-display text-xl font-bold text-forest-900">{profile.reviewCount}</p><p className="text-xs text-forest-500">{t('dash.reviews')}</p></div>
-          <div><p className="font-display text-xl font-bold text-forest-900">{profile.rating.toFixed(1)}★</p><p className="text-xs text-forest-500">{t('prov.rating')}</p></div>
-        </div>
-
-        <button onClick={() => setEditing(true)} className="btn-secondary mt-6 w-full">{t('common.save')}</button>
-        {profile.isDemo && <p className="mt-4 text-xs text-sand-600 flex items-center gap-1.5"><AlertCircle size={14} />{t('footer.demoNote')}</p>}
-      </div>
-
-      {editing && <ProfileEditor user={user} existing={profile} onClose={() => setEditing(false)} onSaved={() => { toast(t('common.save'), 'success'); setEditing(false); }} />}
+      )}
+      {editing && <ProfileEditor user={user} existing={profile ?? undefined} onClose={() => setEditing(false)} onSaved={async () => { await refresh(); toast(t('common.save'), 'success'); setEditing(false); }} />}
     </div>
   );
 }
 
-function ProfileEditor({ user, existing, onClose, onSaved }: { user: import('@/types').User; existing?: import('@/types').ProviderProfile; onClose: () => void; onSaved: () => void }) {
+function ProfileEditor({ user, existing, onClose, onSaved }: { user: import('@/types').User; existing?: import('@/types').ProviderProfile; onClose: () => void; onSaved: () => void | Promise<void> }) {
   const { t } = useI18n();
-  const store = useDataStore();
   const [businessName, setBusinessName] = useState(existing?.businessName ?? '');
   const [bio, setBio] = useState(existing?.bio ?? '');
   const [categories, setCategories] = useState<string[]>(existing?.categories ?? []);
   const [coverage, setCoverage] = useState<string[]>(existing?.coverageAreas ?? []);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
 
-  const toggle = (arr: string[], set: (v: string[]) => void, val: string) => {
-    set(arr.includes(val) ? arr.filter((x) => x !== val) : [...arr, val]);
-  };
+  const toggle = (arr: string[], set: (v: string[]) => void, val: string) => set(arr.includes(val) ? arr.filter((x) => x !== val) : [...arr, val]);
 
-  const handleSave = () => {
-    if (existing) {
-      store.updateProfile(existing.id, { businessName, bio, categories, coverageAreas: coverage });
-    } else {
-      store.createProfile({ userId: user.id, businessName: businessName || user.name, bio, categories, coverageAreas: coverage });
+  const handleSave = async () => {
+    if (!businessName.trim() || categories.length === 0 || coverage.length === 0 || saving) {
+      setError('İşletme adı, en az bir hizmet kategorisi ve hizmet bölgesi seçmelisin.');
+      return;
     }
-    onSaved();
+    setSaving(true);
+    setError('');
+    try {
+      let saved = false;
+      if (existing) {
+        saved = await updateProviderProfileApi(existing.id, { business_name: businessName.trim(), bio: bio.trim(), categories, coverage_areas: coverage });
+      } else {
+        const created = await createProviderProfileRow(user.id, businessName.trim(), bio.trim(), categories, coverage);
+        saved = Boolean(created);
+      }
+      if (!saved) throw new Error('Profil kaydedilemedi. Birazdan tekrar deneyelim.');
+      await onSaved();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Profil kaydedilemedi.');
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
     <Modal open onClose={onClose} title={t('dash.profile')} size="lg">
       <div className="space-y-4">
-        <div>
-          <label className="label">{t('prov.businessName')}</label>
-          <input className="input" value={businessName} onChange={(e) => setBusinessName(e.target.value)} placeholder={user.name} />
-        </div>
-        <div>
-          <label className="label">{t('prov.bio')}</label>
-          <textarea className="input min-h-[90px] resize-y" value={bio} onChange={(e) => setBio(e.target.value)} />
-        </div>
-        <div>
-          <label className="label">{t('prov.categories')}</label>
-          <div className="flex flex-wrap gap-2">
-            {CATEGORIES.map((c) => (
-              <button
-                key={c}
-                onClick={() => toggle(categories, setCategories, c)}
-                className={`badge px-3 py-1.5 transition-colors ${categories.includes(c) ? 'bg-forest-600 text-white' : 'bg-forest-50 text-forest-600 border border-forest-100'}`}
-              >
-                <CategoryIcon category={c} className="size-3" />{t(`cat.${c}`)}
-              </button>
-            ))}
-          </div>
-        </div>
-        <div>
-          <label className="label">{t('prov.coverage')}</label>
-          <div className="flex flex-wrap gap-2">
-            {CITIES.map((c) => (
-              <button
-                key={c}
-                onClick={() => toggle(coverage, setCoverage, c)}
-                className={`badge px-3 py-1.5 transition-colors ${coverage.includes(c) ? 'bg-forest-600 text-white' : 'bg-forest-50 text-forest-600 border border-forest-100'}`}
-              >
-                <MapPin size={10} />{t(`city.${c}`)}
-              </button>
-            ))}
-          </div>
-        </div>
-        <div className="p-3 rounded-lg bg-sand-50 border border-sand-100 flex items-center gap-2">
-          <ShieldCheck size={18} className="text-sand-600" />
-          <p className="text-xs text-sand-700">{t('prov.uploadDoc')}</p>
-        </div>
-        <button onClick={handleSave} className="btn-primary w-full">{t('common.save')}</button>
+        <div><label className="label">{t('prov.businessName')}</label><input className="input" value={businessName} onChange={(e) => setBusinessName(e.target.value)} placeholder={user.name} /></div>
+        <div><label className="label">{t('prov.bio')}</label><textarea className="input min-h-[90px] resize-y" value={bio} onChange={(e) => setBio(e.target.value)} /></div>
+        <div><label className="label">{t('prov.categories')}</label><div className="flex flex-wrap gap-2">{CATEGORIES.map((cat) => <button key={cat} type="button" onClick={() => toggle(categories, setCategories, cat)} className={`badge px-3 py-1.5 transition-colors ${categories.includes(cat) ? 'bg-forest-600 text-white' : 'bg-forest-50 text-forest-600 border border-forest-100'}`}><CategoryIcon category={cat} className="size-3" />{t(`cat.${cat}`)}</button>)}</div></div>
+        <div><label className="label">{t('prov.coverage')}</label><div className="flex flex-wrap gap-2">{CITIES.map((city) => <button key={city} type="button" onClick={() => toggle(coverage, setCoverage, city)} className={`badge px-3 py-1.5 transition-colors ${coverage.includes(city) ? 'bg-forest-600 text-white' : 'bg-forest-50 text-forest-600 border border-forest-100'}`}><MapPin size={10} />{t(`city.${city}`)}</button>)}</div></div>
+        <div className="p-3 rounded-lg bg-sand-50 border border-sand-100 flex items-center gap-2"><ShieldCheck size={18} className="text-sand-600" /><p className="text-xs text-sand-700">{t('prov.uploadDoc')}</p></div>
+        {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
+        <button onClick={handleSave} disabled={saving} className="btn-primary w-full">{saving ? t('common.loading') : t('common.save')}</button>
       </div>
     </Modal>
   );
