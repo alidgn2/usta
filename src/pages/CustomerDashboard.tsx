@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   FilePlus2, Inbox, MessageSquare, Star, TrendingUp, ArrowRight,
   Check, X, MapPin, Calendar, Wallet, Eye, AlertCircle,
@@ -16,6 +16,7 @@ import { CategoryIcon } from '@/components/CategoryIcon';
 import { RequestStatusBadge, OfferStatusBadge, VerificationBadge, Stars, DemoBadge } from '@/components/Badges';
 import { Avatar } from '@/components/Avatar';
 import { formatEur, formatDate, relativeTime } from '@/lib/format';
+import { createRequest as createRequestApi, fetchMyRequests, fetchOffersForRequest, type CreateRequestInput } from '@/data/api';
 
 export function CustomerDashboard() {
   const [tab, setTab] = useState<CustomerTab>('overview');
@@ -101,7 +102,7 @@ function StatCard({ icon, label, value, sub }: { icon: React.ReactNode; label: s
 function CreateRequest({ onDone }: { onDone: () => void }) {
   const { t } = useI18n();
   const { user } = useSession();
-  const store = useDataStore();
+  const [saving, setSaving] = useState(false);
   const { toast } = useToasts();
 
   const [title, setTitle] = useState('');
@@ -112,9 +113,10 @@ function CreateRequest({ onDone }: { onDone: () => void }) {
   const [budget, setBudget] = useState('');
   const [photos, setPhotos] = useState<string[]>([]);
 
-  const handleSubmit = () => {
-    if (!title.trim() || !description.trim() || !user) return;
-    store.createRequest({
+  const handleSubmit = async () => {
+    if (!title.trim() || !description.trim() || !user || saving) return;
+    setSaving(true);
+    const input: CreateRequestInput = {
       customerId: user.id,
       title: title.trim(),
       category,
@@ -122,10 +124,18 @@ function CreateRequest({ onDone }: { onDone: () => void }) {
       description: description.trim(),
       preferredDate: preferredDate || new Date().toISOString().slice(0, 10),
       budget: budget ? Number(budget) : undefined,
-      photoUrls: photos,
-    });
-    toast(t('req.created'), 'success');
-    onDone();
+      photoUrls: [],
+    };
+    try {
+      const created = await createRequestApi(user.id, input);
+      if (!created) throw new Error('Talep kaydedilemedi. Supabase izinlerini ve veritabanını kontrol edelim.');
+      toast(t('req.created'), 'success');
+      onDone();
+    } catch (error) {
+      toast(error instanceof Error ? error.message : 'Talep oluşturulamadı.', 'error');
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -183,8 +193,8 @@ function CreateRequest({ onDone }: { onDone: () => void }) {
           </div>
           <p className="text-xs text-forest-400 mt-1.5">{t('req.photosHint')}</p>
         </div>
-        <button onClick={handleSubmit} disabled={!title.trim() || !description.trim()} className="btn-primary w-full">
-          {t('req.submit')}
+        <button onClick={handleSubmit} disabled={!title.trim() || !description.trim() || saving} className="btn-primary w-full">
+          {saving ? t('common.loading') : t('req.submit')}
           <ArrowRight size={18} />
         </button>
       </div>
