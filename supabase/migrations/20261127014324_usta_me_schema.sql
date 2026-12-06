@@ -96,6 +96,49 @@ CREATE TABLE IF NOT EXISTS service_categories (
   sort_order int DEFAULT 0
 );
 
+-- Admin check runs with the function owner's privileges to avoid recursive RLS checks.
+CREATE OR REPLACE FUNCTION public.current_user_is_admin()
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $
+  SELECT EXISTS (
+    SELECT 1 FROM public.user_profiles
+    WHERE id = auth.uid() AND role = 'admin'
+  );
+$;
+
+REVOKE ALL ON FUNCTION public.current_user_is_admin() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.current_user_is_admin() TO authenticated;
+
+-- Users may create their own profile, but cannot assign themselves an elevated role.
+CREATE OR REPLACE FUNCTION public.protect_user_profile_role()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $
+BEGIN
+  IF TG_OP = 'INSERT' THEN
+    IF auth.uid() IS NOT NULL AND NEW.id = auth.uid() THEN
+      NEW.role := 'customer';
+    END IF;
+  ELSIF TG_OP = 'UPDATE' AND NEW.role IS DISTINCT FROM OLD.role THEN
+    IF auth.uid() IS NOT NULL AND NOT public.current_user_is_admin() THEN
+      RAISE EXCEPTION 'Only an administrator may change a user role';
+    END IF;
+  END IF;
+  RETURN NEW;
+END;
+$;
+
+DROP TRIGGER IF EXISTS protect_user_profile_role ON public.user_profiles;
+CREATE TRIGGER protect_user_profile_role
+BEFORE INSERT OR UPDATE OF role ON public.user_profiles
+FOR EACH ROW EXECUTE FUNCTION public.protect_user_profile_role();
+
 -- ── user_profiles ──
 CREATE TABLE IF NOT EXISTS user_profiles (
   id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
@@ -241,7 +284,7 @@ GRANT SELECT, INSERT, UPDATE ON user_profiles TO authenticated;
 DROP POLICY IF EXISTS "up_read_own_or_admin" ON user_profiles;
 CREATE POLICY "up_read_own_or_admin" ON user_profiles
   FOR SELECT TO authenticated
-  USING (auth.uid() = id OR EXISTS (SELECT 1 FROM user_profiles up WHERE up.id = auth.uid() AND up.role = 'admin'));
+  USING (auth.uid() = id OR public.current_user_is_admin());
 
 DROP POLICY IF EXISTS "up_insert_own" ON user_profiles;
 CREATE POLICY "up_insert_own" ON user_profiles
@@ -270,7 +313,7 @@ CREATE POLICY "pp_insert_own" ON provider_profiles
 DROP POLICY IF EXISTS "pp_update_own_or_admin" ON provider_profiles;
 CREATE POLICY "pp_update_own_or_admin" ON provider_profiles
   FOR UPDATE TO authenticated
-  USING (auth.uid() = user_id OR EXISTS (SELECT 1 FROM user_profiles WHERE id = auth.uid() AND role = 'admin'))
+  USING (auth.uid() = user_id OR public.current_user_is_admin())
   WITH CHECK (auth.uid() = user_id OR EXISTS (SELECT 1 FROM user_profiles WHERE id = auth.uid() AND role = 'admin'));
 
 -- ── service_requests ──
