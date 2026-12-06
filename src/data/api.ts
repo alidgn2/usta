@@ -1,0 +1,363 @@
+import { supabase } from '@/lib/supabase';
+import { OFFER_FEE_EUR } from '@/constants';
+import type {
+  User, ProviderProfile, ServiceRequest, Offer, Message, Review, PaymentRecord, Complaint,
+} from '@/types';
+import {
+  rowToUser, rowToProviderProfile, rowToServiceRequest, rowToOffer,
+  rowToMessage, rowToReview, rowToPayment, rowToComplaint,
+  type UserProfileRow, type ProviderProfileRow, type ServiceRequestRow,
+  type OfferRow, type MessageRow, type ReviewRow, type PaymentRecordRow, type ComplaintRow,
+} from '@/lib/mappers';
+
+// ─────────────────────────────────────────────────────────────
+// Async data API backed by Supabase.
+// All reads/writes go through RLS-enforced policies.
+// ─────────────────────────────────────────────────────────────
+
+export interface CreateRequestInput {
+  title: string;
+  category: string;
+  city: string;
+  description: string;
+  preferredDate: string;
+  budget?: number;
+  photoUrls: string[];
+}
+
+export interface CreateOfferInput {
+  requestId: string;
+  price: number;
+  estimatedDays: number;
+  message: string;
+}
+
+// ── Auth helpers ──
+export async function signUpWithEmail(email: string, password: string): Promise<{ user: User | null; error: string | null }> {
+  const { data, error } = await supabase.auth.signUp({ email, password });
+  if (error) return { user: null, error: error.message };
+  if (!data.user) return { user: null, error: 'No user returned' };
+  // Profile will be created after signup via the createProfile call
+  return { user: null, error: null }; // caller will create profile then sign in
+}
+
+export async function signInWithEmail(email: string, password: string): Promise<{ error: string | null }> {
+  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  return { error: error?.message ?? null };
+}
+
+// ── Profile creation (after auth signup) ──
+export async function createUserProfile(
+  userId: string,
+  role: 'customer' | 'provider',
+  name: string,
+  phone: string,
+  city: string,
+): Promise<User | null> {
+  const avatarColors = ['#2e6150', '#3f7a63', '#5e9880', '#a96b46', '#c08454', '#8b5238', '#264e41', '#6f4330'];
+  const row: Partial<UserProfileRow> = {
+    id: userId,
+    role,
+    name,
+    phone,
+    city,
+    avatar_color: avatarColors[Math.floor(Math.random() * avatarColors.length)],
+    is_demo: false,
+  };
+  const { data, error } = await supabase.from('user_profiles').insert(row).select('*').maybeSingle();
+  if (error || !data) return null;
+  return rowToUser(data as UserProfileRow);
+}
+
+export async function createProviderProfileRow(
+  userId: string,
+  businessName: string,
+  bio: string,
+  categories: string[],
+  coverageAreas: string[],
+): Promise<ProviderProfile | null> {
+  const { data, error } = await supabase
+    .from('provider_profiles')
+    .insert({
+      user_id: userId,
+      business_name: businessName,
+      bio,
+      categories,
+      coverage_areas: coverageAreas,
+    })
+    .select('*')
+    .maybeSingle();
+  if (error || !data) return null;
+  return rowToProviderProfile(data as ProviderProfileRow);
+}
+
+export async function updateProviderProfile(
+  profileId: string,
+  patch: { business_name?: string; bio?: string; categories?: string[]; coverage_areas?: string[] },
+): Promise<void> {
+  await supabase.from('provider_profiles').update(patch).eq('id', profileId);
+}
+
+export async function updateProviderVerification(profileId: string, verification: 'verified' | 'rejected' | 'pending'): Promise<void> {
+  await supabase.from('provider_profiles').update({ verification }).eq('id', profileId);
+}
+
+// ── Fetch helpers ──
+export async function fetchProviderProfile(userId: string): Promise<ProviderProfile | null> {
+  const { data, error } = await supabase
+    .from('provider_profiles')
+    .select('*')
+    .eq('user_id', userId)
+    .maybeSingle();
+  if (error || !data) return null;
+  return rowToProviderProfile(data as ProviderProfileRow);
+}
+
+export async function fetchAllProviderProfiles(): Promise<ProviderProfile[]> {
+  const { data, error } = await supabase.from('provider_profiles').select('*');
+  if (error || !data) return [];
+  return (data as ProviderProfileRow[]).map(rowToProviderProfile);
+}
+
+export async function fetchAllUsers(): Promise<User[]> {
+  const { data, error } = await supabase.from('user_profiles').select('*');
+  if (error || !data) return [];
+  return (data as UserProfileRow[]).map(rowToUser);
+}
+
+export async function fetchUserById(id: string): Promise<User | null> {
+  const { data, error } = await supabase.from('user_profiles').select('*').eq('id', id).maybeSingle();
+  if (error || !data) return null;
+  return rowToUser(data as UserProfileRow);
+}
+
+// ── Service requests ──
+export async function fetchMyRequests(customerId: string): Promise<ServiceRequest[]> {
+  const { data, error } = await supabase
+    .from('service_requests')
+    .select('*')
+    .eq('customer_id', customerId)
+    .order('created_at', { ascending: false });
+  if (error || !data) return [];
+  return (data as ServiceRequestRow[]).map(rowToServiceRequest);
+}
+
+export async function fetchAllRequests(): Promise<ServiceRequest[]> {
+  const { data, error } = await supabase.from('service_requests').select('*').order('created_at', { ascending: false });
+  if (error || !data) return [];
+  return (data as ServiceRequestRow[]).map(rowToServiceRequest);
+}
+
+export async function fetchOpenRequestsForProvider(profile: ProviderProfile): Promise<ServiceRequest[]> {
+  const { data, error } = await supabase
+    .from('service_requests')
+    .select('*')
+    .eq('status', 'open')
+    .in('city', profile.coverageAreas.length ? profile.coverageAreas : ['none'])
+    .in('category', profile.categories.length ? profile.categories : ['none'])
+    .order('created_at', { ascending: false });
+  if (error || !data) return [];
+  return (data as ServiceRequestRow[]).map(rowToServiceRequest);
+}
+
+export async function createRequest(customerId: string, input: CreateRequestInput): Promise<ServiceRequest | null> {
+  const { data, error } = await supabase
+    .from('service_requests')
+    .insert({
+      customer_id: customerId,
+      title: input.title,
+      category: input.category,
+      city: input.city,
+      description: input.description,
+      photo_urls: input.photoUrls,
+      preferred_date: input.preferredDate || null,
+      budget: input.budget ?? null,
+    })
+    .select('*')
+    .maybeSingle();
+  if (error || !data) return null;
+  return rowToServiceRequest(data as ServiceRequestRow);
+}
+
+export async function updateRequest(id: string, patch: { status?: string; title?: string; description?: string; budget?: number; preferred_date?: string; category?: string; city?: string }): Promise<void> {
+  await supabase.from('service_requests').update(patch).eq('id', id);
+}
+
+// ── Offers ──
+export async function fetchOffersForRequest(requestId: string): Promise<Offer[]> {
+  const { data, error } = await supabase
+    .from('offers')
+    .select('*')
+    .eq('request_id', requestId)
+    .order('created_at', { ascending: true });
+  if (error || !data) return [];
+  return (data as OfferRow[]).map(rowToOffer);
+}
+
+export async function fetchOffersForProvider(providerId: string): Promise<Offer[]> {
+  const { data, error } = await supabase
+    .from('offers')
+    .select('*')
+    .eq('provider_id', providerId)
+    .order('created_at', { ascending: false });
+  if (error || !data) return [];
+  return (data as OfferRow[]).map(rowToOffer);
+}
+
+export async function fetchAllOffers(): Promise<Offer[]> {
+  const { data, error } = await supabase.from('offers').select('*').order('created_at', { ascending: false });
+  if (error || !data) return [];
+  return (data as OfferRow[]).map(rowToOffer);
+}
+
+export async function createOffer(providerId: string, input: CreateOfferInput): Promise<{ offer: Offer | null; error: string | null }> {
+  // Check if already sent an offer (DB enforces unique, but we check for better error message)
+  const { data: existing } = await supabase
+    .from('offers')
+    .select('id')
+    .eq('request_id', input.requestId)
+    .eq('provider_id', providerId)
+    .maybeSingle();
+  if (existing) return { offer: null, error: 'already_sent' };
+
+  const { data, error } = await supabase
+    .from('offers')
+    .insert({
+      request_id: input.requestId,
+      provider_id: providerId,
+      price: input.price,
+      estimated_days: input.estimatedDays,
+      message: input.message,
+      fee_paid: true,
+      fee_amount: OFFER_FEE_EUR,
+    })
+    .select('*')
+    .maybeSingle();
+
+  if (error) {
+    // Unique constraint violation
+    if (error.code === '23505') return { offer: null, error: 'already_sent' };
+    return { offer: null, error: error.message };
+  }
+  if (!data) return { offer: null, error: 'Failed to create offer' };
+
+  // Record demo payment
+  await supabase.from('payment_records').insert({
+    provider_id: providerId,
+    request_id: input.requestId,
+    amount: OFFER_FEE_EUR,
+    type: 'offer_fee',
+    status: 'demo_completed',
+    is_demo: true,
+  });
+
+  return { offer: rowToOffer(data as OfferRow), error: null };
+}
+
+export async function updateOffer(id: string, patch: { status?: string }): Promise<void> {
+  await supabase.from('offers').update(patch).eq('id', id);
+}
+
+// ── Messages ──
+export async function fetchMessagesForThread(threadId: string): Promise<Message[]> {
+  const { data, error } = await supabase
+    .from('messages')
+    .select('*')
+    .eq('thread_id', threadId)
+    .order('created_at', { ascending: true });
+  if (error || !data) return [];
+  return (data as MessageRow[]).map(rowToMessage);
+}
+
+export async function sendMessage(senderId: string, threadId: string, text: string): Promise<Message | null> {
+  const { data, error } = await supabase
+    .from('messages')
+    .insert({ thread_id: threadId, sender_id: senderId, text })
+    .select('*')
+    .maybeSingle();
+  if (error || !data) return null;
+  return rowToMessage(data as MessageRow);
+}
+
+// ── Reviews ──
+export async function fetchReviewsForCustomer(customerId: string): Promise<Review[]> {
+  const { data, error } = await supabase
+    .from('reviews')
+    .select('*')
+    .eq('customer_id', customerId)
+    .order('created_at', { ascending: false });
+  if (error || !data) return [];
+  return (data as ReviewRow[]).map(rowToReview);
+}
+
+export async function fetchReviewsForProvider(providerId: string): Promise<Review[]> {
+  const { data, error } = await supabase
+    .from('reviews')
+    .select('*')
+    .eq('provider_id', providerId)
+    .order('created_at', { ascending: false });
+  if (error || !data) return [];
+  return (data as ReviewRow[]).map(rowToReview);
+}
+
+export async function createReview(
+  requestId: string, providerId: string, customerId: string, rating: number, comment: string,
+): Promise<Review | null> {
+  const { data, error } = await supabase
+    .from('reviews')
+    .insert({ request_id: requestId, provider_id: providerId, customer_id: customerId, rating, comment })
+    .select('*')
+    .maybeSingle();
+  if (error || !data) return null;
+
+  // Update provider rating (read all reviews for provider, recompute)
+  const allReviews = await fetchReviewsForProvider(providerId);
+  if (allReviews.length > 0) {
+    const avg = allReviews.reduce((s, r) => s + r.rating, 0) / allReviews.length;
+    await supabase
+      .from('provider_profiles')
+      .update({ rating: Math.round(avg * 10) / 10, review_count: allReviews.length })
+      .eq('user_id', providerId);
+  }
+
+  return rowToReview(data as ReviewRow);
+}
+
+// ── Payments ──
+export async function fetchPaymentsForProvider(providerId: string): Promise<PaymentRecord[]> {
+  const { data, error } = await supabase
+    .from('payment_records')
+    .select('*')
+    .eq('provider_id', providerId)
+    .order('created_at', { ascending: false });
+  if (error || !data) return [];
+  return (data as PaymentRecordRow[]).map(rowToPayment);
+}
+
+export async function fetchAllPayments(): Promise<PaymentRecord[]> {
+  const { data, error } = await supabase.from('payment_records').select('*').order('created_at', { ascending: false });
+  if (error || !data) return [];
+  return (data as PaymentRecordRow[]).map(rowToPayment);
+}
+
+export async function createRefund(paymentId: string, providerId: string, requestId: string, amount: number): Promise<void> {
+  await supabase.from('payment_records').insert({
+    provider_id: providerId,
+    request_id: requestId,
+    amount,
+    type: 'refund',
+    status: 'demo_completed',
+    is_demo: true,
+  });
+}
+
+// ── Complaints ──
+export async function fetchComplaints(): Promise<Complaint[]> {
+  const { data, error } = await supabase.from('complaints').select('*').order('created_at', { ascending: false });
+  if (error || !data) return [];
+  return (data as ComplaintRow[]).map(rowToComplaint);
+}
+
+export async function updateComplaintStatus(id: string, status: 'open' | 'resolved' | 'dismissed'): Promise<void> {
+  await supabase.from('complaints').update({ status }).eq('id', id);
+}
