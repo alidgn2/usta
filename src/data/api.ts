@@ -143,6 +143,12 @@ export async function fetchMyRequests(customerId: string): Promise<ServiceReques
   return (data as ServiceRequestRow[]).map(rowToServiceRequest);
 }
 
+export async function fetchRequestById(id: string): Promise<ServiceRequest | null> {
+  const { data, error } = await supabase.from('service_requests').select('*').eq('id', id).maybeSingle();
+  if (error || !data) return null;
+  return rowToServiceRequest(data as ServiceRequestRow);
+}
+
 export async function fetchAllRequests(): Promise<ServiceRequest[]> {
   const { data, error } = await supabase.from('service_requests').select('*').order('created_at', { ascending: false });
   if (error || !data) return [];
