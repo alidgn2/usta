@@ -249,9 +249,12 @@ export async function createOffer(providerId: string, input: CreateOfferInput): 
   }
   if (!data) return { offer: null, error: 'Failed to create offer' };
 
-  // Offer is stored as unpaid until a real payment provider is integrated.
+  const offer = rowToOffer(data as OfferRow);
 
-  return { offer: rowToOffer(data as OfferRow), error: null };
+  // Record the illustrative €1.50 demo fee server-side (client cannot forge payment rows).
+  await supabase.rpc('record_offer_fee_demo', { p_request_id: input.requestId });
+
+  return { offer, error: null };
 }
 
 export async function updateOffer(id: string, patch: { status?: string }): Promise<void> {
@@ -340,15 +343,9 @@ export async function fetchAllPayments(): Promise<PaymentRecord[]> {
   return (data as PaymentRecordRow[]).map(rowToPayment);
 }
 
-export async function createRefund(paymentId: string, providerId: string, requestId: string, amount: number): Promise<void> {
-  await supabase.from('payment_records').insert({
-    provider_id: providerId,
-    request_id: requestId,
-    amount,
-    type: 'refund',
-    status: 'demo_completed',
-    is_demo: true,
-  });
+export async function createRefund(paymentId: string): Promise<{ error: string | null }> {
+  const { error } = await supabase.rpc('create_refund_admin', { p_payment_id: paymentId });
+  return { error: error?.message ?? null };
 }
 
 // ── Complaints ──
