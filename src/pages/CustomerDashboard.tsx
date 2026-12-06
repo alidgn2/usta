@@ -36,57 +36,42 @@ export function CustomerDashboard() {
 function Overview({ onTab }: { onTab: (t: CustomerTab) => void }) {
   const { t } = useI18n();
   const { user } = useSession();
-  const store = useDataStore();
-  const myRequests = store.requests.filter((r) => r.customerId === user?.id);
+  const [myRequests, setMyRequests] = useState<ServiceRequest[]>([]);
+  const [totalOffers, setTotalOffers] = useState(0);
+
+  useEffect(() => {
+    if (!user) return;
+    let active = true;
+    fetchMyRequests(user.id).then(async (rows) => {
+      const counts = await Promise.all(rows.map((request) => fetchOffersForRequest(request.id).then((offers) => offers.length)));
+      if (active) {
+        setMyRequests(rows);
+        setTotalOffers(counts.reduce((sum, count) => sum + count, 0));
+      }
+    });
+    return () => { active = false; };
+  }, [user?.id]);
+
   const openCount = myRequests.filter((r) => r.status === 'open').length;
-  const totalOffers = myRequests.reduce((sum, r) => sum + store.offers.filter((o) => o.requestId === r.id).length, 0);
   const completed = myRequests.filter((r) => r.status === 'completed').length;
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-forest-900">{t('auth.welcome')}, {user?.name}</h1>
-        <p className="text-sm text-forest-500 mt-1">{t('dash.overview')}</p>
-      </div>
-
+      <div><h1 className="text-2xl font-bold text-forest-900">{t('auth.welcome')}, {user?.name}</h1><p className="text-sm text-forest-500 mt-1">{t('dash.overview')}</p></div>
       <div className="grid sm:grid-cols-3 gap-4">
         <StatCard icon={<Inbox size={20} />} label={t('dash.myRequests')} value={String(myRequests.length)} sub={`${openCount} ${t('req.open').toLowerCase()}`} />
         <StatCard icon={<MessageSquare size={20} />} label={t('dash.offers')} value={String(totalOffers)} />
         <StatCard icon={<Check size={20} />} label={t('req.completed')} value={String(completed)} />
       </div>
-
       <div className="card p-5">
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="font-semibold text-forest-900">{t('dash.createRequest')}</h2>
-          <button onClick={() => onTab('create')} className="btn-primary text-sm px-4 py-2">
-            <FilePlus2 size={16} /> {t('dash.createRequest')}
-          </button>
-        </div>
-        {myRequests.length === 0 ? (
-          <EmptyState icon={<Inbox size={40} />} title={t('req.empty')} description={t('app.description')} action={
-            <button onClick={() => onTab('create')} className="btn-primary">{t('req.emptyCta')}</button>
-          } />
-        ) : (
-          <div className="space-y-2">
-            {myRequests.slice(0, 3).map((r) => (
-              <button key={r.id} onClick={() => onTab('requests')} className="flex items-center gap-3 w-full p-3 rounded-lg hover:bg-forest-50 transition-colors text-left">
-                <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-forest-100 text-forest-700 shrink-0">
-                  <CategoryIcon category={r.category} className="size-5" />
-                </span>
-                <span className="flex-1 min-w-0">
-                  <span className="block text-sm font-medium text-forest-900 truncate">{r.title}</span>
-                  <span className="block text-xs text-forest-500">{t(`city.${r.city}`)} • {relativeTime(r.createdAt)}</span>
-                </span>
-                <RequestStatusBadge status={r.status} />
-              </button>
-            ))}
-          </div>
+        <div className="flex items-center justify-between mb-4"><h2 className="font-semibold text-forest-900">{t('dash.createRequest')}</h2><button onClick={() => onTab('create')} className="btn-primary text-sm px-4 py-2"><FilePlus2 size={16} /> {t('dash.createRequest')}</button></div>
+        {myRequests.length === 0 ? <EmptyState icon={<Inbox size={40} />} title={t('req.empty')} description={t('app.description')} action={<button onClick={() => onTab('create')} className="btn-primary">{t('req.emptyCta')}</button>} /> : (
+          <div className="space-y-2">{myRequests.slice(0, 3).map((r) => <button key={r.id} onClick={() => onTab('requests')} className="flex items-center gap-3 w-full p-3 rounded-lg hover:bg-forest-50 transition-colors text-left"><span className="flex h-9 w-9 items-center justify-center rounded-lg bg-forest-100 text-forest-700 shrink-0"><CategoryIcon category={r.category} className="size-5" /></span><span className="flex-1 min-w-0"><span className="block text-sm font-medium text-forest-900 truncate">{r.title}</span><span className="block text-xs text-forest-500">{t(`city.${r.city}`)} • {relativeTime(r.createdAt)}</span></span><RequestStatusBadge status={r.status} /></button>)}</div>
         )}
       </div>
     </div>
   );
 }
-
 function StatCard({ icon, label, value, sub }: { icon: React.ReactNode; label: string; value: string; sub?: string }) {
   return (
     <div className="card p-5">
