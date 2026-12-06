@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Inbox, FilePlus2, MessageSquare, Wallet, TrendingUp, ArrowRight,
   MapPin, Calendar, Check, Eye, AlertCircle, Star, Wrench, Send, ShieldCheck,
@@ -16,6 +16,7 @@ import { CategoryIcon } from '@/components/CategoryIcon';
 import { RequestStatusBadge, OfferStatusBadge, VerificationBadge, Stars, DemoBadge } from '@/components/Badges';
 import { Avatar } from '@/components/Avatar';
 import { formatEur, formatDate, relativeTime } from '@/lib/format';
+import { fetchProviderProfile, fetchOpenRequestsForProvider, fetchOffersForProvider, createOffer as createOfferApi, updateProviderProfile as updateProviderProfileApi } from '@/data/api';
 
 export function ProviderDashboard() {
   const [tab, setTab] = useState<ProviderTab>('overview');
@@ -108,162 +109,121 @@ function StatCard({ icon, label, value }: { icon: React.ReactNode; label: string
 function BrowseRequests() {
   const { t } = useI18n();
   const { user } = useSession();
-  const store = useDataStore();
   const { toast } = useToasts();
+  const [profile, setProfile] = useState<import('@/types').ProviderProfile | null>(null);
+  const [requests, setRequests] = useState<ServiceRequest[]>([]);
+  const [myOffers, setMyOffers] = useState<Offer[]>([]);
+  const [loading, setLoading] = useState(true);
   const [offerTarget, setOfferTarget] = useState<ServiceRequest | null>(null);
   const [filterCat, setFilterCat] = useState<string>('all');
   const [filterCity, setFilterCity] = useState<string>('all');
 
-  const profile = store.profiles.find((p) => p.userId === user?.id);
-  const myOffers = store.offers.filter((o) => o.providerId === user?.id);
+  const refresh = async () => {
+    if (!user) return;
+    setLoading(true);
+    const providerProfile = await fetchProviderProfile(user.id);
+    setProfile(providerProfile);
+    if (providerProfile) {
+      const [openRequests, offers] = await Promise.all([
+        fetchOpenRequestsForProvider(providerProfile),
+        fetchOffersForProvider(user.id),
+      ]);
+      setRequests(openRequests);
+      setMyOffers(offers);
+    } else {
+      setRequests([]);
+      setMyOffers([]);
+    }
+    setLoading(false);
+  };
 
-  const requests = useMemo(() => {
-    return store.requests.filter((r) => {
-      if (r.status !== 'open') return false;
-      if (profile?.coverageAreas.length && !profile.coverageAreas.includes(r.city)) return false;
-      if (filterCat !== 'all' && r.category !== filterCat) return false;
-      if (filterCity !== 'all' && r.city !== filterCity) return false;
-      return true;
-    }).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  }, [store.requests, profile, filterCat, filterCity]);
+  useEffect(() => { refresh(); }, [user?.id]);
+
+  const visibleRequests = useMemo(() => requests.filter((r) => {
+    if (filterCat !== 'all' && r.category !== filterCat) return false;
+    if (filterCity !== 'all' && r.city !== filterCity) return false;
+    return true;
+  }), [requests, filterCat, filterCity]);
 
   const hasSent = (reqId: string) => myOffers.some((o) => o.requestId === reqId);
 
   return (
     <div>
       <h1 className="text-2xl font-bold text-forest-900 mb-6">{t('dash.browseRequests')}</h1>
-
-      {/* Filters */}
       <div className="card p-4 mb-4 flex flex-wrap gap-3">
-        <div className="flex-1 min-w-[140px]">
-          <select className="input" value={filterCat} onChange={(e) => setFilterCat(e.target.value)}>
-            <option value="all">{t('common.all')} — {t('req.category')}</option>
-            {CATEGORIES.map((c) => <option key={c} value={c}>{t(`cat.${c}`)}</option>)}
-          </select>
-        </div>
-        <div className="flex-1 min-w-[140px]">
-          <select className="input" value={filterCity} onChange={(e) => setFilterCity(e.target.value)}>
-            <option value="all">{t('common.all')} — {t('req.city')}</option>
-            {CITIES.map((c) => <option key={c} value={c}>{t(`city.${c}`)}</option>)}
-          </select>
-        </div>
+        <div className="flex-1 min-w-[140px]"><select className="input" value={filterCat} onChange={(e) => setFilterCat(e.target.value)}><option value="all">{t('common.all')} — {t('req.category')}</option>{CATEGORIES.map((cat) => <option key={cat} value={cat}>{t(`cat.${cat}`)}</option>)}</select></div>
+        <div className="flex-1 min-w-[140px]"><select className="input" value={filterCity} onChange={(e) => setFilterCity(e.target.value)}><option value="all">{t('common.all')} — {t('req.city')}</option>{CITIES.map((city) => <option key={city} value={city}>{t(`city.${city}`)}</option>)}</select></div>
       </div>
-
-      {requests.length === 0 ? (
+      {loading ? <p className="text-sm text-forest-500 py-8 text-center">{t('common.loading')}</p> : !profile || profile.categories.length === 0 || profile.coverageAreas.length === 0 ? (
+        <EmptyState icon={<Wrench size={40} />} title={t('prov.businessName')} description={t('prov.coverage')} />
+      ) : visibleRequests.length === 0 ? (
         <EmptyState icon={<Inbox size={40} />} title={t('req.empty')} />
       ) : (
         <div className="space-y-3">
-          {requests.map((r) => {
+          {visibleRequests.map((r) => {
             const sent = hasSent(r.id);
-            const customer = store.users.find((u) => u.id === r.customerId);
-            const offerCount = store.offers.filter((o) => o.requestId === r.id).length;
-            return (
-              <div key={r.id} className="card p-5 hover:shadow-card-hover transition-shadow">
-                <div className="flex items-start gap-4">
-                  <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-forest-100 text-forest-700 shrink-0">
-                    <CategoryIcon category={r.category} className="size-5" />
-                  </span>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <h3 className="font-semibold text-forest-900 truncate">{r.title}</h3>
-                        <div className="flex items-center gap-2 mt-1 text-xs text-forest-500 flex-wrap">
-                          <span className="flex items-center gap-1"><MapPin size={12} />{t(`city.${r.city}`)}</span>
-                          <span className="flex items-center gap-1"><Calendar size={12} />{formatDate(r.preferredDate)}</span>
-                          {r.budget && <span className="flex items-center gap-1"><Wallet size={12} />{formatEur(r.budget)}</span>}
-                          <span>· {relativeTime(r.createdAt)}</span>
-                          <span>· {offerCount} {t('req.offersCount')}</span>
-                        </div>
-                      </div>
-                      {r.isDemo && <DemoBadge />}
-                    </div>
-                    <p className="text-sm text-forest-600 mt-2 line-clamp-2">{r.description}</p>
-                    <div className="flex items-center justify-between mt-3 pt-3 border-t border-forest-50">
-                      <span className="text-xs text-forest-500">{customer?.name}</span>
-                      {sent ? (
-                        <span className="badge bg-forest-100 text-forest-700"><Check size={12} /> {t('offer.alreadySent')}</span>
-                      ) : (
-                        <button onClick={() => setOfferTarget(r)} className="btn-primary text-sm px-4 py-2">
-                          <Send size={14} /> {t('offer.send')}
-                        </button>
-                      )}
-                    </div>
+            return <div key={r.id} className="card p-5 hover:shadow-card-hover transition-shadow">
+              <div className="flex items-start gap-4">
+                <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-forest-100 text-forest-700 shrink-0"><CategoryIcon category={r.category} className="size-5" /></span>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-start justify-between gap-2"><div className="min-w-0"><h3 className="font-semibold text-forest-900 truncate">{r.title}</h3><div className="flex items-center gap-2 mt-1 text-xs text-forest-500 flex-wrap"><span className="flex items-center gap-1"><MapPin size={12} />{t(`city.${r.city}`)}</span><span className="flex items-center gap-1"><Calendar size={12} />{formatDate(r.preferredDate)}</span>{r.budget && <span className="flex items-center gap-1"><Wallet size={12} />{formatEur(r.budget)}</span>}<span>· {relativeTime(r.createdAt)}</span></div></div></div>
+                  <p className="text-sm text-forest-600 mt-2 line-clamp-2">{r.description}</p>
+                  <div className="flex items-center justify-end mt-3 pt-3 border-t border-forest-50">
+                    {sent ? <span className="badge bg-forest-100 text-forest-700"><Check size={12} /> {t('offer.alreadySent')}</span> : <button onClick={() => setOfferTarget(r)} className="btn-primary text-sm px-4 py-2"><Send size={14} /> {t('offer.send')}</button>}
                   </div>
                 </div>
               </div>
-            );
+            </div>;
           })}
         </div>
       )}
-
-      {offerTarget && (
-        <OfferModal
-          request={offerTarget}
-          onClose={() => setOfferTarget(null)}
-          onSent={() => { toast(t('offer.sent'), 'success'); setOfferTarget(null); }}
-        />
-      )}
+      {offerTarget && <OfferModal request={offerTarget} onClose={() => setOfferTarget(null)} onSent={async () => { toast(t('offer.sent'), 'success'); setOfferTarget(null); await refresh(); }} />}
     </div>
   );
 }
-
-function OfferModal({ request, onClose, onSent }: { request: ServiceRequest; onClose: () => void; onSent: () => void }) {
+function OfferModal({ request, onClose, onSent }: { request: ServiceRequest; onClose: () => void; onSent: () => void | Promise<void> }) {
   const { t } = useI18n();
   const { user } = useSession();
-  const store = useDataStore();
   const [price, setPrice] = useState('');
   const [days, setDays] = useState('1');
   const [message, setMessage] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
 
-  const handleSend = () => {
-    if (!price.trim() || !user) return;
-    store.createOffer({
+  const handleSend = async () => {
+    if (!price.trim() || !user || saving || Number(price) < 0) return;
+    setSaving(true);
+    setError('');
+    const result = await createOfferApi(user.id, {
       requestId: request.id,
-      providerId: user.id,
       price: Number(price),
-      estimatedDays: Number(days) || 1,
+      estimatedDays: Math.max(1, Number(days) || 1),
       message: message.trim() || '—',
     });
-    onSent();
+    setSaving(false);
+    if (result.error || !result.offer) {
+      setError(result.error === 'already_sent' ? t('offer.alreadySent') : result.error ?? 'Teklif gönderilemedi.');
+      return;
+    }
+    await onSent();
   };
 
   return (
     <Modal open onClose={onClose} title={t('offer.send')}>
       <div className="space-y-4">
-        <div className="p-3 rounded-lg bg-forest-50">
-          <p className="text-sm font-medium text-forest-900">{request.title}</p>
-          <p className="text-xs text-forest-500">{t(`cat.${request.category}`)} · {t(`city.${request.city}`)}</p>
-        </div>
+        <div className="p-3 rounded-lg bg-forest-50"><p className="text-sm font-medium text-forest-900">{request.title}</p><p className="text-xs text-forest-500">{t(`cat.${request.category}`)} · {t(`city.${request.city}`)}</p></div>
         <div className="grid grid-cols-2 gap-3">
-          <div>
-            <label className="label">{t('offer.yourPrice')} (€)</label>
-            <input type="number" className="input" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="0" min={0} />
-          </div>
-          <div>
-            <label className="label">{t('offer.estimatedDays')}</label>
-            <input type="number" className="input" value={days} onChange={(e) => setDays(e.target.value)} min={1} />
-          </div>
+          <div><label className="label">{t('offer.yourPrice')} (€)</label><input type="number" className="input" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="0" min={0} /></div>
+          <div><label className="label">{t('offer.estimatedDays')}</label><input type="number" className="input" value={days} onChange={(e) => setDays(e.target.value)} min={1} /></div>
         </div>
-        <div>
-          <label className="label">{t('offer.yourMessage')}</label>
-          <textarea className="input min-h-[90px] resize-y" value={message} onChange={(e) => setMessage(e.target.value)} />
-        </div>
-        <div className="p-3 rounded-lg bg-sand-50 border border-sand-100 flex items-start gap-2">
-          <Wallet size={18} className="text-sand-600 shrink-0 mt-0.5" />
-          <div>
-            <p className="text-sm font-medium text-sand-800">{t('offer.fee')}: {formatEur(OFFER_FEE_EUR)}</p>
-            <p className="text-xs text-sand-700 mt-0.5">{t('offer.feeNote')}</p>
-          </div>
-        </div>
-        <button onClick={handleSend} disabled={!price.trim()} className="btn-primary w-full">
-          {t('offer.send')} · {formatEur(OFFER_FEE_EUR)}
-          <ArrowRight size={18} />
-        </button>
+        <div><label className="label">{t('offer.yourMessage')}</label><textarea className="input min-h-[90px] resize-y" value={message} onChange={(e) => setMessage(e.target.value)} /></div>
+        <div className="p-3 rounded-lg bg-sand-50 border border-sand-100 flex items-start gap-2"><Wallet size={18} className="text-sand-600 shrink-0 mt-0.5" /><div><p className="text-sm font-medium text-sand-800">{t('offer.fee')}: {formatEur(OFFER_FEE_EUR)}</p><p className="text-xs text-sand-700 mt-0.5">Şimdilik test aşamasında teklif gönderimi ücretsizdir. Gerçek tahsilat henüz etkin değil.</p></div></div>
+        {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
+        <button onClick={handleSend} disabled={!price.trim() || saving} className="btn-primary w-full">{saving ? t('common.loading') : t('offer.send')} <ArrowRight size={18} /></button>
       </div>
     </Modal>
   );
 }
-
 function SentOffers() {
   const { t } = useI18n();
   const { user } = useSession();
