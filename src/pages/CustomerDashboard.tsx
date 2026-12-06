@@ -16,7 +16,7 @@ import { CategoryIcon } from '@/components/CategoryIcon';
 import { RequestStatusBadge, OfferStatusBadge, VerificationBadge, Stars, DemoBadge } from '@/components/Badges';
 import { Avatar } from '@/components/Avatar';
 import { formatEur, formatDate, relativeTime } from '@/lib/format';
-import { createRequest as createRequestApi, fetchMyRequests, fetchOffersForRequest, type CreateRequestInput } from '@/data/api';
+import { createRequest as createRequestApi, fetchMyRequests, fetchOffersForRequest, updateOffer as updateOfferApi, updateRequest as updateRequestApi, type CreateRequestInput } from '@/data/api';
 
 export function CustomerDashboard() {
   const [tab, setTab] = useState<CustomerTab>('overview');
@@ -117,7 +117,6 @@ function CreateRequest({ onDone }: { onDone: () => void }) {
     if (!title.trim() || !description.trim() || !user || saving) return;
     setSaving(true);
     const input: CreateRequestInput = {
-      customerId: user.id,
       title: title.trim(),
       category,
       city,
@@ -205,100 +204,93 @@ function CreateRequest({ onDone }: { onDone: () => void }) {
 function MyRequests({ onView }: { onView: (r: ServiceRequest) => void }) {
   const { t } = useI18n();
   const { user } = useSession();
-  const store = useDataStore();
-  const { toast } = useToasts();
+  const [requests, setRequests] = useState<ServiceRequest[]>([]);
+  const [offerCounts, setOfferCounts] = useState<Record<string, number>>({});
   const [selected, setSelected] = useState<ServiceRequest | null>(null);
 
-  const myRequests = useMemo(
-    () => store.requests.filter((r) => r.customerId === user?.id).sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
-    [store.requests, user?.id],
-  );
+  useEffect(() => {
+    if (!user) return;
+    let active = true;
+    fetchMyRequests(user.id).then(async (rows) => {
+      if (!active) return;
+      setRequests(rows);
+      const pairs = await Promise.all(rows.map(async (r) => [r.id, (await fetchOffersForRequest(r.id)).length] as const));
+      if (active) setOfferCounts(Object.fromEntries(pairs));
+    });
+    return () => { active = false; };
+  }, [user?.id]);
+
+  const myRequests = useMemo(() => [...requests].sort((a, b) => b.createdAt.localeCompare(a.createdAt)), [requests]);
 
   if (myRequests.length === 0) {
-    return (
-      <div>
-        <h1 className="text-2xl font-bold text-forest-900 mb-6">{t('dash.myRequests')}</h1>
-        <EmptyState icon={<Inbox size={40} />} title={t('req.empty')} />
-      </div>
-    );
+    return <div><h1 className="text-2xl font-bold text-forest-900 mb-6">{t('dash.myRequests')}</h1><EmptyState icon={<Inbox size={40} />} title={t('req.empty')} /></div>;
   }
 
   return (
     <div>
       <h1 className="text-2xl font-bold text-forest-900 mb-6">{t('dash.myRequests')}</h1>
       <div className="space-y-3">
-        {myRequests.map((r) => {
-          const reqOffers = store.offers.filter((o) => o.requestId === r.id);
-          return (
-            <div key={r.id} className="card p-5 hover:shadow-card-hover transition-shadow">
-              <div className="flex items-start gap-4">
-                <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-forest-100 text-forest-700 shrink-0">
-                  <CategoryIcon category={r.category} className="size-5" />
-                </span>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <h3 className="font-semibold text-forest-900 truncate">{r.title}</h3>
-                      <div className="flex items-center gap-2 mt-1 text-xs text-forest-500 flex-wrap">
-                        <span className="flex items-center gap-1"><MapPin size={12} />{t(`city.${r.city}`)}</span>
-                        <span className="flex items-center gap-1"><Calendar size={12} />{formatDate(r.preferredDate)}</span>
-                        {r.budget && <span className="flex items-center gap-1"><Wallet size={12} />{formatEur(r.budget)}</span>}
-                        <span>· {relativeTime(r.createdAt)}</span>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-2 shrink-0">
-                      {r.isDemo && <DemoBadge />}
-                      <RequestStatusBadge status={r.status} />
+        {myRequests.map((r) => (
+          <div key={r.id} className="card p-5 hover:shadow-card-hover transition-shadow">
+            <div className="flex items-start gap-4">
+              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-forest-100 text-forest-700 shrink-0"><CategoryIcon category={r.category} className="size-5" /></span>
+              <div className="flex-1 min-w-0">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <h3 className="font-semibold text-forest-900 truncate">{r.title}</h3>
+                    <div className="flex items-center gap-2 mt-1 text-xs text-forest-500 flex-wrap">
+                      <span className="flex items-center gap-1"><MapPin size={12} />{t(`city.${r.city}`)}</span>
+                      <span className="flex items-center gap-1"><Calendar size={12} />{formatDate(r.preferredDate)}</span>
+                      {r.budget && <span className="flex items-center gap-1"><Wallet size={12} />{formatEur(r.budget)}</span>}
+                      <span>· {relativeTime(r.createdAt)}</span>
                     </div>
                   </div>
-                  <p className="text-sm text-forest-600 mt-2 line-clamp-2">{r.description}</p>
-                  <div className="flex items-center justify-between mt-3 pt-3 border-t border-forest-50">
-                    <span className="text-sm text-forest-600">
-                      <span className="font-semibold text-forest-800">{reqOffers.length}</span> {t('req.offersCount')}
-                    </span>
-                    <button onClick={() => setSelected(r)} className="btn-secondary text-sm px-3 py-1.5">
-                      <Eye size={14} /> {t('common.viewDetails')}
-                    </button>
-                  </div>
+                  <RequestStatusBadge status={r.status} />
+                </div>
+                <p className="text-sm text-forest-600 mt-2 line-clamp-2">{r.description}</p>
+                <div className="flex items-center justify-between mt-3 pt-3 border-t border-forest-50">
+                  <span className="text-sm text-forest-600"><span className="font-semibold text-forest-800">{offerCounts[r.id] ?? 0}</span> {t('req.offersCount')}</span>
+                  <button onClick={() => setSelected(r)} className="btn-secondary text-sm px-3 py-1.5"><Eye size={14} /> {t('common.viewDetails')}</button>
                 </div>
               </div>
             </div>
-          );
-        })}
+          </div>
+        ))}
       </div>
-
-      {selected && (
-        <RequestDetailModal
-          request={selected}
-          onClose={() => setSelected(null)}
-          onAction={(msg) => { toast(msg, 'success'); }}
-        />
-      )}
+      {selected && <RequestDetailModal request={selected} onClose={() => setSelected(null)} onAction={() => {
+        fetchMyRequests(user!.id).then(setRequests);
+        fetchOffersForRequest(selected.id).then((rows) => setOfferCounts((old) => ({ ...old, [selected.id]: rows.length })));
+      }} />}
     </div>
   );
 }
-
 function RequestDetailModal({ request, onClose, onAction }: { request: ServiceRequest; onClose: () => void; onAction: (msg: string) => void }) {
   const { t } = useI18n();
-  const store = useDataStore();
   const { user } = useSession();
-  const [activeOffer, setActiveOffer] = useState<Offer | null>(null);
+  const [offers, setOffers] = useState<Offer[]>([]);
+  const [busy, setBusy] = useState(false);
 
-  const reqOffers = store.offers.filter((o) => o.requestId === request.id);
+  useEffect(() => {
+    let active = true;
+    fetchOffersForRequest(request.id).then((rows) => { if (active) setOffers(rows); });
+    return () => { active = false; };
+  }, [request.id]);
 
-  const handleAccept = (offer: Offer) => {
-    store.updateOffer(offer.id, { status: 'accepted' });
-    store.updateRequest(request.id, { status: 'in_progress' });
-    // decline other offers
-    reqOffers.filter((o) => o.id !== offer.id && o.status === 'pending').forEach((o) => store.updateOffer(o.id, { status: 'declined' }));
-    onAction(t('offer.accepted'));
-    setActiveOffer(null);
-  };
-
-  const handleDecline = (offer: Offer) => {
-    store.updateOffer(offer.id, { status: 'declined' });
-    onAction(t('offer.declined'));
-    setActiveOffer(null);
+  const handleStatus = async (offer: Offer, status: 'accepted' | 'declined') => {
+    if (!user || busy) return;
+    setBusy(true);
+    try {
+      await updateOfferApi(offer.id, { status });
+      if (status === 'accepted') {
+        await updateRequestApi(request.id, { status: 'in_progress' });
+        await Promise.all(offers.filter((o) => o.id !== offer.id && o.status === 'pending').map((o) => updateOfferApi(o.id, { status: 'declined' })));
+      }
+      const rows = await fetchOffersForRequest(request.id);
+      setOffers(rows);
+      onAction(status === 'accepted' ? t('offer.accepted') : t('offer.declined'));
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -308,79 +300,35 @@ function RequestDetailModal({ request, onClose, onAction }: { request: ServiceRe
           <span className="badge bg-forest-100 text-forest-700"><CategoryIcon category={request.category} className="size-3" /> {t(`cat.${request.category}`)}</span>
           <span className="flex items-center gap-1 text-sm text-forest-500"><MapPin size={14} />{t(`city.${request.city}`)}</span>
           <RequestStatusBadge status={request.status} />
-          {request.isDemo && <DemoBadge />}
         </div>
         <p className="text-sm text-forest-700 leading-relaxed">{request.description}</p>
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-sm">
           <div><p className="text-xs text-forest-400">{t('req.preferredDate')}</p><p className="font-medium text-forest-800">{formatDate(request.preferredDate)}</p></div>
           {request.budget && <div><p className="text-xs text-forest-400">{t('req.budget')}</p><p className="font-medium text-forest-800">{formatEur(request.budget)}</p></div>}
-          <div><p className="text-xs text-forest-400">{t('req.offersCount')}</p><p className="font-medium text-forest-800">{reqOffers.length}</p></div>
+          <div><p className="text-xs text-forest-400">{t('req.offersCount')}</p><p className="font-medium text-forest-800">{offers.length}</p></div>
         </div>
-
         <div>
-          <h4 className="font-semibold text-forest-900 mb-3">{t('dash.offers')} ({reqOffers.length})</h4>
-          {reqOffers.length === 0 ? (
-            <EmptyState icon={<MessageSquare size={32} />} title={t('offer.empty')} />
-          ) : (
+          <h4 className="font-semibold text-forest-900 mb-3">{t('dash.offers')} ({offers.length})</h4>
+          {offers.length === 0 ? <EmptyState icon={<MessageSquare size={32} />} title={t('offer.empty')} /> : (
             <div className="space-y-3">
-              {reqOffers.map((o) => {
-                const profile = store.profiles.find((p) => p.userId === o.providerId);
-                const providerUser = store.users.find((u) => u.id === o.providerId);
-                const accepted = o.status === 'accepted';
-                return (
-                  <div key={o.id} className={`rounded-xl border p-4 ${accepted ? 'border-forest-300 bg-forest-50/50' : 'border-forest-100'}`}>
-                    <div className="flex items-start gap-3">
-                      {providerUser && <Avatar name={providerUser.name} color={providerUser.avatarColor} size={40} />}
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="min-w-0">
-                            <p className="font-semibold text-forest-900 truncate">{profile?.businessName ?? providerUser?.name}</p>
-                            {profile && <div className="flex items-center gap-2 mt-0.5"><Stars rating={profile.rating} size={12} /><VerificationBadge status={profile.verification} /></div>}
-                          </div>
-                          <OfferStatusBadge status={o.status} />
-                        </div>
-                        <p className="text-sm text-forest-600 mt-2">{o.message}</p>
-                        <div className="flex items-center gap-4 mt-3 text-sm">
-                          <span className="font-display text-lg font-bold text-forest-900">{formatEur(o.price)}</span>
-                          <span className="text-forest-500">{o.estimatedDays} {t('offer.estimatedDays').toLowerCase()}</span>
-                        </div>
-                        {o.status === 'pending' && (
-                          <div className="flex gap-2 mt-3">
-                            <button onClick={() => handleAccept(o)} className="btn-primary text-sm px-4 py-2"><Check size={16} /> {t('offer.accept')}</button>
-                            <button onClick={() => handleDecline(o)} className="btn-secondary text-sm px-4 py-2"><X size={16} /> {t('offer.decline')}</button>
-                            <button onClick={() => setActiveOffer(o)} className="btn-ghost text-sm px-4 py-2"><MessageSquare size={16} /> {t('offer.contact')}</button>
-                          </div>
-                        )}
-                        {accepted && (
-                          <div className="mt-3 p-3 rounded-lg bg-forest-100 text-sm text-forest-700">
-                            <p className="font-medium">{t('msg.consent')}</p>
-                            <p className="mt-1 text-forest-600">{providerUser?.phone} {providerUser?.email && `· ${providerUser.email}`}</p>
-                            <button onClick={() => setActiveOffer(o)} className="btn-secondary text-sm px-3 py-1.5 mt-2"><MessageSquare size={14} /> {t('dash.messages')}</button>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
+              {offers.map((o) => (
+                <div key={o.id} className="rounded-xl border border-forest-100 p-4">
+                  <div className="flex items-start justify-between gap-2"><p className="font-semibold text-forest-900">{t('auth.asProvider')}</p><OfferStatusBadge status={o.status} /></div>
+                  <p className="text-sm text-forest-600 mt-2">{o.message}</p>
+                  <div className="flex items-center gap-4 mt-3 text-sm"><span className="font-display text-lg font-bold text-forest-900">{formatEur(o.price)}</span><span className="text-forest-500">{o.estimatedDays} {t('offer.estimatedDays').toLowerCase()}</span></div>
+                  {o.status === 'pending' && <div className="flex gap-2 mt-3">
+                    <button disabled={busy} onClick={() => handleStatus(o, 'accepted')} className="btn-primary text-sm px-4 py-2"><Check size={16} /> {t('offer.accept')}</button>
+                    <button disabled={busy} onClick={() => handleStatus(o, 'declined')} className="btn-secondary text-sm px-4 py-2"><X size={16} /> {t('offer.decline')}</button>
+                  </div>}
+                </div>
+              ))}
             </div>
           )}
         </div>
-
-        {activeOffer && (
-          <MessageModal
-            threadId={request.id}
-            otherUserId={activeOffer.providerId}
-            myId={user!.id}
-            onClose={() => setActiveOffer(null)}
-            onSent={() => onAction(t('common.send'))}
-          />
-        )}
       </div>
     </Modal>
   );
 }
-
 function Messages() {
   const { t } = useI18n();
   const { user } = useSession();
