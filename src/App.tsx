@@ -1,6 +1,7 @@
 import { AppProviders } from '@/providers';
 import { ToastProvider } from '@/hooks/useToasts';
 import { useSession } from '@/session/context';
+import { SessionProvider } from '@/session/SessionProvider';
 import { Header, Footer } from '@/components/Header';
 import { Auth } from '@/components/Auth';
 import { Landing } from '@/pages/Landing';
