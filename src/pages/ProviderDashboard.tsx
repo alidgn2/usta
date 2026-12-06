@@ -207,7 +207,7 @@ function SentOffers() {
   useEffect(() => {
     if (!user) return;
     let active = true;
-    Promise.all([fetchOffersForProvider(user.id), Promise.resolve(null)]).then(async ([offers]) => {
+    fetchOffersForProvider(user.id).then(async (offers) => {
       const rows = await Promise.all(offers.map((offer) => fetchRequestById(offer.requestId)));
       if (active) { setMyOffers(offers); setRequests(rows.filter((r): r is ServiceRequest => Boolean(r))); }
     });
