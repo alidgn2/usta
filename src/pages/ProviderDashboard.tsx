@@ -16,7 +16,7 @@ import { CategoryIcon } from '@/components/CategoryIcon';
 import { RequestStatusBadge, OfferStatusBadge, VerificationBadge, Stars, DemoBadge } from '@/components/Badges';
 import { Avatar } from '@/components/Avatar';
 import { formatEur, formatDate, relativeTime } from '@/lib/format';
-import { fetchProviderProfile, fetchOpenRequestsForProvider, fetchOffersForProvider, createOffer as createOfferApi, updateProviderProfile as updateProviderProfileApi, createProviderProfileRow } from '@/data/api';
+import { fetchProviderProfile, fetchOpenRequestsForProvider, fetchOffersForProvider, fetchRequestById, createOffer as createOfferApi, updateProviderProfile as updateProviderProfileApi, createProviderProfileRow } from '@/data/api';
 
 export function ProviderDashboard() {
   const [tab, setTab] = useState<ProviderTab>('overview');
@@ -35,67 +35,42 @@ export function ProviderDashboard() {
 function Overview({ onTab }: { onTab: (t: ProviderTab) => void }) {
   const { t } = useI18n();
   const { user } = useSession();
-  const store = useDataStore();
-  const profile = store.profiles.find((p) => p.userId === user?.id);
-  const myOffers = store.offers.filter((o) => o.providerId === user?.id);
-  const accepted = myOffers.filter((o) => o.status === 'accepted').length;
-  const spent = myOffers.reduce((s, o) => s + o.feeAmount, 0);
+  const [profile, setProfile] = useState<import('@/types').ProviderProfile | null>(null);
+  const [myOffers, setMyOffers] = useState<Offer[]>([]);
+  const [relevant, setRelevant] = useState<ServiceRequest[]>([]);
 
-  // relevant open requests in coverage area + categories
-  const relevant = store.requests.filter((r) =>
-    r.status === 'open' &&
-    profile?.coverageAreas.includes(r.city) &&
-    profile?.categories.includes(r.category),
-  );
+  useEffect(() => {
+    if (!user) return;
+    let active = true;
+    fetchProviderProfile(user.id).then(async (providerProfile) => {
+      if (!active) return;
+      setProfile(providerProfile);
+      if (!providerProfile) return;
+      const [offers, openRequests] = await Promise.all([fetchOffersForProvider(user.id), fetchOpenRequestsForProvider(providerProfile)]);
+      if (active) { setMyOffers(offers); setRelevant(openRequests); }
+    });
+    return () => { active = false; };
+  }, [user?.id]);
+
+  const accepted = myOffers.filter((o) => o.status === 'accepted').length;
+  const spent = myOffers.filter((o) => o.feePaid).reduce((sum, o) => sum + o.feeAmount, 0);
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-forest-900">{t('auth.welcome')}, {user?.name}</h1>
-        <p className="text-sm text-forest-500 mt-1">{profile?.businessName}</p>
-      </div>
-
+      <div><h1 className="text-2xl font-bold text-forest-900">{t('auth.welcome')}, {user?.name}</h1><p className="text-sm text-forest-500 mt-1">{profile?.businessName}</p></div>
       {profile && <VerificationBadge status={profile.verification} />}
-
       <div className="grid sm:grid-cols-3 gap-4">
         <StatCard icon={<FilePlus2 size={20} />} label={t('dash.sentOffers')} value={String(myOffers.length)} />
         <StatCard icon={<Check size={20} />} label={t('offer.accept')} value={String(accepted)} />
         <StatCard icon={<Wallet size={20} />} label={t('dash.payments')} value={formatEur(spent)} />
       </div>
-
       <div className="card p-5">
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="font-semibold text-forest-900">{t('dash.browseRequests')}</h2>
-          <button onClick={() => onTab('browse')} className="btn-primary text-sm px-4 py-2">
-            <Inbox size={16} /> {relevant.length} {t('req.open').toLowerCase()}
-          </button>
-        </div>
-        {relevant.length === 0 ? (
-          <EmptyState icon={<Inbox size={40} />} title={t('req.empty')} />
-        ) : (
-          <div className="space-y-2">
-            {relevant.slice(0, 3).map((r) => {
-              const alreadySent = myOffers.some((o) => o.requestId === r.id);
-              return (
-                <button key={r.id} onClick={() => onTab('browse')} className="flex items-center gap-3 w-full p-3 rounded-lg hover:bg-forest-50 transition-colors text-left">
-                  <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-forest-100 text-forest-700 shrink-0">
-                    <CategoryIcon category={r.category} className="size-5" />
-                  </span>
-                  <span className="flex-1 min-w-0">
-                    <span className="block text-sm font-medium text-forest-900 truncate">{r.title}</span>
-                    <span className="block text-xs text-forest-500">{t(`city.${r.city}`)} • {relativeTime(r.createdAt)}</span>
-                  </span>
-                  {alreadySent && <DemoBadge />}
-                </button>
-              );
-            })}
-          </div>
-        )}
+        <div className="flex items-center justify-between mb-4"><h2 className="font-semibold text-forest-900">{t('dash.browseRequests')}</h2><button onClick={() => onTab('browse')} className="btn-primary text-sm px-4 py-2"><Inbox size={16} /> {relevant.length} {t('req.open').toLowerCase()}</button></div>
+        {relevant.length === 0 ? <EmptyState icon={<Inbox size={40} />} title={t('req.empty')} /> : <div className="space-y-2">{relevant.slice(0, 3).map((r) => <button key={r.id} onClick={() => onTab('browse')} className="flex items-center gap-3 w-full p-3 rounded-lg hover:bg-forest-50 transition-colors text-left"><span className="flex h-9 w-9 items-center justify-center rounded-lg bg-forest-100 text-forest-700 shrink-0"><CategoryIcon category={r.category} className="size-5" /></span><span className="flex-1 min-w-0"><span className="block text-sm font-medium text-forest-900 truncate">{r.title}</span><span className="block text-xs text-forest-500">{t(`city.${r.city}`)} • {relativeTime(r.createdAt)}</span></span>{myOffers.some((o) => o.requestId === r.id) && <DemoBadge />}</button>)}</div>}
       </div>
     </div>
   );
 }
-
 function StatCard({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {
   return (
     <div className="card p-5">
@@ -227,52 +202,30 @@ function OfferModal({ request, onClose, onSent }: { request: ServiceRequest; onC
 function SentOffers() {
   const { t } = useI18n();
   const { user } = useSession();
-  const store = useDataStore();
-  const myOffers = store.offers.filter((o) => o.providerId === user?.id).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const [myOffers, setMyOffers] = useState<Offer[]>([]);
+  const [requests, setRequests] = useState<ServiceRequest[]>([]);
+  useEffect(() => {
+    if (!user) return;
+    let active = true;
+    Promise.all([fetchOffersForProvider(user.id), Promise.resolve(null)]).then(async ([offers]) => {
+      const rows = await Promise.all(offers.map((offer) => fetchRequestById(offer.requestId)));
+      if (active) { setMyOffers(offers); setRequests(rows.filter((r): r is ServiceRequest => Boolean(r))); }
+    });
+    return () => { active = false; };
+  }, [user?.id]);
 
-  if (myOffers.length === 0) {
-    return (
-      <div>
-        <h1 className="text-2xl font-bold text-forest-900 mb-6">{t('dash.sentOffers')}</h1>
-        <EmptyState icon={<FilePlus2 size={40} />} title={t('offer.empty')} />
-      </div>
-    );
-  }
+  if (myOffers.length === 0) return <div><h1 className="text-2xl font-bold text-forest-900 mb-6">{t('dash.sentOffers')}</h1><EmptyState icon={<FilePlus2 size={40} />} title={t('offer.empty')} /></div>;
 
   return (
-    <div>
-      <h1 className="text-2xl font-bold text-forest-900 mb-6">{t('dash.sentOffers')}</h1>
-      <div className="space-y-3">
-        {myOffers.map((o) => {
-          const req = store.requests.find((r) => r.id === o.requestId);
-          if (!req) return null;
-          return (
-            <div key={o.id} className="card p-5">
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex items-start gap-3 min-w-0 flex-1">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-forest-100 text-forest-700 shrink-0">
-                    <CategoryIcon category={req.category} className="size-5" />
-                  </span>
-                  <div className="min-w-0">
-                    <p className="font-semibold text-forest-900 truncate">{req.title}</p>
-                    <p className="text-xs text-forest-500">{t(`city.${req.city}`)} · {relativeTime(o.createdAt)}</p>
-                    <p className="text-sm text-forest-600 mt-1 line-clamp-1">{o.message}</p>
-                  </div>
-                </div>
-                <OfferStatusBadge status={o.status} />
-              </div>
-              <div className="flex items-center justify-between mt-3 pt-3 border-t border-forest-50">
-                <span className="font-display text-lg font-bold text-forest-900">{formatEur(o.price)}</span>
-                <span className="text-xs text-forest-500">{o.estimatedDays} {t('offer.estimatedDays').toLowerCase()} · {formatEur(o.feeAmount)} {t('offer.fee').toLowerCase()}</span>
-              </div>
-            </div>
-          );
-        })}
-      </div>
-    </div>
+    <div><h1 className="text-2xl font-bold text-forest-900 mb-6">{t('dash.sentOffers')}</h1><div className="space-y-3">
+      {myOffers.map((offer) => {
+        const req = requests.find((r) => r.id === offer.requestId);
+        if (!req) return null;
+        return <div key={offer.id} className="card p-5"><div className="flex items-start justify-between gap-3"><div className="flex items-start gap-3 min-w-0 flex-1"><span className="flex h-10 w-10 items-center justify-center rounded-lg bg-forest-100 text-forest-700 shrink-0"><CategoryIcon category={req.category} className="size-5" /></span><div className="min-w-0"><p className="font-semibold text-forest-900 truncate">{req.title}</p><p className="text-xs text-forest-500">{t(`city.${req.city}`)} · {relativeTime(offer.createdAt)}</p><p className="text-sm text-forest-600 mt-1 line-clamp-1">{offer.message}</p></div></div><OfferStatusBadge status={offer.status} /></div><div className="flex items-center justify-between mt-3 pt-3 border-t border-forest-50"><span className="font-display text-lg font-bold text-forest-900">{formatEur(offer.price)}</span><span className="text-xs text-forest-500">{offer.estimatedDays} {t('offer.estimatedDays').toLowerCase()} · {offer.feePaid ? 'Ödendi' : 'Ödeme bekleniyor'}</span></div></div>;
+      })}
+    </div></div>
   );
 }
-
 function Messages() {
   const { t } = useI18n();
   const { user } = useSession();
