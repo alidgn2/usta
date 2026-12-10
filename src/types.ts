@@ -22,6 +22,7 @@ export interface ProviderProfile {
   id: string;
   userId: string;
   businessName: string;
+  logoPath?: string;
   bio: string;
   categories: string[];
   coverageAreas: string[];

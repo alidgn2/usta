@@ -2,7 +2,8 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { ArrowLeft, MessageCircle, MessageSquare, Send } from 'lucide-react';
 import { useI18n } from '@/i18n/context';
 import { useSession } from '@/session/context';
-import { fetchConversations, fetchConversationMessages, sendMessage, type Conversation } from '@/data/api';
+import { fetchConversations, fetchConversationMessages, fetchOfferDisplay, sendMessage, type Conversation } from '@/data/api';
+import { logoUrl } from '@/lib/images';
 import { Avatar } from '@/components/Avatar';
 import type { Message } from '@/types';
 import { relativeTime } from '@/lib/format';
@@ -15,6 +16,7 @@ export function Conversations({ role }: { role: 'customer' | 'provider' }) {
   const { t, lang } = useI18n();
   const [threads, setThreads] = useState<Conversation[]>([]);
   const [messages, setMessages] = useState<Record<string, Message[]>>({});
+  const [logos, setLogos] = useState<Record<string, string>>({});
   const [selected, setSelected] = useState<string | null>(null);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [error, setError] = useState('');
@@ -34,16 +36,18 @@ export function Conversations({ role }: { role: 'customer' | 'provider' }) {
       const pairs = await Promise.all(conversations.map(async (thread) => [thread.offerId,
         await fetchConversationMessages([thread.offerId, ...(thread.legacyThreadId ? [thread.legacyThreadId] : [])]),
       ] as const));
+      const displays = role === 'customer' ? await Promise.all([...new Set(conversations.map((thread) => thread.requestId))].map((id) => fetchOfferDisplay(id))) : [];
       if (version !== refreshVersion.current) return;
       setThreads(conversations);
       setMessages(Object.fromEntries(pairs));
+      setLogos(Object.fromEntries(displays.flatMap((display) => Object.entries(display).flatMap(([id, value]) => value.logoPath ? [[id, value.logoPath]] : []))));
       setError('');
     } catch {
       if (version === refreshVersion.current) setError(t('msg.loadError'));
     } finally {
       if (version === refreshVersion.current) setLoading(false);
     }
-  }, [t, userId]);
+  }, [role, t, userId]);
 
   useEffect(() => {
     const versionRef = refreshVersion;
@@ -118,7 +122,7 @@ export function Conversations({ role }: { role: 'customer' | 'provider' }) {
             {sortedThreads.map((thread) => {
               const last = lastOf(messages[thread.offerId]);
               return <button key={thread.offerId} onClick={() => openThread(thread.offerId)} aria-pressed={selected === thread.offerId} className={`w-full flex gap-3 px-4 py-4 text-left border-b border-forest-50 hover:bg-forest-50 transition-colors ${selected === thread.offerId ? 'bg-forest-50' : ''}`}>
-                <Avatar name={thread.otherName || '?'} color="#306552" size={42} />
+                <Avatar name={thread.otherName || '?'} color="#306552" imageUrl={logoUrl(logos[thread.offerId])} size={42} />
                 <span className="min-w-0 flex-1"><span className="flex justify-between gap-2"><span className="font-semibold text-sm text-forest-900 truncate">{thread.otherName}</span>{last && <span className="text-xs text-forest-400 shrink-0">{relativeTime(last.createdAt, lang)}</span>}</span><span className="block text-xs text-forest-500 truncate mt-1">{thread.requestTitle}</span><span className="block text-sm text-forest-600 truncate mt-1">{last?.text || t('msg.startConversation')}</span></span>
               </button>;
             })}
@@ -127,7 +131,7 @@ export function Conversations({ role }: { role: 'customer' | 'provider' }) {
         {activeThread ? <section className="flex flex-col flex-1 min-w-0" aria-label={activeThread.otherName}>
           <div className="flex items-center gap-3 px-4 py-3 border-b border-forest-100 shrink-0">
             <button type="button" onClick={() => { setSelected(null); previousThread.current = null; }} className="md:hidden p-2 -ml-2 text-forest-700" aria-label={t('msg.backToConversations')}><ArrowLeft size={20} /></button>
-            <Avatar name={activeThread.otherName || '?'} color="#306552" size={40} />
+            <Avatar name={activeThread.otherName || '?'} color="#306552" imageUrl={logoUrl(logos[activeThread.offerId])} size={40} />
             <div className="min-w-0"><p className="font-semibold text-forest-900 truncate">{activeThread.otherName}</p><p className="text-xs text-forest-500 truncate">{activeThread.requestTitle}</p></div>
           </div>
           <div ref={scrollRef} onScroll={(event) => { const el = event.currentTarget; nearBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 100; }} className="flex-1 min-h-0 overflow-y-auto overscroll-contain bg-forest-50/40 px-4 py-5 space-y-3" aria-label={t('dash.messages')}>

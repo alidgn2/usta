@@ -93,14 +93,27 @@ export async function createProviderProfileRow(
 
 export async function updateProviderProfile(
   profileId: string,
-  patch: { business_name?: string; bio?: string; categories?: string[]; coverage_areas?: string[] },
+  patch: { business_name?: string; bio?: string; categories?: string[]; coverage_areas?: string[]; logo_path?: string | null },
  ): Promise<boolean> {
   const { data, error } = await supabase.from('provider_profiles').update(patch).eq('id', profileId).select('id').maybeSingle();
   return !error && Boolean(data);
 }
 
+export async function updatePhone(userId: string, phone: string): Promise<User> {
+  const { data, error } = await supabase.from('user_profiles').update({ phone }).eq('id', userId).select('*').single();
+  if (error) throw error;
+  return rowToUser(data as UserProfileRow);
+}
+
 export async function updateProviderVerification(profileId: string, verification: 'verified' | 'rejected' | 'pending'): Promise<void> {
-  await supabase.from('provider_profiles').update({ verification }).eq('id', profileId);
+  const { data, error } = await supabase.from('provider_profiles').update({ verification }).eq('id', profileId).select('id').maybeSingle();
+  if (error || !data) throw error ?? new Error('Verification update failed');
+}
+
+export async function fetchOfferDisplay(requestId: string): Promise<Record<string, { name: string; logoPath?: string }>> {
+  const { data, error } = await supabase.rpc('usta_offer_display', { p_request_id: requestId });
+  if (error) throw error;
+  return Object.fromEntries((data ?? []).map((row: { offer_id: string; display_name: string; logo_path: string | null }) => [row.offer_id, { name: row.display_name, logoPath: row.logo_path ?? undefined }]));
 }
 
 // ── Fetch helpers ──

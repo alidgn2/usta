@@ -17,6 +17,7 @@ export interface ProviderProfileRow {
   id: string;
   user_id: string;
   business_name: string;
+  logo_path: string | null;
   bio: string;
   categories: string[];
   coverage_areas: string[];
@@ -119,6 +120,7 @@ export function rowToProviderProfile(r: ProviderProfileRow): ProviderProfile {
     id: r.id,
     userId: r.user_id,
     businessName: r.business_name,
+    logoPath: r.logo_path ?? undefined,
     bio: r.bio,
     categories: r.categories ?? [],
     coverageAreas: r.coverage_areas ?? [],

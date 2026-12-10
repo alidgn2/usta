@@ -5,6 +5,7 @@ import { useSession } from '@/session/context';
 import { languageLabels } from '@/i18n/translations';
 import type { Language } from '@/types';
 import { Avatar } from './Avatar';
+import { Modal } from './Modal';
 
 interface HeaderProps {
   onNavigate: (route: string) => void;
@@ -131,6 +132,7 @@ export function Header({ onNavigate, current }: HeaderProps) {
 
 export function Footer({ onNavigate }: { onNavigate: (r: string) => void }) {
   const { t } = useI18n();
+  const [info, setInfo] = useState<'contact' | 'terms' | 'privacy' | null>(null);
   return (
     <footer className="border-t border-forest-100 bg-forest-50 mt-16">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 py-10">
@@ -146,9 +148,9 @@ export function Footer({ onNavigate }: { onNavigate: (r: string) => void }) {
           </div>
           <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
             <button onClick={() => onNavigate('how')} className="text-forest-600 hover:text-forest-800">{t('footer.about')}</button>
-            <button className="text-forest-600 hover:text-forest-800">{t('footer.contact')}</button>
-            <button className="text-forest-600 hover:text-forest-800">{t('footer.terms')}</button>
-            <button className="text-forest-600 hover:text-forest-800">{t('footer.privacy')}</button>
+            <button onClick={() => setInfo('contact')} className="text-forest-600 hover:text-forest-800">{t('footer.contact')}</button>
+            <button onClick={() => setInfo('terms')} className="text-forest-600 hover:text-forest-800">{t('footer.terms')}</button>
+            <button onClick={() => setInfo('privacy')} className="text-forest-600 hover:text-forest-800">{t('footer.privacy')}</button>
           </div>
         </div>
         <div className="mt-8 pt-6 border-t border-forest-100 flex flex-col sm:flex-row items-center justify-between gap-2">
@@ -156,6 +158,7 @@ export function Footer({ onNavigate }: { onNavigate: (r: string) => void }) {
           <p className="text-xs text-forest-400">{t('footer.demoNote')}</p>
         </div>
       </div>
+      {info && <Modal open onClose={() => setInfo(null)} title={t(`footer.${info}`)} size="sm"><p className="text-sm text-forest-600">{t('footer.preparing')}</p></Modal>}
     </footer>
   );
 }

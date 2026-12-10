@@ -18,6 +18,7 @@ import { CategoryIcon } from '@/components/CategoryIcon';
 import { RequestStatusBadge, OfferStatusBadge, VerificationBadge, Stars, DemoBadge } from '@/components/Badges';
 import { Avatar } from '@/components/Avatar';
 import { formatEur, formatDate, relativeTime } from '@/lib/format';
+import { supabase } from '@/lib/supabase';
 
 interface AdminData {
   users: User[];
@@ -185,9 +186,11 @@ function UsersTable({ admin, role }: { admin: AdminDataArg; role: 'customer' | '
   const users = admin.users.filter((u) => u.role === role);
 
   const handleVerification = async (profile: ProviderProfile, verification: 'verified' | 'rejected') => {
-    await updateProviderVerification(profile.id, verification);
-    toast(verification === 'verified' ? t('admin.verify') : t('admin.reject'), 'success');
-    admin.reload();
+    try {
+      await updateProviderVerification(profile.id, verification);
+      toast(verification === 'verified' ? t('admin.verify') : t('admin.reject'), 'success');
+      admin.reload();
+    } catch { toast(t('common.actionError'), 'error'); }
   };
 
   return (
@@ -215,7 +218,8 @@ function UsersTable({ admin, role }: { admin: AdminDataArg; role: 'customer' | '
                   )}
                 </div>
                 {profile && profile.verification === 'pending' && (
-                  <div className="flex gap-2 shrink-0">
+                  <div className="flex gap-2 shrink-0 flex-wrap">
+                    <VerificationDocument providerId={profile.userId} />
                     <button onClick={() => handleVerification(profile, 'verified')} className="btn-primary text-sm px-3 py-1.5">
                       <Check size={14} /> {t('admin.verify')}
                     </button>
@@ -231,6 +235,25 @@ function UsersTable({ admin, role }: { admin: AdminDataArg; role: 'customer' | '
       </div>
     </div>
   );
+}
+
+function VerificationDocument({ providerId }: { providerId: string }) {
+  const { t } = useI18n();
+  const [url, setUrl] = useState('');
+  const [error, setError] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const load = async () => {
+    setBusy(true); setError(false);
+    try {
+      const { data, error: readError } = await supabase.from('provider_verification_documents').select('object_path').eq('provider_id', providerId).order('created_at', { ascending: false }).limit(1).maybeSingle();
+      if (readError || !data) throw readError ?? new Error('Document not found');
+      const { data: signed, error: signError } = await supabase.storage.from('verification-documents').createSignedUrl(data.object_path, 300);
+      if (signError || !signed) throw signError;
+      setUrl(signed.signedUrl);
+    } catch { setError(true); }
+    finally { setBusy(false); }
+  };
+  return <span className="flex items-center gap-2">{url ? <a href={url} target="_blank" rel="noreferrer" className="btn-secondary text-sm px-3 py-1.5">{t('verification.openDocument')}</a> : <button onClick={() => void load()} disabled={busy} className="btn-secondary text-sm px-3 py-1.5">{busy ? t('common.loading') : t('verification.reviewDocument')}</button>}{error && <span role="alert" className="text-xs text-red-600">{t('verification.loadError')}</span>}</span>;
 }
 
 function Requests({ admin }: { admin: AdminDataArg }) {

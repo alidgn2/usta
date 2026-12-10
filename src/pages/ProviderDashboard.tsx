@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   Inbox, FilePlus2, Wallet, ArrowRight,
-  MapPin, Calendar, Check, AlertCircle, Wrench, Send, ShieldCheck,
+  MapPin, Calendar, Check, AlertCircle, Wrench, Send,
 } from 'lucide-react';
 import { useI18n } from '@/i18n/context';
 import { useSession } from '@/session/context';
@@ -14,8 +14,12 @@ import { ProviderSidebar, type ProviderTab } from '@/components/DashLayout';
 import { Modal } from '@/components/Modal';
 import { EmptyState } from '@/components/Feedback';
 import { CategoryIcon } from '@/components/CategoryIcon';
-import { OfferStatusBadge, VerificationBadge, Stars, DemoBadge } from '@/components/Badges';
+import { OfferStatusBadge, VerificationBadge, Stars } from '@/components/Badges';
 import { Avatar } from '@/components/Avatar';
+import { RequestPhotos } from '@/components/RequestPhotos';
+import { PhoneEditor } from '@/components/PhoneEditor';
+import { ProviderVerificationForm } from '@/components/ProviderVerification';
+import { uploadImage, removeImages, validImage, logoUrl } from '@/lib/images';
 import { formatEur, formatDate, relativeTime } from '@/lib/format';
 import { fetchProviderProfile, fetchOpenRequestsForProvider, fetchOffersForProvider, fetchRequestById, createOffer as createOfferApi, updateProviderProfile as updateProviderProfileApi, createProviderProfileRow } from '@/data/api';
 
@@ -67,7 +71,7 @@ function Overview({ onTab }: { onTab: (t: ProviderTab) => void }) {
       </div>
       <div className="card p-5">
         <div className="flex items-center justify-between mb-4"><h2 className="font-semibold text-forest-900">{t('dash.browseRequests')}</h2><button onClick={() => onTab('browse')} className="btn-primary text-sm px-4 py-2"><Inbox size={16} /> {relevant.length} {t('req.open').toLowerCase()}</button></div>
-        {relevant.length === 0 ? <EmptyState icon={<Inbox size={40} />} title={t('req.empty')} /> : <div className="space-y-2">{relevant.slice(0, 3).map((r) => <button key={r.id} onClick={() => onTab('browse')} className="flex items-center gap-3 w-full p-3 rounded-lg hover:bg-forest-50 transition-colors text-left"><span className="flex h-9 w-9 items-center justify-center rounded-lg bg-forest-100 text-forest-700 shrink-0"><CategoryIcon category={r.category} className="size-5" /></span><span className="flex-1 min-w-0"><span className="block text-sm font-medium text-forest-900 truncate">{r.title}</span><span className="block text-xs text-forest-500">{t(`city.${r.city}`)} • {relativeTime(r.createdAt, lang)}</span></span>{myOffers.some((o) => o.requestId === r.id) && <DemoBadge />}</button>)}</div>}
+        {relevant.length === 0 ? <EmptyState icon={<Inbox size={40} />} title={t('req.empty')} /> : <div className="space-y-2">{relevant.slice(0, 3).map((r) => <button key={r.id} onClick={() => onTab('browse')} className="flex items-center gap-3 w-full p-3 rounded-lg hover:bg-forest-50 transition-colors text-left"><span className="flex h-9 w-9 items-center justify-center rounded-lg bg-forest-100 text-forest-700 shrink-0"><CategoryIcon category={r.category} className="size-5" /></span><span className="flex-1 min-w-0"><span className="block text-sm font-medium text-forest-900 truncate">{r.title}</span><span className="block text-xs text-forest-500">{t(`city.${r.city}`)} • {relativeTime(r.createdAt, lang)}</span></span>{myOffers.some((o) => o.requestId === r.id) && <span className="badge bg-forest-100 text-forest-700">{t('offer.sent')}</span>}</button>)}</div>}
       </div>
     </div>
   );
@@ -144,6 +148,7 @@ function BrowseRequests({ onTab }: { onTab: (tab: ProviderTab) => void }) {
                 <div className="flex-1 min-w-0">
                   <div className="flex items-start justify-between gap-2"><div className="min-w-0"><h3 className="font-semibold text-forest-900 truncate">{r.title}</h3><div className="flex items-center gap-2 mt-1 text-xs text-forest-500 flex-wrap"><span className="flex items-center gap-1"><MapPin size={12} />{t(`city.${r.city}`)}</span><span className="flex items-center gap-1"><Calendar size={12} />{formatDate(r.preferredDate, lang)}</span>{r.budget && <span className="flex items-center gap-1"><Wallet size={12} />{formatEur(r.budget)}</span>}<span>· {relativeTime(r.createdAt, lang)}</span></div></div></div>
                   <p className="text-sm text-forest-600 mt-2 line-clamp-2">{r.description}</p>
+                  <RequestPhotos paths={r.photoUrls} />
                   <div className="flex items-center justify-end mt-3 pt-3 border-t border-forest-50">
                     {sent ? <span className="badge bg-forest-100 text-forest-700"><Check size={12} /> {t('offer.alreadySent')}</span> : <button onClick={() => setOfferTarget(r)} className="btn-primary text-sm px-4 py-2"><Send size={14} /> {t('offer.send')}</button>}
                   </div>
@@ -292,7 +297,7 @@ function ProfileView() {
         <div className="card p-6 text-center"><Wrench size={40} className="mx-auto text-forest-300" /><p className="mt-4 text-forest-700">{t('prov.businessName')}</p><button onClick={() => setEditing(true)} className="btn-primary mt-4">{t('common.save')}</button></div>
       ) : (
         <div className="card p-6">
-          <div className="flex items-center gap-4"><Avatar name={user.name} color={user.avatarColor} size={64} /><div className="flex-1 min-w-0"><p className="font-semibold text-lg text-forest-900">{profile.businessName || user.name}</p><p className="text-sm text-forest-500">{user.name}</p><div className="flex items-center gap-2 mt-1"><Stars rating={profile.rating} size={12} /><VerificationBadge status={profile.verification} /></div></div></div>
+          <div className="flex items-center gap-4"><Avatar name={user.name} color={user.avatarColor} imageUrl={logoUrl(profile.logoPath)} size={64} /><div className="flex-1 min-w-0"><p className="font-semibold text-lg text-forest-900">{profile.businessName || user.name}</p><p className="text-sm text-forest-500">{user.name}</p><div className="flex items-center gap-2 mt-1"><Stars rating={profile.rating} size={12} /><VerificationBadge status={profile.verification} /></div></div></div>
           <p className="text-sm text-forest-600 mt-4 leading-relaxed">{profile.bio}</p>
           <div className="grid sm:grid-cols-2 gap-4 mt-5">
             <div><p className="text-xs text-forest-400 mb-2">{t('prov.categories')}</p><div className="flex flex-wrap gap-1.5">{profile.categories.map((cat) => <span key={cat} className="badge bg-forest-100 text-forest-700"><CategoryIcon category={cat} className="size-3" />{t(`cat.${cat}`)}</span>)}</div></div>
@@ -300,6 +305,8 @@ function ProfileView() {
           </div>
           <div className="grid grid-cols-3 gap-4 mt-5 pt-5 border-t border-forest-50"><div><p className="font-display text-xl font-bold text-forest-900">{profile.jobsCompleted}</p><p className="text-xs text-forest-500">{t('prov.jobsCompleted')}</p></div><div><p className="font-display text-xl font-bold text-forest-900">{profile.reviewCount}</p><p className="text-xs text-forest-500">{t('dash.reviews')}</p></div><div><p className="font-display text-xl font-bold text-forest-900">{profile.rating.toFixed(1)}★</p><p className="text-xs text-forest-500">{t('prov.rating')}</p></div></div>
           <button onClick={() => setEditing(true)} className="btn-secondary mt-6 w-full">{t('common.save')}</button>
+          <PhoneEditor />
+          <ProviderVerificationForm userId={user.id} status={profile.verification} onSubmitted={refresh} />
         </div>
       )}
       {editing && <ProfileEditor user={user} existing={profile ?? undefined} onClose={() => setEditing(false)} onSaved={async () => { await refresh(); toast(t('common.save'), 'success'); setEditing(false); }} />}
@@ -313,6 +320,7 @@ function ProfileEditor({ user, existing, onClose, onSaved }: { user: import('@/t
   const [bio, setBio] = useState(existing?.bio ?? '');
   const [categories, setCategories] = useState<string[]>(existing?.categories ?? []);
   const [coverage, setCoverage] = useState<string[]>(existing?.coverageAreas ?? []);
+  const [logo, setLogo] = useState<File | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
@@ -325,17 +333,24 @@ function ProfileEditor({ user, existing, onClose, onSaved }: { user: import('@/t
     }
     setSaving(true);
     setError('');
+    let newLogo: string | undefined;
+    let committed = false;
     try {
       let saved = false;
       if (existing) {
-        saved = await updateProviderProfileApi(existing.id, { business_name: businessName.trim(), bio: bio.trim(), categories, coverage_areas: coverage });
+        if (logo) newLogo = await uploadImage('provider-logos', user.id, logo);
+        saved = await updateProviderProfileApi(existing.id, { business_name: businessName.trim(), bio: bio.trim(), categories, coverage_areas: coverage, ...(newLogo ? { logo_path: newLogo } : {}) });
       } else {
         const created = await createProviderProfileRow(user.id, businessName.trim(), bio.trim(), categories, coverage);
         saved = Boolean(created);
+        if (created && logo) { newLogo = await uploadImage('provider-logos', user.id, logo); saved = await updateProviderProfileApi(created.id, { logo_path: newLogo }); }
       }
       if (!saved) throw new Error('Profil kaydedilemedi. Birazdan tekrar deneyelim.');
+      committed = true;
+      if (newLogo && existing?.logoPath) await removeImages('provider-logos', [existing.logoPath]);
       await onSaved();
     } catch (err) {
+      if (newLogo && !committed) await removeImages('provider-logos', [newLogo]);
       console.error(err);
       setError(t('prov.saveError'));
     } finally {
@@ -347,10 +362,10 @@ function ProfileEditor({ user, existing, onClose, onSaved }: { user: import('@/t
     <Modal open onClose={onClose} title={t('dash.profile')} size="lg">
       <div className="space-y-4">
         <div><label className="label">{t('prov.businessName')}</label><input className="input" value={businessName} onChange={(e) => setBusinessName(e.target.value)} placeholder={user.name} /></div>
+        <div><label className="label" htmlFor="provider-logo">{t('profile.logo')}</label><input id="provider-logo" className="input" type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => { const file = event.target.files?.[0]; if (file && !validImage(file)) { setLogo(null); setError(t('image.invalid')); event.target.value = ''; } else { setLogo(file ?? null); setError(''); } }} /><p className="text-xs text-forest-500 mt-1">{t('image.logoHint')}</p>{logo && <p className="text-sm text-forest-600 mt-2">{logo.name}</p>}</div>
         <div><label className="label">{t('prov.bio')}</label><textarea className="input min-h-[90px] resize-y" value={bio} onChange={(e) => setBio(e.target.value)} /></div>
         <div><label className="label">{t('prov.categories')}</label><div className="flex flex-wrap gap-2">{CATEGORIES.map((cat) => <button key={cat} type="button" onClick={() => toggle(categories, setCategories, cat)} className={`badge px-3 py-1.5 transition-colors ${categories.includes(cat) ? 'bg-forest-600 text-white' : 'bg-forest-50 text-forest-600 border border-forest-100'}`}><CategoryIcon category={cat} className="size-3" />{t(`cat.${cat}`)}</button>)}</div></div>
         <div><label className="label">{t('prov.coverage')}</label><div className="flex flex-wrap gap-2">{CITIES.map((city) => <button key={city} type="button" onClick={() => toggle(coverage, setCoverage, city)} className={`badge px-3 py-1.5 transition-colors ${coverage.includes(city) ? 'bg-forest-600 text-white' : 'bg-forest-50 text-forest-600 border border-forest-100'}`}><MapPin size={10} />{t(`city.${city}`)}</button>)}</div></div>
-        <div className="p-3 rounded-lg bg-sand-50 border border-sand-100 flex items-center gap-2"><ShieldCheck size={18} className="text-sand-600" /><p className="text-xs text-sand-700">{t('prov.uploadDoc')}</p></div>
         {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
         <button onClick={handleSave} disabled={saving} className="btn-primary w-full">{saving ? t('common.loading') : t('common.save')}</button>
       </div>

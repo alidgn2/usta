@@ -17,7 +17,11 @@ import { Avatar } from '@/components/Avatar';
 import { formatEur, formatDate, relativeTime } from '@/lib/format';
 import { Conversations } from '@/components/Conversations';
 import { ReviewsPanel } from '@/components/ReviewsPanel';
-import { createRequest as createRequestApi, fetchMyRequests, fetchOffersForRequest, updateOffer as updateOfferApi, updateRequest as updateRequestApi, type CreateRequestInput } from '@/data/api';
+import { RequestPhotos } from '@/components/RequestPhotos';
+import { PhoneEditor } from '@/components/PhoneEditor';
+import { uploadImage, removeImages, validImage } from '@/lib/images';
+import { createRequest as createRequestApi, fetchMyRequests, fetchOffersForRequest, fetchOfferDisplay, updateOffer as updateOfferApi, updateRequest as updateRequestApi, type CreateRequestInput } from '@/data/api';
+import { logoUrl } from '@/lib/images';
 
 export function CustomerDashboard() {
   const [tab, setTab] = useState<CustomerTab>('overview');
@@ -97,6 +101,8 @@ function CreateRequest({ onDone }: { onDone: () => void }) {
   const [description, setDescription] = useState('');
   const [preferredDate, setPreferredDate] = useState('');
   const [budget, setBudget] = useState('');
+  const [photos, setPhotos] = useState<File[]>([]);
+  const [photoError, setPhotoError] = useState('');
 
   const handleSubmit = async () => {
     if (!title.trim() || !description.trim() || !user || saving) return;
@@ -110,12 +116,18 @@ function CreateRequest({ onDone }: { onDone: () => void }) {
       budget: budget ? Number(budget) : undefined,
       photoUrls: [],
     };
+    const uploaded: string[] = [];
+    let createdSuccessfully = false;
     try {
+      for (const photo of photos) uploaded.push(await uploadImage('request-photos', user.id, photo));
+      input.photoUrls = uploaded;
       const created = await createRequestApi(user.id, input);
       if (!created) throw new Error(t('req.saveError'));
+      createdSuccessfully = true;
       toast(t('req.created'), 'success');
       onDone();
     } catch (error) {
+      if (!createdSuccessfully) await removeImages('request-photos', uploaded);
       console.error(error);
       toast(t('req.saveError'), 'error');
     } finally {
@@ -149,6 +161,7 @@ function CreateRequest({ onDone }: { onDone: () => void }) {
           <label className="label">{t('req.description')}</label>
           <textarea className="input min-h-[120px] resize-y" value={description} onChange={(e) => setDescription(e.target.value)} placeholder={t('req.descriptionPlaceholder')} />
         </div>
+        <div><label className="label" htmlFor="request-photos">{t('req.photos')}</label><input id="request-photos" className="input" type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={(event) => { const files = Array.from(event.target.files ?? []); if (files.length > 3 || files.some((file) => !validImage(file))) { setPhotos([]); setPhotoError(t('image.invalid')); event.target.value = ''; } else { setPhotos(files); setPhotoError(''); } }} /><p className="text-xs text-forest-500 mt-1">{t('image.requestHint')}</p>{photos.length > 0 && <p className="text-sm text-forest-600 mt-2">{photos.map((file) => file.name).join(', ')}</p>}{photoError && <p role="alert" className="text-sm text-red-600 mt-2">{photoError}</p>}</div>
         <div className="grid sm:grid-cols-2 gap-4">
           <div>
             <label className="label">{t('req.preferredDate')}</label>
@@ -235,12 +248,14 @@ function RequestDetailModal({ request, onClose, onAction }: { request: ServiceRe
   const { t, lang } = useI18n();
   const { user } = useSession();
   const [offers, setOffers] = useState<Offer[]>([]);
+  const [offerDisplay, setOfferDisplay] = useState<Record<string, { name: string; logoPath?: string }>>({});
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState('');
 
   useEffect(() => {
     let active = true;
     fetchOffersForRequest(request.id).then((rows) => { if (active) setOffers(rows); });
+    fetchOfferDisplay(request.id).then((rows) => { if (active) setOfferDisplay(rows); }).catch(() => {});
     return () => { active = false; };
   }, [request.id]);
 
@@ -286,6 +301,7 @@ function RequestDetailModal({ request, onClose, onAction }: { request: ServiceRe
           <RequestStatusBadge status={request.status} />
         </div>
         <p className="text-sm text-forest-700 leading-relaxed">{request.description}</p>
+        <RequestPhotos paths={request.photoUrls} />
         {request.status === 'in_progress' && offers.some((offer) => offer.status === 'accepted') && <button disabled={busy} onClick={() => void completeRequest()} className="btn-secondary">{t('req.markCompleted')}</button>}
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-sm">
           <div><p className="text-xs text-forest-400">{t('req.preferredDate')}</p><p className="font-medium text-forest-800">{formatDate(request.preferredDate, lang)}</p></div>
@@ -299,7 +315,7 @@ function RequestDetailModal({ request, onClose, onAction }: { request: ServiceRe
             <div className="space-y-3">
               {offers.map((o) => (
                 <div key={o.id} className="rounded-xl border border-forest-100 p-4">
-                  <div className="flex items-start justify-between gap-2"><p className="font-semibold text-forest-900">{t('auth.asProvider')}</p><OfferStatusBadge status={o.status} /></div>
+                  <div className="flex items-start justify-between gap-2"><div className="flex items-center gap-2"><Avatar name={offerDisplay[o.id]?.name ?? t('role.provider')} color="#306552" imageUrl={logoUrl(offerDisplay[o.id]?.logoPath)} size={36} /><p className="font-semibold text-forest-900">{offerDisplay[o.id]?.name ?? t('role.provider')}</p></div><OfferStatusBadge status={o.status} /></div>
                   <p className="text-sm text-forest-600 mt-2">{o.message}</p>
                   <div className="flex items-center gap-4 mt-3 text-sm"><span className="font-display text-lg font-bold text-forest-900">{formatEur(o.price)}</span><span className="text-forest-500">{o.estimatedDays} {t('offer.estimatedDays').toLowerCase()}</span></div>
                   {o.status === 'pending' && <div className="flex gap-2 mt-3">
@@ -335,6 +351,7 @@ function Profile() {
           <Row label={t('auth.city')} value={t(`city.${user.city}`)} />
           {user.email && <Row label="Email" value={user.email} />}
         </div>
+        <PhoneEditor />
         {user.isDemo && <p className="mt-4 text-xs text-sand-600 flex items-center gap-1.5"><AlertCircle size={14} />{t('footer.demoNote')}</p>}
       </div>
     </div>
