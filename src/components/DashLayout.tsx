@@ -1,7 +1,7 @@
 import { type ReactNode, useState } from 'react';
 import { useI18n } from '@/i18n/context';
 import {
-  LayoutDashboard, FilePlus2, Inbox, MessageSquare, Star, User as UserIcon,
+  LayoutDashboard, FilePlus2, Inbox, MessageSquare, Star, Wallet, User as UserIcon,
 } from 'lucide-react';
 
 export type CustomerTab = 'overview' | 'create' | 'requests' | 'messages' | 'reviews' | 'profile';
@@ -38,7 +38,7 @@ export function ProviderSidebar({
     { key: 'browse', label: t('dash.browseRequests'), icon: Inbox },
     { key: 'offers', label: t('dash.sentOffers'), icon: FilePlus2 },
     { key: 'messages', label: t('dash.messages'), icon: MessageSquare },
-    { key: 'payments', label: t('dash.payments'), icon: LayoutDashboard },
+    { key: 'payments', label: t('wallet.title'), icon: Wallet },
     { key: 'profile', label: t('dash.profile'), icon: UserIcon },
   ];
   return <DashShell tabs={tabs} tab={tab} onTab={onTab}>{children}</DashShell>;

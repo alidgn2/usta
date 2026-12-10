@@ -1,14 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   Inbox, FilePlus2, Wallet, ArrowRight,
-  MapPin, Calendar, Check, AlertCircle, Wrench, Send,
+  MapPin, Calendar, Check, Wrench, Send,
 } from 'lucide-react';
 import { useI18n } from '@/i18n/context';
 import { useSession } from '@/session/context';
-import { useDataStore } from '@/data/dataStore';
 import { Conversations } from '@/components/Conversations';
 import { useToasts } from '@/hooks/useToasts';
-import { CATEGORIES, CITIES, OFFER_FEE_EUR } from '@/constants';
+import { CATEGORIES, CITIES } from '@/constants';
 import type { ServiceRequest, Offer } from '@/types';
 import { ProviderSidebar, type ProviderTab } from '@/components/DashLayout';
 import { Modal } from '@/components/Modal';
@@ -19,6 +18,7 @@ import { Avatar } from '@/components/Avatar';
 import { RequestPhotos } from '@/components/RequestPhotos';
 import { PhoneEditor } from '@/components/PhoneEditor';
 import { ProviderVerificationForm } from '@/components/ProviderVerification';
+import { WalletPanel } from '@/components/WalletPanel';
 import { uploadImage, removeImages, validImage, logoUrl } from '@/lib/images';
 import { formatEur, formatDate, relativeTime } from '@/lib/format';
 import { fetchProviderProfile, fetchOpenRequestsForProvider, fetchOffersForProvider, fetchRequestById, createOffer as createOfferApi, updateProviderProfile as updateProviderProfileApi, createProviderProfileRow } from '@/data/api';
@@ -31,7 +31,7 @@ export function ProviderDashboard() {
       {tab === 'browse' && <BrowseRequests onTab={setTab} />}
       {tab === 'offers' && <SentOffers />}
       {tab === 'messages' && <Conversations role="provider" />}
-      {tab === 'payments' && <Payments />}
+      {tab === 'payments' && <WalletPanel />}
       {tab === 'profile' && <ProfileView />}
     </ProviderSidebar>
   );
@@ -58,7 +58,6 @@ function Overview({ onTab }: { onTab: (t: ProviderTab) => void }) {
   }, [user?.id]);
 
   const accepted = myOffers.filter((o) => o.status === 'accepted').length;
-  const spent = myOffers.filter((o) => o.feePaid).reduce((sum, o) => sum + o.feeAmount, 0);
 
   return (
     <div className="space-y-6">
@@ -67,7 +66,7 @@ function Overview({ onTab }: { onTab: (t: ProviderTab) => void }) {
       <div className="grid sm:grid-cols-3 gap-4">
         <StatCard icon={<FilePlus2 size={20} />} label={t('dash.sentOffers')} value={String(myOffers.length)} />
         <StatCard icon={<Check size={20} />} label={t('offer.accept')} value={String(accepted)} />
-        <StatCard icon={<Wallet size={20} />} label={t('dash.payments')} value={formatEur(spent)} />
+        <StatCard icon={<Wallet size={20} />} label={t('wallet.title')} value={t('wallet.notActive')} />
       </div>
       <div className="card p-5">
         <div className="flex items-center justify-between mb-4"><h2 className="font-semibold text-forest-900">{t('dash.browseRequests')}</h2><button onClick={() => onTab('browse')} className="btn-primary text-sm px-4 py-2"><Inbox size={16} /> {relevant.length} {t('req.open').toLowerCase()}</button></div>
@@ -198,7 +197,7 @@ function OfferModal({ request, onClose, onSent }: { request: ServiceRequest; onC
           <div><label className="label">{t('offer.estimatedDays')}</label><input type="number" className="input" value={days} onChange={(e) => setDays(e.target.value)} min={1} /></div>
         </div>
         <div><label className="label">{t('offer.yourMessage')}</label><textarea className="input min-h-[90px] resize-y" value={message} onChange={(e) => setMessage(e.target.value)} /></div>
-        <div className="p-3 rounded-lg bg-sand-50 border border-sand-100 flex items-start gap-2"><Wallet size={18} className="text-sand-600 shrink-0 mt-0.5" /><div><p className="text-sm font-medium text-sand-800">{t('offer.fee')}: {formatEur(OFFER_FEE_EUR)}</p><p className="text-xs text-sand-700 mt-0.5">{t('offer.feeFree')}</p></div></div>
+        <div className="p-3 rounded-lg bg-sand-50 border border-sand-100 flex items-start gap-2"><Wallet size={18} className="text-sand-600 shrink-0 mt-0.5" /><p className="text-sm text-sand-800">{t('offer.feeFree')}</p></div>
         {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
         <button onClick={handleSend} disabled={!price.trim() || saving} className="btn-primary w-full">{saving ? t('common.loading') : t('offer.send')} <ArrowRight size={18} /></button>
       </div>
@@ -227,51 +226,11 @@ function SentOffers() {
       {myOffers.map((offer) => {
         const req = requests.find((r) => r.id === offer.requestId);
         if (!req) return null;
-        return <div key={offer.id} className="card p-5"><div className="flex items-start justify-between gap-3"><div className="flex items-start gap-3 min-w-0 flex-1"><span className="flex h-10 w-10 items-center justify-center rounded-lg bg-forest-100 text-forest-700 shrink-0"><CategoryIcon category={req.category} className="size-5" /></span><div className="min-w-0"><p className="font-semibold text-forest-900 truncate">{req.title}</p><p className="text-xs text-forest-500">{t(`city.${req.city}`)} · {relativeTime(offer.createdAt, lang)}</p><p className="text-sm text-forest-600 mt-1 line-clamp-1">{offer.message}</p></div></div><OfferStatusBadge status={offer.status} /></div><div className="flex items-center justify-between mt-3 pt-3 border-t border-forest-50"><span className="font-display text-lg font-bold text-forest-900">{formatEur(offer.price)}</span><span className="text-xs text-forest-500">{offer.estimatedDays} {t('offer.estimatedDays').toLowerCase()} · {offer.feePaid ? t('payment.paid') : t('payment.pending')}</span></div></div>;
+        return <div key={offer.id} className="card p-5"><div className="flex items-start justify-between gap-3"><div className="flex items-start gap-3 min-w-0 flex-1"><span className="flex h-10 w-10 items-center justify-center rounded-lg bg-forest-100 text-forest-700 shrink-0"><CategoryIcon category={req.category} className="size-5" /></span><div className="min-w-0"><p className="font-semibold text-forest-900 truncate">{req.title}</p><p className="text-xs text-forest-500">{t(`city.${req.city}`)} · {relativeTime(offer.createdAt, lang)}</p><p className="text-sm text-forest-600 mt-1 line-clamp-1">{offer.message}</p></div></div><OfferStatusBadge status={offer.status} /></div><div className="flex items-center justify-between mt-3 pt-3 border-t border-forest-50"><span className="font-display text-lg font-bold text-forest-900">{formatEur(offer.price)}</span><span className="text-xs text-forest-500">{offer.estimatedDays} {t('offer.estimatedDays').toLowerCase()}{offer.feePaid ? ` · ${t('payment.paid')}` : ''}</span></div></div>;
       })}
     </div></div>
   );
 }
-function Payments() {
-  const { t, lang } = useI18n();
-  const { user } = useSession();
-  const store = useDataStore();
-  const myPayments = store.payments.filter((p) => p.providerId === user?.id).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  const total = myPayments.reduce((s, p) => s + p.amount, 0);
-
-  return (
-    <div>
-      <h1 className="text-2xl font-bold text-forest-900 mb-6">{t('dash.payments')}</h1>
-      <div className="card p-5 mb-4">
-        <p className="text-sm text-forest-500">{t('admin.totalRevenue')}</p>
-        <p className="font-display text-3xl font-bold text-forest-900 mt-1">{formatEur(total)}</p>
-        <p className="text-xs text-sand-600 mt-1 flex items-center gap-1"><AlertCircle size={12} />{t('offer.feeNote')}</p>
-      </div>
-      <div className="card divide-y divide-forest-50">
-        {myPayments.length === 0 ? (
-          <EmptyState icon={<Wallet size={40} />} title={t('offer.empty')} />
-        ) : (
-          myPayments.map((p) => {
-            const req = store.requests.find((r) => r.id === p.requestId);
-            return (
-              <div key={p.id} className="flex items-center justify-between p-4">
-                <div className="min-w-0">
-                  <p className="text-sm font-medium text-forest-900 truncate">{req?.title ?? '—'}</p>
-                  <p className="text-xs text-forest-500">{relativeTime(p.createdAt, lang)} · {t('offer.fee')}</p>
-                </div>
-                <div className="text-right shrink-0">
-                  <p className="font-semibold text-forest-900">{formatEur(p.amount)}</p>
-                  <span className="badge bg-forest-100 text-forest-600">{t('common.demo')}</span>
-                </div>
-              </div>
-            );
-          })
-        )}
-      </div>
-    </div>
-  );
-}
-
 function ProfileView() {
   const { t } = useI18n();
   const { user } = useSession();

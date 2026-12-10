@@ -490,6 +490,7 @@ const ru: Dict = russian;
 
 const additional: Record<Language, Dict> = {
   cnr: {
+    'wallet.title': 'Moj novčanik', 'wallet.subtitle': 'Paketi ponuda i pregled budućih plaćanja.', 'wallet.notActive': 'Nije aktivno', 'wallet.comingSoon': 'Kupovina paketa uskoro', 'wallet.statusDescription': 'Plaćanja još nijesu aktivna. Tokom testiranja slanje ponuda je besplatno.', 'wallet.packages': 'Paketi ponuda', 'wallet.packageDescription': 'Planirane cijene: jedna ponuda koristi jedno pravo.', 'wallet.offers': 'ponuda', 'wallet.perOffer': 'po ponudi', 'wallet.approximately': 'oko ', 'wallet.discountApprox11': 'Oko 11% popusta', 'wallet.discount20': '20% popusta', 'wallet.notAvailable': 'Kupovina još nije dostupna', 'wallet.history': 'Istorija transakcija', 'wallet.historyDescription': 'Biće dostupna kada plaćanja budu aktivna.', 'wallet.invoices': 'Računi', 'wallet.invoicesDescription': 'Biće dostupni kada plaćanja budu aktivna.',
     'common.edit': 'Uredi',
     'profile.phoneSaved': 'Broj telefona je sačuvan.', 'profile.phoneError': 'Broj telefona nije sačuvan.', 'profile.logo': 'Logo ili profilna fotografija',
     'image.invalid': 'Izaberite najviše 3 JPG, PNG ili WebP slike, do 5 MB po slici.', 'image.requestHint': 'Do 3 JPG, PNG ili WebP slike, do 5 MB po slici.', 'image.logoHint': 'Javna slika: JPG, PNG ili WebP, do 5 MB.', 'image.loadError': 'Fotografije nije moguće učitati.',
@@ -512,6 +513,7 @@ const additional: Record<Language, Dict> = {
     'payment.demo_pending': 'Na čekanju (demo)', 'payment.demo_completed': 'Završeno (demo)',
   },
   en: {
+    'wallet.title': 'My wallet', 'wallet.subtitle': 'Offer packages and future payment activity.', 'wallet.notActive': 'Inactive', 'wallet.comingSoon': 'Package purchases coming soon', 'wallet.statusDescription': 'Payments are not active yet. Sending offers is free during testing.', 'wallet.packages': 'Offer packages', 'wallet.packageDescription': 'Planned prices: each offer uses one credit.', 'wallet.offers': 'offers', 'wallet.perOffer': 'per offer', 'wallet.approximately': 'about ', 'wallet.discountApprox11': 'About 11% off', 'wallet.discount20': '20% off', 'wallet.notAvailable': 'Purchases not yet available', 'wallet.history': 'Transaction history', 'wallet.historyDescription': 'Available once payments are active.', 'wallet.invoices': 'Invoices', 'wallet.invoicesDescription': 'Available once payments are active.',
     'common.edit': 'Edit',
     'profile.phoneSaved': 'Phone number saved.', 'profile.phoneError': 'Could not save the phone number.', 'profile.logo': 'Logo or profile picture',
     'image.invalid': 'Choose up to 3 JPG, PNG or WebP images, up to 5 MB each.', 'image.requestHint': 'Up to 3 JPG, PNG or WebP images, up to 5 MB each.', 'image.logoHint': 'Public image: JPG, PNG or WebP, up to 5 MB.', 'image.loadError': 'Could not load the photos.',
@@ -534,6 +536,7 @@ const additional: Record<Language, Dict> = {
     'payment.demo_pending': 'Pending (demo)', 'payment.demo_completed': 'Completed (demo)',
   },
   tr: {
+    'wallet.title': 'Cüzdanım', 'wallet.subtitle': 'Teklif paketleri ve ödeme işlemleriniz.', 'wallet.notActive': 'Aktif değil', 'wallet.comingSoon': 'Paket satın alma yakında', 'wallet.statusDescription': 'Ödemeler henüz aktif değil. Test süresince teklif göndermek ücretsizdir.', 'wallet.packages': 'Teklif paketleri', 'wallet.packageDescription': 'Planlanan fiyatlar: Gönderilen her teklif bir hak kullanır.', 'wallet.offers': 'teklif hakkı', 'wallet.perOffer': '/ teklif', 'wallet.approximately': 'yaklaşık ', 'wallet.discountApprox11': 'Yaklaşık %11 indirim', 'wallet.discount20': '%20 indirim', 'wallet.notAvailable': 'Satın alma henüz açık değil', 'wallet.history': 'İşlem geçmişi', 'wallet.historyDescription': 'Ödemeler açıldığında işlemlerinizi burada görebilirsiniz.', 'wallet.invoices': 'Faturalar', 'wallet.invoicesDescription': 'Ödemeler açıldığında faturalarınız burada görünecek.',
     'common.edit': 'Düzenle',
     'profile.phoneSaved': 'Telefon numarası kaydedildi.', 'profile.phoneError': 'Telefon numarası kaydedilemedi.', 'profile.logo': 'Logo veya profil fotoğrafı',
     'image.invalid': 'En fazla 3 JPG, PNG veya WebP görseli seçin; her biri en fazla 5 MB olabilir.', 'image.requestHint': 'En fazla 3 JPG, PNG veya WebP; her biri en fazla 5 MB.', 'image.logoHint': 'Herkese açık görsel: JPG, PNG veya WebP; en fazla 5 MB.', 'image.loadError': 'Fotoğraflar yüklenemedi.',
@@ -556,6 +559,7 @@ const additional: Record<Language, Dict> = {
     'payment.demo_pending': 'Beklemede (demo)', 'payment.demo_completed': 'Tamamlandı (demo)',
   },
   ru: {
+    'wallet.title': 'Мой кошелёк', 'wallet.subtitle': 'Пакеты предложений и будущие платежи.', 'wallet.notActive': 'Не активен', 'wallet.comingSoon': 'Покупка пакетов скоро', 'wallet.statusDescription': 'Платежи пока отключены. Во время тестирования отправка предложений бесплатна.', 'wallet.packages': 'Пакеты предложений', 'wallet.packageDescription': 'Планируемые цены: одно предложение использует один кредит.', 'wallet.offers': 'предложений', 'wallet.perOffer': 'за предложение', 'wallet.approximately': 'около ', 'wallet.discountApprox11': 'Скидка около 11%', 'wallet.discount20': 'Скидка 20%', 'wallet.notAvailable': 'Покупка пока недоступна', 'wallet.history': 'История операций', 'wallet.historyDescription': 'Будет доступна после подключения платежей.', 'wallet.invoices': 'Счета', 'wallet.invoicesDescription': 'Будут доступны после подключения платежей.',
     'common.edit': 'Редактировать',
     'profile.phoneSaved': 'Номер телефона сохранён.', 'profile.phoneError': 'Не удалось сохранить номер телефона.', 'profile.logo': 'Логотип или фото профиля',
     'image.invalid': 'Выберите до 3 изображений JPG, PNG или WebP, не более 5 МБ каждое.', 'image.requestHint': 'До 3 изображений JPG, PNG или WebP, не более 5 МБ каждое.', 'image.logoHint': 'Публичное изображение: JPG, PNG или WebP, до 5 МБ.', 'image.loadError': 'Не удалось загрузить фотографии.',
