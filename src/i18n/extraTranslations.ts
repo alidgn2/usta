@@ -81,6 +81,7 @@ auth.profileMissing|Hesabınız oluşturuldu ancak profil bulunamadı. Destekle 
 auth.signInFailed|Giriş başarısız.|Не удалось войти.
 auth.genericError|Bir hata oluştu. Tekrar deneyin.|Произошла ошибка. Попробуйте ещё раз.
 auth.title|Giriş yap|Вход
+auth.signInSubtitle|Hesabınıza giriş yapın.|Войдите в свой аккаунт.
 auth.subtitle|Sizi hemen aramıza alalım.|Давайте начнём.
 auth.phone|Telefon numarası|Номер телефона
 auth.phonePlaceholder|+382 6X XXX XXX|+382 6X XXX XXX

@@ -15,7 +15,7 @@ interface AuthProps {
 export function Auth({ navigate }: AuthProps) {
   const { t } = useI18n();
   const { signIn } = useSession();
-  const [mode, setMode] = useState<'signup' | 'signin' | 'forgot'>('signup');
+  const [mode, setMode] = useState<'signup' | 'signin' | 'forgot'>('signin');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -111,7 +111,7 @@ export function Auth({ navigate }: AuthProps) {
           <h1 className="text-2xl font-bold text-forest-900">
             {mode === 'forgot' ? t('auth.forgotPassword') : mode === 'signup' ? t('auth.createAccount') : t('auth.title')}
           </h1>
-          <p className="text-sm text-forest-500 mt-1">{t(mode === 'forgot' ? 'auth.resetInstructions' : 'auth.subtitle')}</p>
+          <p className="text-sm text-forest-500 mt-1">{t(mode === 'forgot' ? 'auth.resetInstructions' : mode === 'signin' ? 'auth.signInSubtitle' : 'auth.subtitle')}</p>
 
           <form onSubmit={handleSubmit} className="mt-6 space-y-4">
             {mode === 'signup' && (
