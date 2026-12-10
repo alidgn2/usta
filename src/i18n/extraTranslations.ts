@@ -7,6 +7,7 @@ app.name|PRISKOČI|PRISKOČI
 app.tagline|Hizmetler parmaklarınızın ucunda|Услуги под рукой
 app.description|Karadağ'da güvenilir ustaları bulun.|Найдите проверенных мастеров в Черногории.
 nav.home|Ana sayfa|Главная
+nav.menu|Menü|Меню
 nav.howItWorks|Nasıl çalışır|Как это работает
 nav.forCustomers|Müşteriler için|Для клиентов
 nav.forProviders|Ustalar için|Для мастеров

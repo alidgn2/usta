@@ -71,7 +71,7 @@ function Overview({ onTab }: { onTab: (t: CustomerTab) => void }) {
       </div>
       <div className="card p-5">
         <div className="flex items-center justify-between mb-4"><h2 className="font-semibold text-forest-900">{t('dash.createRequest')}</h2><button onClick={() => onTab('create')} className="btn-primary text-sm px-4 py-2"><FilePlus2 size={16} /> {t('dash.createRequest')}</button></div>
-        {myRequests.length === 0 ? <EmptyState icon={<Inbox size={40} />} title={t('req.empty')} description={t('app.description')} action={<button onClick={() => onTab('create')} className="btn-primary">{t('req.emptyCta')}</button>} /> : (
+        {myRequests.length === 0 ? <EmptyState icon={<Inbox size={32} />} title={t('req.empty')} description={t('landing.how.step1.desc')} action={<button onClick={() => onTab('create')} className="btn-primary">{t('req.emptyCta')}</button>} /> : (
           <div className="space-y-2">{myRequests.slice(0, 3).map((r) => <button key={r.id} onClick={() => onTab('requests')} className="flex items-center gap-3 w-full p-3 rounded-lg hover:bg-forest-50 transition-colors text-left"><span className="flex h-9 w-9 items-center justify-center rounded-lg bg-forest-100 text-forest-700 shrink-0"><CategoryIcon category={r.category} className="size-5" /></span><span className="flex-1 min-w-0"><span className="block text-sm font-medium text-forest-900 truncate">{r.title}</span><span className="block text-xs text-forest-500">{t(`city.${r.city}`)} • {relativeTime(r.createdAt, lang)}</span></span><RequestStatusBadge status={r.status} /></button>)}</div>
         )}
       </div>

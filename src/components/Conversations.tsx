@@ -115,7 +115,7 @@ export function Conversations({ role }: { role: 'customer' | 'provider' }) {
     {loading ? <p>{t('common.loading')}</p> : threads.length === 0 ? (
       <div className="card py-16 px-5 text-center text-forest-500"><MessageSquare size={32} className="mx-auto mb-3 text-forest-300" /><p>{t('msg.noConversations')}</p></div>
     ) : (
-      <div className="card overflow-hidden flex h-[min(680px,calc(100dvh-210px))] min-h-[360px]">
+      <div className="card overflow-hidden flex h-[min(680px,calc(100dvh-210px))] min-h-[300px]">
         <div className={`${selected ? 'hidden md:flex' : 'flex'} flex-col w-full md:w-72 lg:w-80 shrink-0 md:border-r border-forest-100`}>
           <div className="px-4 py-4 border-b border-forest-100"><p className="font-semibold text-forest-900">{t('msg.conversations')}</p><p className="text-xs text-forest-500 mt-1">{t('msg.selectHint')}</p></div>
           <div className="overflow-y-auto min-h-0 flex-1">

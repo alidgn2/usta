@@ -1,7 +1,7 @@
 import { type ReactNode, useState } from 'react';
 import { useI18n } from '@/i18n/context';
 import {
-  LayoutDashboard, FilePlus2, Inbox, MessageSquare, Star, Wallet, User as UserIcon,
+  LayoutDashboard, FilePlus2, Inbox, MessageSquare, Star, Wallet, User as UserIcon, ChevronDown,
 } from 'lucide-react';
 
 export type CustomerTab = 'overview' | 'create' | 'requests' | 'messages' | 'reviews' | 'profile';
@@ -79,12 +79,14 @@ function DashShell<T extends string>({
       <div className="md:hidden mb-4">
         <button
           onClick={() => setMobileNav((o) => !o)}
+          aria-expanded={mobileNav}
           className="flex items-center justify-between w-full card px-4 py-3 font-medium text-forest-800"
         >
           <span className="flex items-center gap-2">
             {active && <active.icon size={18} />}
             {active?.label}
           </span>
+          <ChevronDown size={18} className={`transition-transform ${mobileNav ? 'rotate-180' : ''}`} />
         </button>
         {mobileNav && (
           <div className="card mt-2 p-2 animate-slide-up">

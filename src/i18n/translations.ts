@@ -12,6 +12,7 @@ const cnr: Dict = {
   'app.description': 'Pronađite provjerene majstore u Crnoj Gori.',
 
   'nav.home': 'Početna',
+  'nav.menu': 'Meni',
   'nav.howItWorks': 'Kako radi',
   'nav.forCustomers': 'Za korisnike',
   'nav.forProviders': 'Za majstore',
@@ -254,6 +255,7 @@ const en: Dict = {
   'app.description': 'Find verified service professionals across Montenegro.',
 
   'nav.home': 'Home',
+  'nav.menu': 'Menu',
   'nav.howItWorks': 'How it works',
   'nav.forCustomers': 'For customers',
   'nav.forProviders': 'For providers',

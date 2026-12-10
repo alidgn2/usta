@@ -1,4 +1,4 @@
-import { Globe, LogOut, Menu, X, Wrench } from 'lucide-react';
+import { Globe, LogOut, Menu, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useI18n } from '@/i18n/context';
 import { useSession } from '@/session/context';
@@ -8,6 +8,7 @@ import { Avatar } from './Avatar';
 import { Modal } from './Modal';
 import { fetchProviderProfile } from '@/data/api';
 import { logoUrl } from '@/lib/images';
+import { Brand } from './Brand';
 
 interface HeaderProps {
   onNavigate: (route: string) => void;
@@ -25,7 +26,7 @@ export function Header({ onNavigate, current }: HeaderProps) {
     let active = true;
     const updateLogo = () => {
       if (user?.role !== 'provider') { setProviderLogo(undefined); return; }
-      fetchProviderProfile(user.id).then((profile) => { if (active) setProviderLogo(profile?.logoPath); });
+      fetchProviderProfile(user.id).then((profile) => { if (active) setProviderLogo(profile?.logoPath); }).catch(() => { if (active) setProviderLogo(undefined); });
     };
     updateLogo();
     window.addEventListener('provider-profile-updated', updateLogo);
@@ -48,14 +49,7 @@ export function Header({ onNavigate, current }: HeaderProps) {
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
         <div className="flex h-16 items-center justify-between">
           {/* Logo */}
-          <button onClick={() => go('landing')} className="flex items-center gap-2 group">
-            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-forest-600 text-white group-hover:bg-forest-700 transition-colors">
-              <Wrench size={18} />
-            </span>
-            <span className="font-display text-xl font-extrabold text-forest-900 tracking-tight">
-              PRISKO<span className="text-forest-500">ČI</span>
-            </span>
-          </button>
+          <button onClick={() => go('landing')} aria-label={t('nav.home')}><Brand /></button>
 
           {/* Desktop nav */}
           <nav className="hidden md:flex items-center gap-1">
@@ -81,7 +75,7 @@ export function Header({ onNavigate, current }: HeaderProps) {
                 className="flex items-center gap-1 rounded-lg px-2.5 py-2 text-sm font-medium text-forest-600 hover:bg-forest-50 transition-colors"
               >
                 <Globe size={16} />
-                <span className="hidden sm:inline">{languageLabels[lang]}</span>
+                <span>{languageLabels[lang]}</span>
               </button>
               {langOpen && (
                 <>
@@ -124,7 +118,7 @@ export function Header({ onNavigate, current }: HeaderProps) {
             )}
 
             {/* Mobile menu toggle */}
-            <button onClick={() => setMobileOpen((o) => !o)} className="md:hidden rounded-lg p-2 text-forest-600 hover:bg-forest-50">
+            <button onClick={() => setMobileOpen((o) => !o)} aria-label={mobileOpen ? t('common.close') : t('nav.menu')} aria-expanded={mobileOpen} className="md:hidden rounded-lg p-2.5 text-forest-600 hover:bg-forest-50">
               {mobileOpen ? <X size={20} /> : <Menu size={20} />}
             </button>
           </div>
@@ -138,6 +132,7 @@ export function Header({ onNavigate, current }: HeaderProps) {
                 {n.label}
               </button>
             ))}
+            {user && <button onClick={() => go(user.role)} className="block w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium text-forest-700 hover:bg-forest-50">{t('dash.overview')} · {user.name}</button>}
           </div>
         )}
       </div>
@@ -153,12 +148,7 @@ export function Footer({ onNavigate }: { onNavigate: (r: string) => void }) {
       <div className="mx-auto max-w-7xl px-4 sm:px-6 py-10">
         <div className="flex flex-col sm:flex-row items-start justify-between gap-6">
           <div>
-            <div className="flex items-center gap-2 mb-2">
-              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-forest-600 text-white">
-                <Wrench size={14} />
-              </span>
-              <span className="font-display text-lg font-bold text-forest-900">PRISKOČI</span>
-            </div>
+            <div className="mb-3"><Brand compact /></div>
             <p className="text-sm text-forest-500 max-w-xs">{t('app.description')}</p>
           </div>
           <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm">

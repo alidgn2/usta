@@ -18,7 +18,7 @@ export function Landing({ navigate }: LandingProps) {
           backgroundImage: 'radial-gradient(circle at 1px 1px, #163028 1px, transparent 0)',
           backgroundSize: '24px 24px',
         }} />
-        <div className="relative mx-auto max-w-7xl px-4 sm:px-6 pt-16 pb-20 sm:pt-24 sm:pb-28">
+        <div className="relative mx-auto max-w-7xl px-4 sm:px-6 pt-14 pb-16 sm:pt-24 sm:pb-24 grid lg:grid-cols-[1.05fr_.8fr] gap-12 lg:gap-20 items-center">
           <div className="max-w-3xl">
             <div className="animate-slide-up">
               <span className="inline-flex items-center gap-2 rounded-full bg-forest-100 px-3 py-1.5 text-sm font-medium text-forest-700 mb-5">
@@ -43,6 +43,18 @@ export function Landing({ navigate }: LandingProps) {
               </div>
             </div>
 
+          </div>
+          <div className="relative max-w-lg w-full mx-auto lg:ml-auto">
+            <div className="absolute -inset-4 rounded-[2rem] bg-forest-100/60 rotate-2" aria-hidden="true" />
+            <div className="relative rounded-3xl bg-white border border-forest-100 p-6 sm:p-8 shadow-card-hover">
+              <div className="flex items-center justify-between gap-3 border-b border-forest-100 pb-5">
+                <div><p className="text-xs font-bold uppercase tracking-[.16em] text-forest-500">PRISKOČI</p><h2 className="mt-2 text-xl font-bold text-forest-900">{t('landing.how.title')}</h2></div>
+                <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-sand-100 text-sand-700"><Sparkles size={20} /></span>
+              </div>
+              <div className="mt-2 divide-y divide-forest-50">
+                {[{ title: t('landing.how.step1.title'), desc: t('landing.how.step1.desc') }, { title: t('landing.how.step2.title'), desc: t('landing.how.step2.desc') }, { title: t('landing.how.step3.title'), desc: t('landing.how.step3.desc') }].map((step, index) => <div key={step.title} className="flex gap-4 py-4"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-forest-50 text-sm font-bold text-forest-700">0{index + 1}</span><div><p className="font-semibold text-forest-900">{step.title}</p><p className="mt-1 text-sm leading-relaxed text-forest-500">{step.desc}</p></div></div>)}
+              </div>
+            </div>
           </div>
         </div>
       </section>
