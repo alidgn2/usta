@@ -1,10 +1,17 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { I18nContext, type I18nContextValue } from '@/i18n/context';
 import { translate, languageLabels } from '@/i18n/translations';
 import { DEFAULT_LANG } from '@/constants';
 import type { Language } from '@/types';
+import { useSession } from '@/session/context';
 
 const VALID_ROUTES = new Set(['landing', 'how', 'auth', 'customer', 'provider', 'admin']);
+
+// Read the callback before Supabase consumes its URL fragment.
+const initialSignupCallback = typeof window !== 'undefined' && (
+  new URLSearchParams(window.location.search).get('auth_callback') === 'signup' ||
+  new URLSearchParams(window.location.hash.slice(1)).get('type') === 'signup'
+);
 
 function getInitialRoute(): string {
   if (typeof window === 'undefined') return 'landing';
@@ -14,11 +21,23 @@ function getInitialRoute(): string {
 }
 
 export function AppProviders({ children }: { children: (args: { route: string; navigate: (r: string) => void }) => ReactNode }) {
+  const { user, loading } = useSession();
+  const [signupCallback, setSignupCallback] = useState(initialSignupCallback);
   const [lang, setLang] = useState<Language>(() => {
     const stored = typeof localStorage !== 'undefined' ? localStorage.getItem('usta-lang') : null;
     return (stored && stored in languageLabels ? stored : DEFAULT_LANG) as Language;
   });
   const [route, setRoute] = useState<string>(getInitialRoute);
+
+  useEffect(() => {
+    if (!signupCallback || loading || !user) return;
+    const url = new URL(window.location.href);
+    url.searchParams.delete('auth_callback');
+    url.hash = user.role;
+    window.history.replaceState(window.history.state, '', url);
+    setRoute(user.role);
+    setSignupCallback(false);
+  }, [signupCallback, loading, user]);
 
   const i18n: I18nContextValue = useMemo(() => ({
     lang,

@@ -1,10 +1,7 @@
-import { ArrowRight, MapPin, Sparkles, CheckCircle2, Wallet, Search, Star, ShieldCheck, Users, Wrench, TrendingUp } from 'lucide-react';
+import { ArrowRight, MapPin, Sparkles, CheckCircle2, Wallet, Search, Star, ShieldCheck, Wrench, TrendingUp } from 'lucide-react';
 import { useI18n } from '@/i18n/context';
-import { useDataStore } from '@/data/dataStore';
 import { CATEGORIES, CITIES } from '@/constants';
 import { CategoryIcon } from '@/components/CategoryIcon';
-import { Stars } from '@/components/Badges';
-import { formatEur } from '@/lib/format';
 
 interface LandingProps {
   navigate: (r: string) => void;
@@ -12,13 +9,6 @@ interface LandingProps {
 
 export function Landing({ navigate }: LandingProps) {
   const { t } = useI18n();
-  const store = useDataStore();
-
-  const activeRequests = store.requests.filter((r) => r.status === 'open').length;
-  const providerCount = store.profiles.length;
-  const avgRating = store.profiles.length
-    ? (store.profiles.reduce((s, p) => s + p.rating, 0) / store.profiles.length).toFixed(1)
-    : '0';
 
   return (
     <div className="animate-fade-in">
@@ -29,7 +19,7 @@ export function Landing({ navigate }: LandingProps) {
           backgroundSize: '24px 24px',
         }} />
         <div className="relative mx-auto max-w-7xl px-4 sm:px-6 pt-16 pb-20 sm:pt-24 sm:pb-28">
-          <div className="grid lg:grid-cols-2 gap-12 items-center">
+          <div className="max-w-3xl">
             <div className="animate-slide-up">
               <span className="inline-flex items-center gap-2 rounded-full bg-forest-100 px-3 py-1.5 text-sm font-medium text-forest-700 mb-5">
                 <MapPin size={14} />
@@ -51,18 +41,8 @@ export function Landing({ navigate }: LandingProps) {
                   {t('landing.hero.cta2')}
                 </button>
               </div>
-              {/* Stats */}
-              <div className="mt-10 grid grid-cols-3 gap-4 max-w-md">
-                <Stat value={String(activeRequests)} label={t('landing.stats.requests')} />
-                <Stat value={String(providerCount)} label={t('landing.stats.providers')} />
-                <Stat value={`${avgRating}★`} label={t('landing.stats.satisfaction')} />
-              </div>
             </div>
 
-            {/* Hero visual card */}
-            <div className="hidden lg:block animate-scale-in">
-              <HeroCard />
-            </div>
           </div>
         </div>
       </section>
@@ -144,38 +124,6 @@ export function Landing({ navigate }: LandingProps) {
         </div>
       </section>
 
-      {/* Top providers preview */}
-      <section className="mx-auto max-w-7xl px-4 sm:px-6 pb-16">
-        <SectionHeader title={t('dash.providers')} subtitle={t('app.description')} />
-        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {store.profiles.slice(0, 4).map((p) => {
-            const user = store.users.find((u) => u.id === p.userId);
-            if (!user) return null;
-            return (
-              <div key={p.id} className="card p-5 hover:shadow-card-hover transition-shadow">
-                <div className="flex items-center gap-3">
-                  <span className="flex h-11 w-11 items-center justify-center rounded-full text-white font-semibold" style={{ backgroundColor: user.avatarColor }}>
-                    {user.name.split(' ').map((s) => s[0]).join('').slice(0, 2)}
-                  </span>
-                  <div className="min-w-0">
-                    <p className="font-semibold text-forest-900 text-sm truncate">{p.businessName}</p>
-                    <p className="text-xs text-forest-500 truncate">{t(`city.${user.city}`)}</p>
-                  </div>
-                </div>
-                <div className="mt-3">
-                  <Stars rating={p.rating} />
-                </div>
-                <div className="mt-3 flex flex-wrap gap-1.5">
-                  {p.categories.slice(0, 2).map((c) => (
-                    <span key={c} className="badge bg-forest-100 text-forest-700">{t(`cat.${c}`)}</span>
-                  ))}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </section>
-
       {/* CTA */}
       <section className="mx-auto max-w-7xl px-4 sm:px-6 pb-20">
         <div className="rounded-2xl bg-gradient-to-r from-forest-700 to-forest-900 px-6 py-12 sm:px-12 sm:py-16 text-center text-white relative overflow-hidden">
@@ -214,15 +162,6 @@ export function Landing({ navigate }: LandingProps) {
   );
 }
 
-function Stat({ value, label }: { value: string; label: string }) {
-  return (
-    <div>
-      <p className="font-display text-2xl sm:text-3xl font-bold text-forest-800">{value}</p>
-      <p className="text-xs text-forest-500 mt-0.5">{label}</p>
-    </div>
-  );
-}
-
 function SectionHeader({ title, subtitle }: { title: string; subtitle: string }) {
   return (
     <div className="text-center mb-10">
@@ -251,41 +190,6 @@ function FeatureDark({ icon, title, desc }: { icon: React.ReactNode; title: stri
       <div>
         <p className="font-semibold text-white">{title}</p>
         <p className="text-sm text-forest-100/80 mt-0.5">{desc}</p>
-      </div>
-    </div>
-  );
-}
-
-function HeroCard() {
-  const { t } = useI18n();
-  return (
-    <div className="relative">
-      <div className="card p-6 max-w-sm ml-auto shadow-card-hover">
-        <div className="flex items-center justify-between mb-4">
-          <span className="badge bg-forest-100 text-forest-700">{t('req.open')}</span>
-          <span className="text-xs text-forest-400">{t('city.podgorica')}</span>
-        </div>
-        <h4 className="font-semibold text-forest-900">Popravka slavine u kuhinji</h4>
-        <p className="text-sm text-forest-500 mt-1">Kuhinjska slavina curi ispod sudopera...</p>
-        <div className="mt-4 flex items-center justify-between">
-          <span className="text-sm font-medium text-forest-700">Budžet: {formatEur(50)}</span>
-          <span className="badge bg-sand-100 text-sand-700">1 {t('req.offersCount')}</span>
-        </div>
-      </div>
-      <div className="card p-4 max-w-xs absolute -bottom-6 -left-6 shadow-card-hover">
-        <div className="flex items-center gap-3">
-          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-forest-600 text-white">
-            <Wrench size={18} />
-          </span>
-          <div>
-            <p className="text-sm font-semibold text-forest-900">Elektro Servis Nikola</p>
-            <Stars rating={4.9} size={12} />
-          </div>
-        </div>
-      </div>
-      <div className="card p-3 absolute -top-4 -right-2 shadow-card-hover flex items-center gap-2">
-        <Users size={16} className="text-forest-600" />
-        <span className="text-sm font-medium text-forest-800">+120 {t('landing.stats.providers')}</span>
       </div>
     </div>
   );

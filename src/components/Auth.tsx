@@ -53,6 +53,7 @@ export function Auth({ navigate }: AuthProps) {
           email: email.trim().toLowerCase(),
           password,
           options: {
+            emailRedirectTo: `${window.location.origin}/?auth_callback=signup`,
             data: {
               name: name.trim(),
               phone: phone.trim() || '',

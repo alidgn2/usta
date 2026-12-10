@@ -81,10 +81,8 @@ let state: State = {
 };
 
 const listeners = new Set<() => void>();
-let version = 0;
 
 function emit() {
-  version += 1;
   listeners.forEach((l) => l());
 }
 

@@ -25,11 +25,12 @@ function Shell({ route, navigate }: { route: string; navigate: (r: string) => vo
     if (route === 'customer' && user?.role === 'customer') return 'customer';
     if (route === 'provider' && user?.role === 'provider') return 'provider';
     if (route === 'admin' && user?.role === 'admin') return 'admin';
-    if ((route === 'customer' || route === 'provider' || route === 'admin') && !user) return 'auth';
+    if (route === 'customer' || route === 'provider' || route === 'admin') {
+      return user ? user.role : 'auth';
+    }
     return route;
   })();
 
-  const isDashboard = guardedRoute === 'customer' || guardedRoute === 'provider' || guardedRoute === 'admin';
   const showFooter = guardedRoute === 'landing' || guardedRoute === 'how';
 
   return (

@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  Inbox, FilePlus2, MessageSquare, Wallet, TrendingUp, ArrowRight,
-  MapPin, Calendar, Check, Eye, AlertCircle, Star, Wrench, Send, ShieldCheck,
+  Inbox, FilePlus2, Wallet, ArrowRight,
+  MapPin, Calendar, Check, AlertCircle, Wrench, Send, ShieldCheck,
 } from 'lucide-react';
 import { useI18n } from '@/i18n/context';
 import { useSession } from '@/session/context';
 import { useDataStore } from '@/data/dataStore';
+import { Conversations } from '@/components/Conversations';
 import { useToasts } from '@/hooks/useToasts';
 import { CATEGORIES, CITIES, OFFER_FEE_EUR } from '@/constants';
 import type { ServiceRequest, Offer } from '@/types';
@@ -13,7 +14,7 @@ import { ProviderSidebar, type ProviderTab } from '@/components/DashLayout';
 import { Modal } from '@/components/Modal';
 import { EmptyState } from '@/components/Feedback';
 import { CategoryIcon } from '@/components/CategoryIcon';
-import { RequestStatusBadge, OfferStatusBadge, VerificationBadge, Stars, DemoBadge } from '@/components/Badges';
+import { OfferStatusBadge, VerificationBadge, Stars, DemoBadge } from '@/components/Badges';
 import { Avatar } from '@/components/Avatar';
 import { formatEur, formatDate, relativeTime } from '@/lib/format';
 import { fetchProviderProfile, fetchOpenRequestsForProvider, fetchOffersForProvider, fetchRequestById, createOffer as createOfferApi, updateProviderProfile as updateProviderProfileApi, createProviderProfileRow } from '@/data/api';
@@ -25,7 +26,7 @@ export function ProviderDashboard() {
       {tab === 'overview' && <Overview onTab={setTab} />}
       {tab === 'browse' && <BrowseRequests />}
       {tab === 'offers' && <SentOffers />}
-      {tab === 'messages' && <Messages />}
+      {tab === 'messages' && <Conversations role="provider" />}
       {tab === 'payments' && <Payments />}
       {tab === 'profile' && <ProfileView />}
     </ProviderSidebar>
@@ -226,77 +227,6 @@ function SentOffers() {
     </div></div>
   );
 }
-function Messages() {
-  const { t } = useI18n();
-  const { user } = useSession();
-  const store = useDataStore();
-  const myOffers = store.offers.filter((o) => o.providerId === user?.id);
-  const acceptedReqIds = myOffers.filter((o) => o.status === 'accepted').map((o) => o.requestId);
-  const threads = acceptedReqIds
-    .map((rid) => ({
-      request: store.requests.find((r) => r.id === rid)!,
-      messages: store.messages.filter((m) => m.threadId === rid).sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
-    }))
-    .filter((x) => x.request);
-
-  return (
-    <div>
-      <h1 className="text-2xl font-bold text-forest-900 mb-6">{t('dash.messages')}</h1>
-      {threads.length === 0 ? (
-        <EmptyState icon={<MessageSquare size={40} />} title={t('msg.empty')} />
-      ) : (
-        <div className="space-y-3">
-          {threads.map(({ request, messages }) => (
-            <div key={request.id} className="card p-4">
-              <p className="font-medium text-forest-900 text-sm">{request.title}</p>
-              <div className="mt-3 space-y-2">
-                {messages.map((m) => {
-                  const mine = m.senderId === user?.id;
-                  return (
-                    <div key={m.id} className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
-                      <span className={`max-w-[80%] rounded-lg px-3 py-2 text-sm ${mine ? 'bg-forest-600 text-white' : 'bg-forest-100 text-forest-800'}`}>
-                        {m.text}
-                        <span className={`block text-[10px] mt-1 ${mine ? 'text-forest-100' : 'text-forest-400'}`}>{relativeTime(m.createdAt)}</span>
-                      </span>
-                    </div>
-                  );
-                })}
-                {messages.length === 0 && <p className="text-xs text-forest-400">{t('msg.empty')}</p>}
-              </div>
-              <MessageInput threadId={request.id} myId={user!.id} />
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function MessageInput({ threadId, myId }: { threadId: string; myId: string }) {
-  const { t } = useI18n();
-  const store = useDataStore();
-  const [text, setText] = useState('');
-  return (
-    <div className="flex gap-2 mt-3">
-      <input
-        className="input flex-1"
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-        placeholder={t('msg.placeholder')}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' && text.trim()) {
-            store.createMessage({ threadId, senderId: myId, text: text.trim() });
-            setText('');
-          }
-        }}
-      />
-      <button onClick={() => { if (text.trim()) { store.createMessage({ threadId, senderId: myId, text: text.trim() }); setText(''); } }} className="btn-primary px-4">
-        <ArrowRight size={18} />
-      </button>
-    </div>
-  );
-}
-
 function Payments() {
   const { t } = useI18n();
   const { user } = useSession();

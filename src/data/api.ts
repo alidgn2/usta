@@ -95,8 +95,8 @@ export async function updateProviderProfile(
   profileId: string,
   patch: { business_name?: string; bio?: string; categories?: string[]; coverage_areas?: string[] },
  ): Promise<boolean> {
-  const { error } = await supabase.from('provider_profiles').update(patch).eq('id', profileId);
-  return !error;
+  const { data, error } = await supabase.from('provider_profiles').update(patch).eq('id', profileId).select('id').maybeSingle();
+  return !error && Boolean(data);
 }
 
 export async function updateProviderVerification(profileId: string, verification: 'verified' | 'rejected' | 'pending'): Promise<void> {
@@ -133,19 +133,21 @@ export async function fetchUserById(id: string): Promise<User | null> {
 }
 
 // ── Service requests ──
-export async function fetchMyRequests(customerId: string): Promise<ServiceRequest[]> {
+export async function fetchMyRequests(customerId: string, strict = false): Promise<ServiceRequest[]> {
   const { data, error } = await supabase
     .from('service_requests')
     .select('*')
     .eq('customer_id', customerId)
     .order('created_at', { ascending: false });
-  if (error || !data) return [];
+  if (error && strict) throw error;
+  if (!data) return [];
   return (data as ServiceRequestRow[]).map(rowToServiceRequest);
 }
 
-export async function fetchRequestById(id: string): Promise<ServiceRequest | null> {
+export async function fetchRequestById(id: string, strict = false): Promise<ServiceRequest | null> {
   const { data, error } = await supabase.from('service_requests').select('*').eq('id', id).maybeSingle();
-  if (error || !data) return null;
+  if (error && strict) throw error;
+  if (!data) return null;
   return rowToServiceRequest(data as ServiceRequestRow);
 }
 
@@ -187,27 +189,31 @@ export async function createRequest(customerId: string, input: CreateRequestInpu
 }
 
 export async function updateRequest(id: string, patch: { status?: string; title?: string; description?: string; budget?: number; preferred_date?: string; category?: string; city?: string }): Promise<void> {
-  await supabase.from('service_requests').update(patch).eq('id', id);
+  const { data, error } = await supabase.from('service_requests').update(patch).eq('id', id).select('id').maybeSingle();
+  if (error) throw error;
+  if (!data) throw new Error('Request update failed');
 }
 
 // ── Offers ──
-export async function fetchOffersForRequest(requestId: string): Promise<Offer[]> {
+export async function fetchOffersForRequest(requestId: string, strict = false): Promise<Offer[]> {
   const { data, error } = await supabase
     .from('offers')
     .select('*')
     .eq('request_id', requestId)
     .order('created_at', { ascending: true });
-  if (error || !data) return [];
+  if (error && strict) throw error;
+  if (!data) return [];
   return (data as OfferRow[]).map(rowToOffer);
 }
 
-export async function fetchOffersForProvider(providerId: string): Promise<Offer[]> {
+export async function fetchOffersForProvider(providerId: string, strict = false): Promise<Offer[]> {
   const { data, error } = await supabase
     .from('offers')
     .select('*')
     .eq('provider_id', providerId)
     .order('created_at', { ascending: false });
-  if (error || !data) return [];
+  if (error && strict) throw error;
+  if (!data) return [];
   return (data as OfferRow[]).map(rowToOffer);
 }
 
@@ -258,7 +264,9 @@ export async function createOffer(providerId: string, input: CreateOfferInput): 
 }
 
 export async function updateOffer(id: string, patch: { status?: string }): Promise<void> {
-  await supabase.from('offers').update(patch).eq('id', id);
+  const { data, error } = await supabase.from('offers').update(patch).eq('id', id).select('id').maybeSingle();
+  if (error) throw error;
+  if (!data) throw new Error('Offer update failed');
 }
 
 // ── Messages ──
@@ -268,7 +276,8 @@ export async function fetchMessagesForThread(threadId: string): Promise<Message[
     .select('*')
     .eq('thread_id', threadId)
     .order('created_at', { ascending: true });
-  if (error || !data) return [];
+  if (error) throw error;
+  if (!data) return [];
   return (data as MessageRow[]).map(rowToMessage);
 }
 
@@ -278,18 +287,20 @@ export async function sendMessage(senderId: string, threadId: string, text: stri
     .insert({ thread_id: threadId, sender_id: senderId, text })
     .select('*')
     .maybeSingle();
-  if (error || !data) return null;
+  if (error) throw error;
+  if (!data) throw new Error('Message was not saved');
   return rowToMessage(data as MessageRow);
 }
 
 // ── Reviews ──
-export async function fetchReviewsForCustomer(customerId: string): Promise<Review[]> {
+export async function fetchReviewsForCustomer(customerId: string, strict = false): Promise<Review[]> {
   const { data, error } = await supabase
     .from('reviews')
     .select('*')
     .eq('customer_id', customerId)
     .order('created_at', { ascending: false });
-  if (error || !data) return [];
+  if (error && strict) throw error;
+  if (!data) return [];
   return (data as ReviewRow[]).map(rowToReview);
 }
 
@@ -305,23 +316,14 @@ export async function fetchReviewsForProvider(providerId: string): Promise<Revie
 
 export async function createReview(
   requestId: string, providerId: string, customerId: string, rating: number, comment: string,
-): Promise<Review | null> {
+): Promise<Review> {
   const { data, error } = await supabase
     .from('reviews')
     .insert({ request_id: requestId, provider_id: providerId, customer_id: customerId, rating, comment })
     .select('*')
     .maybeSingle();
-  if (error || !data) return null;
-
-  // Update provider rating (read all reviews for provider, recompute)
-  const allReviews = await fetchReviewsForProvider(providerId);
-  if (allReviews.length > 0) {
-    const avg = allReviews.reduce((s, r) => s + r.rating, 0) / allReviews.length;
-    await supabase
-      .from('provider_profiles')
-      .update({ rating: Math.round(avg * 10) / 10, review_count: allReviews.length })
-      .eq('user_id', providerId);
-  }
+  if (error) throw error;
+  if (!data) throw new Error('Review was not saved');
 
   return rowToReview(data as ReviewRow);
 }

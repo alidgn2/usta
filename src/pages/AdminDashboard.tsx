@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  Users, Wrench, Inbox, FilePlus2, MessageSquare, Wallet,
-  Check, X, AlertCircle, ArrowRight, Star,
+  Users, Wrench, Inbox, FilePlus2, MessageSquare,
+  Check, X, AlertCircle, ArrowRight,
 } from 'lucide-react';
 import { useI18n } from '@/i18n/context';
 import { useToasts } from '@/hooks/useToasts';

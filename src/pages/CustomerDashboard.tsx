@@ -1,21 +1,22 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  FilePlus2, Inbox, MessageSquare, Star, TrendingUp, ArrowRight,
+  FilePlus2, Inbox, MessageSquare, ArrowRight,
   Check, X, MapPin, Calendar, Wallet, Eye, AlertCircle,
 } from 'lucide-react';
 import { useI18n } from '@/i18n/context';
 import { useSession } from '@/session/context';
-import { useDataStore } from '@/data/dataStore';
 import { useToasts } from '@/hooks/useToasts';
-import { CATEGORIES, CITIES, OFFER_FEE_EUR } from '@/constants';
+import { CATEGORIES, CITIES } from '@/constants';
 import type { ServiceRequest, Offer } from '@/types';
 import { CustomerSidebar, type CustomerTab } from '@/components/DashLayout';
 import { Modal } from '@/components/Modal';
 import { EmptyState } from '@/components/Feedback';
 import { CategoryIcon } from '@/components/CategoryIcon';
-import { RequestStatusBadge, OfferStatusBadge, VerificationBadge, Stars, DemoBadge } from '@/components/Badges';
+import { RequestStatusBadge, OfferStatusBadge } from '@/components/Badges';
 import { Avatar } from '@/components/Avatar';
 import { formatEur, formatDate, relativeTime } from '@/lib/format';
+import { Conversations } from '@/components/Conversations';
+import { ReviewsPanel } from '@/components/ReviewsPanel';
 import { createRequest as createRequestApi, fetchMyRequests, fetchOffersForRequest, updateOffer as updateOfferApi, updateRequest as updateRequestApi, type CreateRequestInput } from '@/data/api';
 
 export function CustomerDashboard() {
@@ -25,9 +26,9 @@ export function CustomerDashboard() {
     <CustomerSidebar tab={tab} onTab={setTab}>
       {tab === 'overview' && <Overview onTab={setTab} />}
       {tab === 'create' && <CreateRequest onDone={() => setTab('requests')} />}
-      {tab === 'requests' && <MyRequests onView={() => {}} />}
-      {tab === 'messages' && <Messages />}
-      {tab === 'reviews' && <Reviews />}
+      {tab === 'requests' && <MyRequests />}
+      {tab === 'messages' && <Conversations role="customer" />}
+      {tab === 'reviews' && <ReviewsPanel />}
       {tab === 'profile' && <Profile />}
     </CustomerSidebar>
   );
@@ -96,7 +97,6 @@ function CreateRequest({ onDone }: { onDone: () => void }) {
   const [description, setDescription] = useState('');
   const [preferredDate, setPreferredDate] = useState('');
   const [budget, setBudget] = useState('');
-  const [photos, setPhotos] = useState<string[]>([]);
 
   const handleSubmit = async () => {
     if (!title.trim() || !description.trim() || !user || saving) return;
@@ -158,25 +158,6 @@ function CreateRequest({ onDone }: { onDone: () => void }) {
             <input type="number" className="input" value={budget} onChange={(e) => setBudget(e.target.value)} placeholder="€" min={0} />
           </div>
         </div>
-        <div>
-          <label className="label">{t('req.photos')}</label>
-          <div className="flex gap-2 flex-wrap">
-            {photos.map((p, i) => (
-              <div key={i} className="relative h-20 w-20 rounded-lg bg-forest-100 flex items-center justify-center">
-                <span className="text-xs text-forest-500">{i + 1}</span>
-                <button onClick={() => setPhotos((prev) => prev.filter((_, idx) => idx !== i))} className="absolute -top-1.5 -right-1.5 h-5 w-5 rounded-full bg-red-500 text-white flex items-center justify-center">
-                  <X size={12} />
-                </button>
-              </div>
-            ))}
-            {photos.length < 3 && (
-              <button onClick={() => setPhotos((p) => [...p, `demo-photo-${p.length + 1}`])} className="h-20 w-20 rounded-lg border-2 border-dashed border-forest-200 flex items-center justify-center text-forest-400 hover:border-forest-400 hover:text-forest-600 transition-colors">
-                <FilePlus2 size={20} />
-              </button>
-            )}
-          </div>
-          <p className="text-xs text-forest-400 mt-1.5">{t('req.photosHint')}</p>
-        </div>
         <button onClick={handleSubmit} disabled={!title.trim() || !description.trim() || saving} className="btn-primary w-full">
           {saving ? t('common.loading') : t('req.submit')}
           <ArrowRight size={18} />
@@ -186,7 +167,7 @@ function CreateRequest({ onDone }: { onDone: () => void }) {
   );
 }
 
-function MyRequests({ onView }: { onView: (r: ServiceRequest) => void }) {
+function MyRequests() {
   const { t } = useI18n();
   const { user } = useSession();
   const [requests, setRequests] = useState<ServiceRequest[]>([]);
@@ -254,6 +235,7 @@ function RequestDetailModal({ request, onClose, onAction }: { request: ServiceRe
   const { user } = useSession();
   const [offers, setOffers] = useState<Offer[]>([]);
   const [busy, setBusy] = useState(false);
+  const [actionError, setActionError] = useState('');
 
   useEffect(() => {
     let active = true;
@@ -264,6 +246,7 @@ function RequestDetailModal({ request, onClose, onAction }: { request: ServiceRe
   const handleStatus = async (offer: Offer, status: 'accepted' | 'declined') => {
     if (!user || busy) return;
     setBusy(true);
+    setActionError('');
     try {
       await updateOfferApi(offer.id, { status });
       if (status === 'accepted') {
@@ -273,9 +256,24 @@ function RequestDetailModal({ request, onClose, onAction }: { request: ServiceRe
       const rows = await fetchOffersForRequest(request.id);
       setOffers(rows);
       onAction(status === 'accepted' ? t('offer.accepted') : t('offer.declined'));
+    } catch {
+      setActionError('İşlem tamamlanamadı. Lütfen sayfayı yenileyip tekrar deneyin.');
     } finally {
       setBusy(false);
     }
+  };
+
+  const completeRequest = async () => {
+    if (busy) return;
+    setBusy(true);
+    setActionError('');
+    try {
+      await updateRequestApi(request.id, { status: 'completed' });
+      onAction(t('req.completed'));
+      onClose();
+    } catch {
+      setActionError(t('review.saveError'));
+    } finally { setBusy(false); }
   };
 
   return (
@@ -287,12 +285,14 @@ function RequestDetailModal({ request, onClose, onAction }: { request: ServiceRe
           <RequestStatusBadge status={request.status} />
         </div>
         <p className="text-sm text-forest-700 leading-relaxed">{request.description}</p>
+        {request.status === 'in_progress' && offers.some((offer) => offer.status === 'accepted') && <button disabled={busy} onClick={() => void completeRequest()} className="btn-secondary">{t('req.markCompleted')}</button>}
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-sm">
           <div><p className="text-xs text-forest-400">{t('req.preferredDate')}</p><p className="font-medium text-forest-800">{formatDate(request.preferredDate)}</p></div>
           {request.budget && <div><p className="text-xs text-forest-400">{t('req.budget')}</p><p className="font-medium text-forest-800">{formatEur(request.budget)}</p></div>}
           <div><p className="text-xs text-forest-400">{t('req.offersCount')}</p><p className="font-medium text-forest-800">{offers.length}</p></div>
         </div>
         <div>
+          {actionError && <p role="alert" className="text-sm text-red-600 mb-3">{actionError}</p>}
           <h4 className="font-semibold text-forest-900 mb-3">{t('dash.offers')} ({offers.length})</h4>
           {offers.length === 0 ? <EmptyState icon={<MessageSquare size={32} />} title={t('offer.empty')} /> : (
             <div className="space-y-3">
@@ -314,254 +314,6 @@ function RequestDetailModal({ request, onClose, onAction }: { request: ServiceRe
     </Modal>
   );
 }
-function Messages() {
-  const { t } = useI18n();
-  const { user } = useSession();
-  const store = useDataStore();
-  const myRequests = store.requests.filter((r) => r.customerId === user?.id);
-  const threads = myRequests
-    .map((r) => ({
-      request: r,
-      messages: store.messages.filter((m) => m.threadId === r.id).sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
-    }))
-    .filter((x) => x.messages.length > 0);
-
-  return (
-    <div>
-      <h1 className="text-2xl font-bold text-forest-900 mb-6">{t('dash.messages')}</h1>
-      {threads.length === 0 ? (
-        <EmptyState icon={<MessageSquare size={40} />} title={t('msg.empty')} />
-      ) : (
-        <div className="space-y-3">
-          {threads.map(({ request, messages }) => {
-            const otherMsg = messages.find((m) => m.senderId !== user?.id);
-            const provider = store.users.find((u) => u.id === otherMsg?.senderId);
-            return (
-              <div key={request.id} className="card p-4">
-                <p className="font-medium text-forest-900 text-sm">{request.title}</p>
-                <p className="text-xs text-forest-500">{provider?.name}</p>
-                <div className="mt-3 space-y-2">
-                  {messages.map((m) => {
-                    const mine = m.senderId === user?.id;
-                    return (
-                      <div key={m.id} className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
-                        <span className={`max-w-[80%] rounded-lg px-3 py-2 text-sm ${mine ? 'bg-forest-600 text-white' : 'bg-forest-100 text-forest-800'}`}>
-                          {m.text}
-                          <span className={`block text-[10px] mt-1 ${mine ? 'text-forest-100' : 'text-forest-400'}`}>{relativeTime(m.createdAt)}</span>
-                        </span>
-                      </div>
-                    );
-                  })}
-                </div>
-                <MessageInput threadId={request.id} myId={user!.id} />
-              </div>
-            );
-          })}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function MessageInput({ threadId, myId }: { threadId: string; myId: string }) {
-  const { t } = useI18n();
-  const store = useDataStore();
-  const [text, setText] = useState('');
-  return (
-    <div className="flex gap-2 mt-3">
-      <input
-        className="input flex-1"
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-        placeholder={t('msg.placeholder')}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' && text.trim()) {
-            store.createMessage({ threadId, senderId: myId, text: text.trim() });
-            setText('');
-          }
-        }}
-      />
-      <button
-        onClick={() => { if (text.trim()) { store.createMessage({ threadId, senderId: myId, text: text.trim() }); setText(''); } }}
-        className="btn-primary px-4"
-      >
-        <ArrowRight size={18} />
-      </button>
-    </div>
-  );
-}
-
-function MessageModal({ threadId, otherUserId, myId, onClose, onSent }: { threadId: string; otherUserId: string; myId: string; onClose: () => void; onSent: () => void }) {
-  const { t } = useI18n();
-  const store = useDataStore();
-  const [text, setText] = useState('');
-  const messages = store.messages.filter((m) => m.threadId === threadId).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
-  const other = store.users.find((u) => u.id === otherUserId);
-
-  return (
-    <Modal open onClose={onClose} title={other?.name ?? t('dash.messages')}>
-      <div className="space-y-3 min-h-[200px]">
-        {messages.length === 0 && <p className="text-sm text-forest-400 text-center py-8">{t('msg.empty')}</p>}
-        {messages.map((m) => {
-          const mine = m.senderId === myId;
-          return (
-            <div key={m.id} className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
-              <span className={`max-w-[80%] rounded-lg px-3 py-2 text-sm ${mine ? 'bg-forest-600 text-white' : 'bg-forest-100 text-forest-800'}`}>
-                {m.text}
-                <span className={`block text-[10px] mt-1 ${mine ? 'text-forest-100' : 'text-forest-400'}`}>{relativeTime(m.createdAt)}</span>
-              </span>
-            </div>
-          );
-        })}
-      </div>
-      <div className="flex gap-2 mt-4">
-        <input
-          className="input flex-1"
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          placeholder={t('msg.placeholder')}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' && text.trim()) {
-              store.createMessage({ threadId, senderId: myId, text: text.trim() });
-              setText('');
-              onSent();
-            }
-          }}
-        />
-        <button
-          onClick={() => { if (text.trim()) { store.createMessage({ threadId, senderId: myId, text: text.trim() }); setText(''); onSent(); } }}
-          className="btn-primary px-4"
-        >
-          {t('common.send')}
-        </button>
-      </div>
-    </Modal>
-  );
-}
-
-function Reviews() {
-  const { t } = useI18n();
-  const { user } = useSession();
-  const store = useDataStore();
-  const { toast } = useToasts();
-  const [reviewTarget, setReviewTarget] = useState<{ requestId: string; providerId: string } | null>(null);
-
-  const completedReqs = store.requests.filter((r) => r.customerId === user?.id && r.status === 'completed');
-  const myReviews = store.reviews.filter((r) => r.customerId === user?.id);
-
-  const alreadyReviewed = (reqId: string) => myReviews.some((r) => r.requestId === reqId);
-
-  return (
-    <div>
-      <h1 className="text-2xl font-bold text-forest-900 mb-6">{t('dash.reviews')}</h1>
-      <div className="space-y-4">
-        <div>
-          <h2 className="font-semibold text-forest-800 mb-2">{t('review.submit')}</h2>
-          {completedReqs.length === 0 ? (
-            <EmptyState icon={<Star size={40} />} title={t('req.completed')} />
-          ) : (
-            <div className="space-y-2">
-              {completedReqs.map((r) => {
-                const accepted = store.offers.find((o) => o.requestId === r.id && o.status === 'accepted');
-                const provider = store.users.find((u) => u.id === accepted?.providerId);
-                const reviewed = alreadyReviewed(r.id);
-                const review = myReviews.find((rv) => rv.requestId === r.id);
-                return (
-                  <div key={r.id} className="card p-4 flex items-center gap-3">
-                    <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-forest-100 text-forest-700 shrink-0">
-                      <CategoryIcon category={r.category} className="size-5" />
-                    </span>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium text-forest-900 truncate">{r.title}</p>
-                      <p className="text-xs text-forest-500">{provider?.name}</p>
-                      {review && <Stars rating={review.rating} size={12} />}
-                    </div>
-                    {!reviewed ? (
-                      <button onClick={() => setReviewTarget({ requestId: r.id, providerId: accepted!.providerId })} className="btn-primary text-sm px-3 py-2">
-                        <Star size={14} /> {t('review.submit')}
-                      </button>
-                    ) : (
-                      <DemoBadge />
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-        {myReviews.length > 0 && (
-          <div>
-            <h2 className="font-semibold text-forest-800 mb-2">{t('dash.reviews')}</h2>
-            <div className="space-y-2">
-              {myReviews.map((rv) => {
-                const req = store.requests.find((r) => r.id === rv.requestId);
-                const provider = store.users.find((u) => u.id === rv.providerId);
-                return (
-                  <div key={rv.id} className="card p-4">
-                    <div className="flex items-center justify-between">
-                      <p className="text-sm font-medium text-forest-900">{req?.title}</p>
-                      <Stars rating={rv.rating} size={12} />
-                    </div>
-                    <p className="text-sm text-forest-600 mt-1">{rv.comment}</p>
-                    <p className="text-xs text-forest-400 mt-1">{provider?.name} · {relativeTime(rv.createdAt)}</p>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        )}
-      </div>
-
-      {reviewTarget && (
-        <ReviewModal
-          target={reviewTarget}
-          onClose={() => setReviewTarget(null)}
-          onSubmit={(rating, comment) => {
-            store.createReview({ ...reviewTarget, customerId: user!.id, rating, comment });
-            toast(t('review.submitted'), 'success');
-            setReviewTarget(null);
-          }}
-        />
-      )}
-    </div>
-  );
-}
-
-function ReviewModal({ target, onClose, onSubmit }: { target: { requestId: string; providerId: string }; onClose: () => void; onSubmit: (rating: number, comment: string) => void }) {
-  const { t } = useI18n();
-  const store = useDataStore();
-  const [rating, setRating] = useState(5);
-  const [comment, setComment] = useState('');
-  const req = store.requests.find((r) => r.id === target.requestId);
-  const provider = store.users.find((u) => u.id === target.providerId);
-
-  return (
-    <Modal open onClose={onClose} title={t('review.submit')}>
-      <div className="space-y-4">
-        <div className="p-3 rounded-lg bg-forest-50">
-          <p className="text-sm font-medium text-forest-900">{req?.title}</p>
-          <p className="text-xs text-forest-500">{provider?.name}</p>
-        </div>
-        <div>
-          <label className="label">{t('review.rating')}</label>
-          <div className="flex gap-2">
-            {[1, 2, 3, 4, 5].map((n) => (
-              <button key={n} onClick={() => setRating(n)} className="transition-transform hover:scale-110 active:scale-95">
-                <Star size={32} className={n <= rating ? 'fill-sand-400 text-sand-400' : 'text-forest-200'} />
-              </button>
-            ))}
-          </div>
-        </div>
-        <div>
-          <label className="label">{t('review.comment')}</label>
-          <textarea className="input min-h-[100px] resize-y" value={comment} onChange={(e) => setComment(e.target.value)} />
-        </div>
-        <button onClick={() => onSubmit(rating, comment.trim() || '—')} className="btn-primary w-full">{t('review.submit')}</button>
-      </div>
-    </Modal>
-  );
-}
-
 function Profile() {
   const { t } = useI18n();
   const { user } = useSession();

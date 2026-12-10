@@ -3,6 +3,9 @@ import type { Language } from '@/types';
 type Dict = Record<string, string>;
 
 const cnr: Dict = {
+  'review.loadError': 'Ocjene nije moguće učitati.',
+  'review.saveError': 'Radnju nije moguće sačuvati. Pokušajte ponovo.',
+  'req.markCompleted': 'Označi posao završenim',
   'app.name': 'USTA.ME',
   'app.tagline': 'Usluge na dohvat ruke',
   'app.description': 'Pronađite provjerene majstore u Crnoj Gori.',
@@ -169,6 +172,8 @@ const cnr: Dict = {
   'offer.empty': 'Nemate ponuda.',
 
   'msg.placeholder': 'Napišite poruku...',
+  'msg.loadError': 'Poruke nije moguće učitati. Pokušajte ponovo.',
+  'msg.sendError': 'Poruka nije poslata. Pokušajte ponovo.',
   'msg.empty': 'Nema poruka.',
   'msg.consent': 'Kontakt podaci otključani nakon što prihvatite ponudu.',
 
@@ -236,6 +241,9 @@ const cnr: Dict = {
 };
 
 const en: Dict = {
+  'review.loadError': 'Could not load reviews.',
+  'review.saveError': 'Could not save. Please try again.',
+  'req.markCompleted': 'Mark job complete',
   'app.name': 'USTA.ME',
   'app.tagline': 'Services at your fingertips',
   'app.description': 'Find verified service professionals across Montenegro.',
@@ -402,6 +410,8 @@ const en: Dict = {
   'offer.empty': 'No offers.',
 
   'msg.placeholder': 'Write a message...',
+  'msg.loadError': 'Could not load messages. Please try again.',
+  'msg.sendError': 'Message not sent. Please try again.',
   'msg.empty': 'No messages.',
   'msg.consent': 'Contact details unlock after you accept an offer.',
 
@@ -469,6 +479,11 @@ const en: Dict = {
 };
 
 const tr: Dict = {
+  'review.loadError': 'Değerlendirmeler yüklenemedi.',
+  'review.saveError': 'İşlem kaydedilemedi. Tekrar deneyin.',
+  'req.markCompleted': 'İşi tamamlandı olarak işaretle',
+  'msg.loadError': 'Mesajlar yüklenemedi. Tekrar deneyin.',
+  'msg.sendError': 'Mesaj gönderilemedi. Tekrar deneyin.',
   ...en,
   'app.tagline': 'Hizmetler parmaklarınızın ucunda',
   'nav.home': 'Ana sayfa',
@@ -487,6 +502,11 @@ const tr: Dict = {
 };
 
 const ru: Dict = {
+  'review.loadError': 'Не удалось загрузить отзывы.',
+  'review.saveError': 'Не удалось сохранить. Попробуйте ещё раз.',
+  'req.markCompleted': 'Отметить работу завершённой',
+  'msg.loadError': 'Не удалось загрузить сообщения. Попробуйте ещё раз.',
+  'msg.sendError': 'Сообщение не отправлено. Попробуйте ещё раз.',
   ...en,
   'app.tagline': 'Услуги под рукой',
   'nav.home': 'Главная',
