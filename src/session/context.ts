@@ -4,6 +4,8 @@ import type { User } from '@/types';
 export interface SessionContextValue {
   user: User | null;
   loading: boolean;
+  passwordRecovery: boolean;
+  finishPasswordRecovery: () => void;
   signIn: (user: User) => void;
   signOut: () => void;
 }

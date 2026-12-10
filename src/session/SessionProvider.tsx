@@ -18,6 +18,7 @@ async function fetchUserProfile(userId: string): Promise<User | null> {
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const [passwordRecovery, setPasswordRecovery] = useState(false);
 
   useEffect(() => {
     let mounted = true;
@@ -26,6 +27,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     supabase.auth.getSession().then(({ data }: { data: { session: Session | null } }) => {
       if (!mounted) return;
       if (data.session?.user) {
+        setPasswordRecovery(sessionStorage.getItem('usta-recovery-user') === data.session.user.id);
         fetchUserProfile(data.session.user.id).then((u) => {
           if (mounted) { setUser(u); setLoading(false); }
         });
@@ -35,7 +37,14 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     });
 
     // Listen for auth changes
-    const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: authListener } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'PASSWORD_RECOVERY' && session?.user) {
+        sessionStorage.setItem('usta-recovery-user', session.user.id);
+        setPasswordRecovery(true);
+      } else if (event === 'SIGNED_OUT') {
+        sessionStorage.removeItem('usta-recovery-user');
+        setPasswordRecovery(false);
+      }
       (async () => {
         const sUser: SupabaseUser | null = session?.user ?? null;
         if (sUser) {
@@ -60,9 +69,14 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     setUser(null);
   }, []);
 
+  const finishPasswordRecovery = useCallback(() => {
+    sessionStorage.removeItem('usta-recovery-user');
+    setPasswordRecovery(false);
+  }, []);
+
   const value: SessionContextValue = useMemo(
-    () => ({ user, loading, signIn, signOut }),
-    [user, loading, signIn, signOut],
+    () => ({ user, loading, signIn, signOut, passwordRecovery, finishPasswordRecovery }),
+    [user, loading, signIn, signOut, passwordRecovery, finishPasswordRecovery],
   );
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;

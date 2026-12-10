@@ -15,7 +15,7 @@ interface AuthProps {
 export function Auth({ navigate }: AuthProps) {
   const { t } = useI18n();
   const { signIn } = useSession();
-  const [mode, setMode] = useState<'signup' | 'signin'>('signup');
+  const [mode, setMode] = useState<'signup' | 'signin' | 'forgot'>('signup');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -49,7 +49,13 @@ export function Auth({ navigate }: AuthProps) {
     setLoading(true);
 
     try {
-      if (mode === 'signup') {
+      if (mode === 'forgot') {
+        const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(), {
+          redirectTo: `${window.location.origin}/?auth_callback=recovery`,
+        });
+        if (resetError) throw resetError;
+        setNotice(t('auth.resetEmailSent'));
+      } else if (mode === 'signup') {
         const { data, error: authError } = await supabase.auth.signUp({
           email: email.trim().toLowerCase(),
           password,
@@ -103,9 +109,9 @@ export function Auth({ navigate }: AuthProps) {
       <div className="w-full max-w-md">
         <div className="card p-6 sm:p-8 animate-slide-up">
           <h1 className="text-2xl font-bold text-forest-900">
-            {mode === 'signup' ? t('auth.createAccount') : t('auth.title')}
+            {mode === 'forgot' ? t('auth.forgotPassword') : mode === 'signup' ? t('auth.createAccount') : t('auth.title')}
           </h1>
-          <p className="text-sm text-forest-500 mt-1">{t('auth.subtitle')}</p>
+          <p className="text-sm text-forest-500 mt-1">{t(mode === 'forgot' ? 'auth.resetInstructions' : 'auth.subtitle')}</p>
 
           <form onSubmit={handleSubmit} className="mt-6 space-y-4">
             {mode === 'signup' && (
@@ -167,7 +173,7 @@ export function Auth({ navigate }: AuthProps) {
                 />
               </div>
             </div>
-            <div>
+            {mode !== 'forgot' && <div>
               <label className="label">{t('auth.password')}</label>
               <div className="relative">
                 <Lock size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-forest-400" />
@@ -181,25 +187,27 @@ export function Auth({ navigate }: AuthProps) {
                   required
                 />
               </div>
-            </div>
+            </div>}
+
+            {mode === 'signin' && <div className="text-right"><button type="button" className="text-sm font-semibold text-forest-700 underline" onClick={() => { setMode('forgot'); setError(''); setNotice(''); }}>{t('auth.forgotPassword')}</button></div>}
 
             {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
             {notice && <p role="status" className="text-sm text-forest-700 bg-forest-50 rounded-lg p-3">{notice}</p>}
 
             <button type="submit" disabled={loading} className="btn-primary w-full">
-              {loading ? t('common.loading') : mode === 'signup' ? t('auth.createAccount') : t('auth.signIn')}
+              {loading ? t('common.loading') : mode === 'forgot' ? t('auth.sendResetLink') : mode === 'signup' ? t('auth.createAccount') : t('auth.signIn')}
               {!loading && <ArrowRight size={18} />}
             </button>
           </form>
 
           <p className="text-center text-sm text-forest-600 mt-5">
-            {mode === 'signup' ? t('auth.haveAccount') : t('auth.noAccount')}{' '}
+            {mode === 'forgot' ? '' : mode === 'signup' ? t('auth.haveAccount') : t('auth.noAccount')}{' '}
             <button
               type="button"
               className="font-semibold text-forest-800 underline"
-              onClick={() => { setMode(mode === 'signup' ? 'signin' : 'signup'); setError(''); setNotice(''); }}
+              onClick={() => { setMode(mode === 'signin' ? 'signup' : 'signin'); setError(''); setNotice(''); }}
             >
-              {mode === 'signup' ? t('auth.signIn') : t('auth.createAccount')}
+              {mode === 'forgot' ? t('auth.backToSignIn') : mode === 'signup' ? t('auth.signIn') : t('auth.createAccount')}
             </button>
           </p>
         </div>

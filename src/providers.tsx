@@ -5,7 +5,7 @@ import { DEFAULT_LANG } from '@/constants';
 import type { Language } from '@/types';
 import { useSession } from '@/session/context';
 
-const VALID_ROUTES = new Set(['landing', 'how', 'auth', 'customer', 'provider', 'admin']);
+const VALID_ROUTES = new Set(['landing', 'how', 'auth', 'reset-password', 'customer', 'provider', 'admin']);
 
 // Read the callback before Supabase consumes its URL fragment.
 const initialSignupCallback = typeof window !== 'undefined' && (
@@ -15,13 +15,14 @@ const initialSignupCallback = typeof window !== 'undefined' && (
 
 function getInitialRoute(): string {
   if (typeof window === 'undefined') return 'landing';
+  if (new URLSearchParams(window.location.search).get('auth_callback') === 'recovery' || new URLSearchParams(window.location.hash.slice(1)).get('type') === 'recovery') return 'reset-password';
   const hash = window.location.hash.slice(1);
   const route = hash.replace(/^\/+/, '').split('?')[0];
   return VALID_ROUTES.has(route) ? route : 'landing';
 }
 
 export function AppProviders({ children }: { children: (args: { route: string; navigate: (r: string) => void }) => ReactNode }) {
-  const { user, loading } = useSession();
+  const { user, loading, passwordRecovery } = useSession();
   const [signupCallback, setSignupCallback] = useState(initialSignupCallback);
   const [lang, setLang] = useState<Language>(() => {
     const stored = typeof localStorage !== 'undefined' ? localStorage.getItem('usta-lang') : null;
@@ -30,6 +31,8 @@ export function AppProviders({ children }: { children: (args: { route: string; n
   const [route, setRoute] = useState<string>(getInitialRoute);
 
   useEffect(() => { document.documentElement.lang = lang === 'cnr' ? 'sr-Latn-ME' : lang; }, [lang]);
+
+  useEffect(() => { if (passwordRecovery) setRoute('reset-password'); }, [passwordRecovery]);
 
   useEffect(() => {
     if (!signupCallback || loading || !user) return;
