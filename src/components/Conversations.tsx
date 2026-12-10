@@ -1,41 +1,41 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { MessageSquare, Send } from 'lucide-react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { ArrowLeft, MessageCircle, MessageSquare, Send } from 'lucide-react';
 import { useI18n } from '@/i18n/context';
 import { useSession } from '@/session/context';
-import { fetchMyRequests, fetchOffersForProvider, fetchOffersForRequest, fetchRequestById, fetchMessagesForThread, sendMessage } from '@/data/api';
-import type { Message, ServiceRequest } from '@/types';
+import { fetchConversations, fetchConversationMessages, sendMessage, type Conversation } from '@/data/api';
+import { Avatar } from '@/components/Avatar';
+import type { Message } from '@/types';
 import { relativeTime } from '@/lib/format';
 import { supabase } from '@/lib/supabase';
+
+const lastOf = <T,>(items: T[] | undefined): T | undefined => items?.[items.length - 1];
 
 export function Conversations({ role }: { role: 'customer' | 'provider' }) {
   const { user } = useSession();
   const { t, lang } = useI18n();
-  const [requests, setRequests] = useState<ServiceRequest[]>([]);
+  const [threads, setThreads] = useState<Conversation[]>([]);
   const [messages, setMessages] = useState<Record<string, Message[]>>({});
+  const [selected, setSelected] = useState<string | null>(null);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
-  const [sending, setSending] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
   const refreshVersion = useRef(0);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const nearBottom = useRef(true);
+  const previousThread = useRef<string | null>(null);
   const userId = user?.id;
 
   const refresh = useCallback(async () => {
     if (!userId) return;
     const version = ++refreshVersion.current;
     try {
-      let threads: ServiceRequest[];
-      if (role === 'customer') {
-        const rows = await fetchMyRequests(userId, true);
-        const offers = await Promise.all(rows.map((r) => fetchOffersForRequest(r.id, true)));
-        threads = rows.filter((_, index) => offers[index].some((o) => o.status === 'accepted'));
-      } else {
-        const offers = await fetchOffersForProvider(userId, true);
-        const rows = await Promise.all(offers.filter((o) => o.status === 'accepted').map((o) => fetchRequestById(o.requestId, true)));
-        threads = rows.filter((row): row is ServiceRequest => row !== null);
-      }
-      const pairs = await Promise.all(threads.map(async (r) => [r.id, await fetchMessagesForThread(r.id)] as const));
+      const conversations = await fetchConversations();
+      const pairs = await Promise.all(conversations.map(async (thread) => [thread.offerId,
+        await fetchConversationMessages([thread.offerId, ...(thread.legacyThreadId ? [thread.legacyThreadId] : [])]),
+      ] as const));
       if (version !== refreshVersion.current) return;
-      setRequests(threads);
+      setThreads(conversations);
       setMessages(Object.fromEntries(pairs));
       setError('');
     } catch {
@@ -43,14 +43,14 @@ export function Conversations({ role }: { role: 'customer' | 'provider' }) {
     } finally {
       if (version === refreshVersion.current) setLoading(false);
     }
-  }, [role, t, userId]);
+  }, [t, userId]);
 
   useEffect(() => {
     const versionRef = refreshVersion;
     void refresh();
-    const channel = supabase.channel(`conversations-${userId}`)
+    const channel = supabase.channel(`conversations-${role}-${userId}`)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, () => { void refresh(); })
-      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'offers' }, () => { void refresh(); })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'offers' }, () => { void refresh(); })
       .subscribe((status) => { if (status === 'SUBSCRIBED') void refresh(); });
     const timer = window.setInterval(() => { void refresh(); }, 5000);
     const onFocus = () => { void refresh(); };
@@ -61,34 +61,85 @@ export function Conversations({ role }: { role: 'customer' | 'provider' }) {
       window.removeEventListener('focus', onFocus);
       void supabase.removeChannel(channel);
     };
-  }, [refresh, userId]);
+  }, [refresh, role, userId]);
 
-  const handleSend = async (id: string) => {
-    const value = drafts[id]?.trim();
-    if (!value || !userId || sending) return;
-    setSending(id);
+  const sortedThreads = useMemo(() => [...threads].sort((a, b) => {
+    const lastA = lastOf(messages[a.offerId])?.createdAt ?? '';
+    const lastB = lastOf(messages[b.offerId])?.createdAt ?? '';
+    return lastB.localeCompare(lastA);
+  }), [threads, messages]);
+  const activeThread = threads.find((thread) => thread.offerId === selected);
+  const activeMessages = selected ? messages[selected] ?? [] : [];
+  const lastMessage = lastOf(activeMessages);
+
+  useLayoutEffect(() => {
+    const panel = scrollRef.current;
+    if (!panel || !selected) return;
+    const changedThread = previousThread.current !== selected;
+    if (changedThread || nearBottom.current || lastMessage?.senderId === userId) panel.scrollTop = panel.scrollHeight;
+    if (changedThread) nearBottom.current = true;
+    previousThread.current = selected;
+  }, [selected, lastMessage?.id, lastMessage?.senderId, userId]);
+
+  const openThread = (id: string) => {
+    previousThread.current = null;
+    nearBottom.current = true;
+    setSelected(id);
+  };
+
+  const handleSend = async () => {
+    if (!selected || !userId || sending) return;
+    const value = drafts[selected]?.trim();
+    if (!value) return;
+    setSending(true);
     try {
-      await sendMessage(userId, id, value);
-      setDrafts((previous) => ({ ...previous, [id]: '' }));
+      const sent = await sendMessage(userId, selected, value);
+      setDrafts((previous) => ({ ...previous, [selected]: '' }));
+      nearBottom.current = true;
+      if (sent) setMessages((previous) => ({ ...previous, [selected]: [...(previous[selected] ?? []).filter((item) => item.id !== sent.id), sent] }));
       await refresh();
     } catch {
       setError(t('msg.sendError'));
     } finally {
-      setSending(null);
+      setSending(false);
     }
   };
 
   return <div>
     <h1 className="text-2xl font-bold text-forest-900 mb-6">{t('dash.messages')}</h1>
     {error && <p role="alert" className="text-sm text-red-600 mb-4">{error}</p>}
-    {loading ? <p>{t('common.loading')}</p> : requests.length === 0 ? <div className="text-forest-500 flex gap-2"><MessageSquare size={20} />{t('msg.empty')}</div> :
-      <div className="space-y-4">{requests.map((request) => <div key={request.id} className="card p-4">
-        <p className="font-medium text-forest-900">{request.title}</p>
-        <div className="mt-3 space-y-2">{(messages[request.id] ?? []).map((message) => <div key={message.id} className={`flex ${message.senderId === userId ? 'justify-end' : 'justify-start'}`}><span className={`max-w-[80%] rounded-lg px-3 py-2 text-sm ${message.senderId === userId ? 'bg-forest-600 text-white' : 'bg-forest-100 text-forest-800'}`}>{message.text}<span className="block text-xs opacity-70">{relativeTime(message.createdAt, lang)}</span></span></div>)}</div>
-        <form className="flex gap-2 mt-3" onSubmit={(event) => { event.preventDefault(); void handleSend(request.id); }}>
-          <input className="input flex-1" value={drafts[request.id] ?? ''} onChange={(event) => setDrafts((old) => ({ ...old, [request.id]: event.target.value }))} placeholder={t('msg.placeholder')} maxLength={4000} />
-          <button className="btn-primary px-4" disabled={sending !== null || !drafts[request.id]?.trim()} aria-label={t('common.send')}><Send size={18} /></button>
-        </form>
-      </div>)}</div>}
+    {loading ? <p>{t('common.loading')}</p> : threads.length === 0 ? (
+      <div className="card py-16 px-5 text-center text-forest-500"><MessageSquare size={32} className="mx-auto mb-3 text-forest-300" /><p>{t('msg.noConversations')}</p></div>
+    ) : (
+      <div className="card overflow-hidden flex h-[min(680px,calc(100dvh-210px))] min-h-[360px]">
+        <div className={`${selected ? 'hidden md:flex' : 'flex'} flex-col w-full md:w-72 lg:w-80 shrink-0 md:border-r border-forest-100`}>
+          <div className="px-4 py-4 border-b border-forest-100"><p className="font-semibold text-forest-900">{t('msg.conversations')}</p><p className="text-xs text-forest-500 mt-1">{t('msg.selectHint')}</p></div>
+          <div className="overflow-y-auto min-h-0 flex-1">
+            {sortedThreads.map((thread) => {
+              const last = lastOf(messages[thread.offerId]);
+              return <button key={thread.offerId} onClick={() => openThread(thread.offerId)} aria-pressed={selected === thread.offerId} className={`w-full flex gap-3 px-4 py-4 text-left border-b border-forest-50 hover:bg-forest-50 transition-colors ${selected === thread.offerId ? 'bg-forest-50' : ''}`}>
+                <Avatar name={thread.otherName || '?'} color="#306552" size={42} />
+                <span className="min-w-0 flex-1"><span className="flex justify-between gap-2"><span className="font-semibold text-sm text-forest-900 truncate">{thread.otherName}</span>{last && <span className="text-xs text-forest-400 shrink-0">{relativeTime(last.createdAt, lang)}</span>}</span><span className="block text-xs text-forest-500 truncate mt-1">{thread.requestTitle}</span><span className="block text-sm text-forest-600 truncate mt-1">{last?.text || t('msg.startConversation')}</span></span>
+              </button>;
+            })}
+          </div>
+        </div>
+        {activeThread ? <section className="flex flex-col flex-1 min-w-0" aria-label={activeThread.otherName}>
+          <div className="flex items-center gap-3 px-4 py-3 border-b border-forest-100 shrink-0">
+            <button type="button" onClick={() => { setSelected(null); previousThread.current = null; }} className="md:hidden p-2 -ml-2 text-forest-700" aria-label={t('msg.backToConversations')}><ArrowLeft size={20} /></button>
+            <Avatar name={activeThread.otherName || '?'} color="#306552" size={40} />
+            <div className="min-w-0"><p className="font-semibold text-forest-900 truncate">{activeThread.otherName}</p><p className="text-xs text-forest-500 truncate">{activeThread.requestTitle}</p></div>
+          </div>
+          <div ref={scrollRef} onScroll={(event) => { const el = event.currentTarget; nearBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 100; }} className="flex-1 min-h-0 overflow-y-auto overscroll-contain bg-forest-50/40 px-4 py-5 space-y-3" aria-label={t('dash.messages')}>
+            {activeMessages.length === 0 && <p className="text-center text-sm text-forest-500 mt-6">{t('msg.startConversation')}</p>}
+            {activeMessages.map((message) => <div key={message.id} className={`flex ${message.senderId === userId ? 'justify-end' : 'justify-start'}`}><div className={`max-w-[85%] sm:max-w-[75%] rounded-2xl px-4 py-2.5 text-sm break-words whitespace-pre-wrap ${message.senderId === userId ? 'bg-forest-600 text-white rounded-br-sm' : 'bg-white text-forest-900 border border-forest-100 rounded-bl-sm'}`}>{message.text}<span className="block text-xs opacity-70 mt-1">{relativeTime(message.createdAt, lang)}</span></div></div>)}
+          </div>
+          <form className="flex gap-2 p-3 sm:p-4 border-t border-forest-100 bg-white shrink-0" onSubmit={(event) => { event.preventDefault(); void handleSend(); }}>
+            <input className="input flex-1 min-w-0" value={drafts[activeThread.offerId] ?? ''} onChange={(event) => setDrafts((old) => ({ ...old, [activeThread.offerId]: event.target.value }))} placeholder={t('msg.placeholder')} aria-label={t('msg.placeholder')} maxLength={4000} />
+            <button className="btn-primary px-4" disabled={sending || !drafts[activeThread.offerId]?.trim()} aria-label={t('common.send')}><Send size={18} /></button>
+          </form>
+        </section> : <div className="hidden md:flex flex-1 flex-col items-center justify-center text-center px-6 text-forest-500"><MessageCircle size={36} className="text-forest-300 mb-3" /><p className="font-medium text-forest-800">{t('msg.chooseConversation')}</p><p className="text-sm mt-1">{t('msg.selectHint')}</p></div>}
+      </div>
+    )}
   </div>;
 }

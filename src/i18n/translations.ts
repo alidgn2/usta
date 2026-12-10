@@ -490,6 +490,7 @@ const ru: Dict = russian;
 
 const additional: Record<Language, Dict> = {
   cnr: {
+    'msg.noConversations': 'Razgovori će se pojaviti kada dobijete ili pošaljete ponudu.', 'msg.conversations': 'Razgovori', 'msg.selectHint': 'Izaberite razgovor da vidite poruke.', 'msg.chooseConversation': 'Izaberite razgovor', 'msg.startConversation': 'Pošaljite prvu poruku', 'msg.backToConversations': 'Nazad na razgovore',
     'common.retry': 'Pokušaj ponovo', 'common.loadError': 'Podatke nije moguće učitati. Pokušajte ponovo.',
     'req.saveError': 'Zahtjev nije moguće sačuvati. Pokušajte ponovo.', 'common.actionError': 'Radnja nije uspjela. Pokušajte ponovo.',
     'offer.sendError': 'Ponudu nije moguće poslati. Pokušajte ponovo.', 'offer.pending': 'Na čekanju', 'offer.expired': 'Istekla',
@@ -502,6 +503,7 @@ const additional: Record<Language, Dict> = {
     'payment.demo_pending': 'Na čekanju (demo)', 'payment.demo_completed': 'Završeno (demo)',
   },
   en: {
+    'msg.noConversations': 'Conversations appear when you receive or send an offer.', 'msg.conversations': 'Conversations', 'msg.selectHint': 'Select a conversation to see messages.', 'msg.chooseConversation': 'Select a conversation', 'msg.startConversation': 'Send the first message', 'msg.backToConversations': 'Back to conversations',
     'common.retry': 'Try again', 'common.loadError': 'Could not load data. Please try again.',
     'req.saveError': 'Could not save the request. Please try again.', 'common.actionError': 'Could not complete the action. Please try again.',
     'offer.sendError': 'Could not send the offer. Please try again.', 'offer.pending': 'Pending', 'offer.expired': 'Expired',
@@ -514,6 +516,7 @@ const additional: Record<Language, Dict> = {
     'payment.demo_pending': 'Pending (demo)', 'payment.demo_completed': 'Completed (demo)',
   },
   tr: {
+    'msg.noConversations': 'Teklif aldığınızda veya gönderdiğinizde sohbetler burada görünür.', 'msg.conversations': 'Sohbetler', 'msg.selectHint': 'Mesajları görmek için bir sohbet seçin.', 'msg.chooseConversation': 'Bir sohbet seçin', 'msg.startConversation': 'İlk mesajı gönderin', 'msg.backToConversations': 'Sohbetlere dön',
     'common.retry': 'Tekrar dene', 'common.loadError': 'Veriler yüklenemedi. Tekrar deneyin.',
     'req.saveError': 'İlan kaydedilemedi. Tekrar deneyin.', 'common.actionError': 'İşlem tamamlanamadı. Tekrar deneyin.',
     'offer.sendError': 'Teklif gönderilemedi. Tekrar deneyin.', 'offer.pending': 'Beklemede', 'offer.expired': 'Süresi doldu',
@@ -526,6 +529,7 @@ const additional: Record<Language, Dict> = {
     'payment.demo_pending': 'Beklemede (demo)', 'payment.demo_completed': 'Tamamlandı (demo)',
   },
   ru: {
+    'msg.noConversations': 'Диалоги появятся после получения или отправки предложения.', 'msg.conversations': 'Диалоги', 'msg.selectHint': 'Выберите диалог, чтобы увидеть сообщения.', 'msg.chooseConversation': 'Выберите диалог', 'msg.startConversation': 'Отправьте первое сообщение', 'msg.backToConversations': 'К списку диалогов',
     'common.retry': 'Попробовать снова', 'common.loadError': 'Не удалось загрузить данные. Попробуйте ещё раз.',
     'req.saveError': 'Не удалось сохранить заявку. Попробуйте ещё раз.', 'common.actionError': 'Не удалось выполнить действие. Попробуйте ещё раз.',
     'offer.sendError': 'Не удалось отправить предложение. Попробуйте ещё раз.', 'offer.pending': 'На рассмотрении', 'offer.expired': 'Истекло',

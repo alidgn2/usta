@@ -270,6 +270,30 @@ export async function updateOffer(id: string, patch: { status?: string }): Promi
 }
 
 // ── Messages ──
+export interface Conversation {
+  offerId: string;
+  requestId: string;
+  requestTitle: string;
+  otherName: string;
+  legacyThreadId: string | null;
+}
+
+export async function fetchConversations(): Promise<Conversation[]> {
+  const { data, error } = await supabase.rpc('usta_conversations');
+  if (error) throw error;
+  return (data ?? []).map((row: { offer_id: string; request_id: string; request_title: string; other_name: string; legacy_thread_id: string | null }) => ({
+    offerId: row.offer_id, requestId: row.request_id, requestTitle: row.request_title,
+    otherName: row.other_name, legacyThreadId: row.legacy_thread_id,
+  }));
+}
+
+export async function fetchConversationMessages(threadIds: string[]): Promise<Message[]> {
+  const { data, error } = await supabase.from('messages').select('*')
+    .in('thread_id', threadIds).order('created_at', { ascending: true }).order('id', { ascending: true });
+  if (error) throw error;
+  return (data as MessageRow[]).map(rowToMessage);
+}
+
 export async function fetchMessagesForThread(threadId: string): Promise<Message[]> {
   const { data, error } = await supabase
     .from('messages')
