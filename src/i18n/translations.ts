@@ -490,6 +490,7 @@ const ru: Dict = russian;
 
 const additional: Record<Language, Dict> = {
   cnr: {
+    'common.edit': 'Uredi',
     'profile.phoneSaved': 'Broj telefona je sačuvan.', 'profile.phoneError': 'Broj telefona nije sačuvan.', 'profile.logo': 'Logo ili profilna fotografija',
     'image.invalid': 'Izaberite najviše 3 JPG, PNG ili WebP slike, do 5 MB po slici.', 'image.requestHint': 'Do 3 JPG, PNG ili WebP slike, do 5 MB po slici.', 'image.logoHint': 'Javna slika: JPG, PNG ili WebP, do 5 MB.', 'image.loadError': 'Fotografije nije moguće učitati.',
     'verification.instructions': 'Pošaljite dokaz o stručnoj kvalifikaciji za pregled. Ne šaljite ličnu kartu ili pasoš. Dokument vide samo vi i ovlašćeni administratori.', 'verification.document': 'Dokaz o stručnoj kvalifikaciji', 'verification.invalid': 'Izaberite PDF, JPG, PNG ili WebP do 5 MB.', 'verification.submit': 'Pošalji na provjeru', 'verification.pending': 'Dokument čeka pregled.', 'verification.verified': 'Vaš profil je provjeren.', 'verification.submitError': 'Dokument nije moguće poslati.', 'verification.reviewDocument': 'Pripremi dokument', 'verification.openDocument': 'Otvori dokument', 'verification.loadError': 'Dokument nije dostupan.',
@@ -511,6 +512,7 @@ const additional: Record<Language, Dict> = {
     'payment.demo_pending': 'Na čekanju (demo)', 'payment.demo_completed': 'Završeno (demo)',
   },
   en: {
+    'common.edit': 'Edit',
     'profile.phoneSaved': 'Phone number saved.', 'profile.phoneError': 'Could not save the phone number.', 'profile.logo': 'Logo or profile picture',
     'image.invalid': 'Choose up to 3 JPG, PNG or WebP images, up to 5 MB each.', 'image.requestHint': 'Up to 3 JPG, PNG or WebP images, up to 5 MB each.', 'image.logoHint': 'Public image: JPG, PNG or WebP, up to 5 MB.', 'image.loadError': 'Could not load the photos.',
     'verification.instructions': 'Submit proof of professional qualifications for review. Do not upload an identity card or passport. Only you and authorized administrators can view the document.', 'verification.document': 'Proof of professional qualification', 'verification.invalid': 'Choose a PDF, JPG, PNG or WebP file up to 5 MB.', 'verification.submit': 'Submit for review', 'verification.pending': 'Your document is awaiting review.', 'verification.verified': 'Your profile is verified.', 'verification.submitError': 'Could not submit the document.', 'verification.reviewDocument': 'Prepare document', 'verification.openDocument': 'Open document', 'verification.loadError': 'Document unavailable.',
@@ -532,6 +534,7 @@ const additional: Record<Language, Dict> = {
     'payment.demo_pending': 'Pending (demo)', 'payment.demo_completed': 'Completed (demo)',
   },
   tr: {
+    'common.edit': 'Düzenle',
     'profile.phoneSaved': 'Telefon numarası kaydedildi.', 'profile.phoneError': 'Telefon numarası kaydedilemedi.', 'profile.logo': 'Logo veya profil fotoğrafı',
     'image.invalid': 'En fazla 3 JPG, PNG veya WebP görseli seçin; her biri en fazla 5 MB olabilir.', 'image.requestHint': 'En fazla 3 JPG, PNG veya WebP; her biri en fazla 5 MB.', 'image.logoHint': 'Herkese açık görsel: JPG, PNG veya WebP; en fazla 5 MB.', 'image.loadError': 'Fotoğraflar yüklenemedi.',
     'verification.instructions': 'İnceleme için mesleki yeterlilik belgesi gönderin. Kimlik veya pasaport yüklemeyin. Belgeyi yalnızca siz ve yetkili yöneticiler görebilir.', 'verification.document': 'Mesleki yeterlilik belgesi', 'verification.invalid': 'En fazla 5 MB boyutunda PDF, JPG, PNG veya WebP seçin.', 'verification.submit': 'İncelemeye gönder', 'verification.pending': 'Belgeniz inceleme bekliyor.', 'verification.verified': 'Profiliniz doğrulandı.', 'verification.submitError': 'Belge gönderilemedi.', 'verification.reviewDocument': 'Belgeyi hazırla', 'verification.openDocument': 'Belgeyi aç', 'verification.loadError': 'Belgeye erişilemedi.',
@@ -553,6 +556,7 @@ const additional: Record<Language, Dict> = {
     'payment.demo_pending': 'Beklemede (demo)', 'payment.demo_completed': 'Tamamlandı (demo)',
   },
   ru: {
+    'common.edit': 'Редактировать',
     'profile.phoneSaved': 'Номер телефона сохранён.', 'profile.phoneError': 'Не удалось сохранить номер телефона.', 'profile.logo': 'Логотип или фото профиля',
     'image.invalid': 'Выберите до 3 изображений JPG, PNG или WebP, не более 5 МБ каждое.', 'image.requestHint': 'До 3 изображений JPG, PNG или WebP, не более 5 МБ каждое.', 'image.logoHint': 'Публичное изображение: JPG, PNG или WebP, до 5 МБ.', 'image.loadError': 'Не удалось загрузить фотографии.',
     'verification.instructions': 'Отправьте подтверждение профессиональной квалификации на проверку. Не загружайте удостоверение личности или паспорт. Документ доступен только вам и уполномоченным администраторам.', 'verification.document': 'Подтверждение квалификации', 'verification.invalid': 'Выберите PDF, JPG, PNG или WebP до 5 МБ.', 'verification.submit': 'Отправить на проверку', 'verification.pending': 'Документ ожидает проверки.', 'verification.verified': 'Ваш профиль проверен.', 'verification.submitError': 'Не удалось отправить документ.', 'verification.reviewDocument': 'Подготовить документ', 'verification.openDocument': 'Открыть документ', 'verification.loadError': 'Документ недоступен.',

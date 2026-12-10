@@ -1,11 +1,13 @@
 import { Globe, LogOut, Menu, X, Wrench } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useI18n } from '@/i18n/context';
 import { useSession } from '@/session/context';
 import { languageLabels } from '@/i18n/translations';
 import type { Language } from '@/types';
 import { Avatar } from './Avatar';
 import { Modal } from './Modal';
+import { fetchProviderProfile } from '@/data/api';
+import { logoUrl } from '@/lib/images';
 
 interface HeaderProps {
   onNavigate: (route: string) => void;
@@ -17,6 +19,19 @@ export function Header({ onNavigate, current }: HeaderProps) {
   const { user, signOut } = useSession();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [langOpen, setLangOpen] = useState(false);
+  const [providerLogo, setProviderLogo] = useState<string | undefined>();
+
+  useEffect(() => {
+    let active = true;
+    const updateLogo = () => {
+      if (user?.role !== 'provider') { setProviderLogo(undefined); return; }
+      fetchProviderProfile(user.id).then((profile) => { if (active) setProviderLogo(profile?.logoPath); });
+    };
+    updateLogo();
+    window.addEventListener('provider-profile-updated', updateLogo);
+    window.addEventListener('focus', updateLogo);
+    return () => { active = false; window.removeEventListener('provider-profile-updated', updateLogo); window.removeEventListener('focus', updateLogo); };
+  }, [user?.id, user?.role]);
 
   const navItems = [
     { key: 'landing', label: t('nav.home') },
@@ -95,7 +110,7 @@ export function Header({ onNavigate, current }: HeaderProps) {
                   onClick={() => go(`${user.role}`)}
                   className="hidden sm:flex items-center gap-2 rounded-lg px-2 py-1 hover:bg-forest-50 transition-colors"
                 >
-                  <Avatar name={user.name} color={user.avatarColor} size={32} />
+                  <Avatar name={user.name} color={user.avatarColor} imageUrl={logoUrl(providerLogo)} size={32} />
                   <span className="text-sm font-medium text-forest-700 max-w-[120px] truncate">{user.name}</span>
                 </button>
                 <button onClick={signOut} className="rounded-lg p-2 text-forest-500 hover:bg-forest-50 hover:text-forest-700 transition-colors" title={t('auth.logout')}>

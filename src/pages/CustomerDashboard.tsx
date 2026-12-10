@@ -255,8 +255,11 @@ function RequestDetailModal({ request, onClose, onAction }: { request: ServiceRe
   useEffect(() => {
     let active = true;
     fetchOffersForRequest(request.id).then((rows) => { if (active) setOffers(rows); });
-    fetchOfferDisplay(request.id).then((rows) => { if (active) setOfferDisplay(rows); }).catch(() => {});
-    return () => { active = false; };
+    const refreshDisplay = () => { fetchOfferDisplay(request.id).then((rows) => { if (active) setOfferDisplay(rows); }).catch(() => {}); };
+    refreshDisplay();
+    const timer = window.setInterval(refreshDisplay, 5000);
+    window.addEventListener('focus', refreshDisplay);
+    return () => { active = false; window.clearInterval(timer); window.removeEventListener('focus', refreshDisplay); };
   }, [request.id]);
 
   const handleStatus = async (offer: Offer, status: 'accepted' | 'declined') => {

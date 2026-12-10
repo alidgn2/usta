@@ -294,7 +294,7 @@ function ProfileView() {
     <div className="max-w-2xl">
       <h1 className="text-2xl font-bold text-forest-900 mb-6">{t('dash.profile')}</h1>
       {loading ? <p className="text-sm text-forest-500">{t('common.loading')}</p> : !profile ? (
-        <div className="card p-6 text-center"><Wrench size={40} className="mx-auto text-forest-300" /><p className="mt-4 text-forest-700">{t('prov.businessName')}</p><button onClick={() => setEditing(true)} className="btn-primary mt-4">{t('common.save')}</button></div>
+        <div className="card p-6 text-center"><Wrench size={40} className="mx-auto text-forest-300" /><p className="mt-4 text-forest-700">{t('prov.businessName')}</p><button onClick={() => setEditing(true)} className="btn-primary mt-4">{t('common.edit')}</button></div>
       ) : (
         <div className="card p-6">
           <div className="flex items-center gap-4"><Avatar name={user.name} color={user.avatarColor} imageUrl={logoUrl(profile.logoPath)} size={64} /><div className="flex-1 min-w-0"><p className="font-semibold text-lg text-forest-900">{profile.businessName || user.name}</p><p className="text-sm text-forest-500">{user.name}</p><div className="flex items-center gap-2 mt-1"><Stars rating={profile.rating} size={12} /><VerificationBadge status={profile.verification} /></div></div></div>
@@ -304,12 +304,12 @@ function ProfileView() {
             <div><p className="text-xs text-forest-400 mb-2">{t('prov.coverage')}</p><div className="flex flex-wrap gap-1.5">{profile.coverageAreas.map((city) => <span key={city} className="badge bg-forest-50 text-forest-600 border border-forest-100"><MapPin size={10} />{t(`city.${city}`)}</span>)}</div></div>
           </div>
           <div className="grid grid-cols-3 gap-4 mt-5 pt-5 border-t border-forest-50"><div><p className="font-display text-xl font-bold text-forest-900">{profile.jobsCompleted}</p><p className="text-xs text-forest-500">{t('prov.jobsCompleted')}</p></div><div><p className="font-display text-xl font-bold text-forest-900">{profile.reviewCount}</p><p className="text-xs text-forest-500">{t('dash.reviews')}</p></div><div><p className="font-display text-xl font-bold text-forest-900">{profile.rating.toFixed(1)}★</p><p className="text-xs text-forest-500">{t('prov.rating')}</p></div></div>
-          <button onClick={() => setEditing(true)} className="btn-secondary mt-6 w-full">{t('common.save')}</button>
+          <button onClick={() => setEditing(true)} className="btn-secondary mt-6 w-full">{t('common.edit')}</button>
           <PhoneEditor />
           <ProviderVerificationForm userId={user.id} status={profile.verification} onSubmitted={refresh} />
         </div>
       )}
-      {editing && <ProfileEditor user={user} existing={profile ?? undefined} onClose={() => setEditing(false)} onSaved={async () => { await refresh(); toast(t('common.save'), 'success'); setEditing(false); }} />}
+      {editing && <ProfileEditor user={user} existing={profile ?? undefined} onClose={() => setEditing(false)} onSaved={async () => { await refresh(); window.dispatchEvent(new Event('provider-profile-updated')); toast(t('common.save'), 'success'); setEditing(false); }} />}
     </div>
   );
 }
