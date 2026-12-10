@@ -44,7 +44,7 @@ function useAdminData() {
       setData({ users, profiles, requests, offers, payments, complaints });
       setError(null);
     } catch {
-      setError('Veriler yüklenemedi. Lütfen tekrar deneyin.');
+      setError('loadError');
     } finally {
       setLoading(false);
     }
@@ -56,13 +56,14 @@ function useAdminData() {
 }
 
 export function AdminDashboard() {
+  const { t } = useI18n();
   const [tab, setTab] = useState<AdminTab>('overview');
   const admin = useAdminData();
 
   if (admin.loading) {
     return (
       <AdminSidebar tab={tab} onTab={setTab}>
-        <div className="py-24 text-center text-forest-500">Yükleniyor...</div>
+        <div className="py-24 text-center text-forest-500">{t('common.loading')}</div>
       </AdminSidebar>
     );
   }
@@ -70,8 +71,8 @@ export function AdminDashboard() {
   if (admin.error) {
     return (
       <AdminSidebar tab={tab} onTab={setTab}>
-        <EmptyState icon={<AlertCircle size={40} />} title={admin.error} action={
-          <button onClick={() => { setLoadingAgain(admin); }} className="btn-primary">Tekrar dene</button>
+        <EmptyState icon={<AlertCircle size={40} />} title={t('common.loadError')} action={
+          <button onClick={() => { setLoadingAgain(admin); }} className="btn-primary">{t('common.retry')}</button>
         } />
       </AdminSidebar>
     );
@@ -97,7 +98,7 @@ function setLoadingAgain(admin: { reload: () => Promise<void> }) {
 type AdminDataArg = ReturnType<typeof useAdminData>;
 
 function Overview({ admin, onTab }: { admin: AdminDataArg; onTab: (t: AdminTab) => void }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const totalUsers = admin.users.filter((u) => u.role !== 'admin').length;
   const revenue = admin.payments.reduce((s, p) => s + p.amount, 0);
   const pendingVer = admin.profiles.filter((p) => p.verification === 'pending').length;
@@ -157,7 +158,7 @@ function Overview({ admin, onTab }: { admin: AdminDataArg; onTab: (t: AdminTab) 
                 <div key={c.id} className="flex items-center gap-3 text-sm">
                   <AlertCircle size={16} className="text-red-500 shrink-0" />
                   <span className="flex-1 min-w-0 truncate text-forest-800">{c.reason}</span>
-                  <span className="text-xs text-forest-400">{relativeTime(c.createdAt)}</span>
+                  <span className="text-xs text-forest-400">{relativeTime(c.createdAt, lang)}</span>
                 </div>
               ))}
             </div>
@@ -233,7 +234,7 @@ function UsersTable({ admin, role }: { admin: AdminDataArg; role: 'customer' | '
 }
 
 function Requests({ admin }: { admin: AdminDataArg }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const { toast } = useToasts();
   const [detail, setDetail] = useState<ServiceRequest | null>(null);
 
@@ -277,7 +278,7 @@ function Requests({ admin }: { admin: AdminDataArg }) {
             <p className="text-sm text-forest-700">{detail.description}</p>
             <div className="grid grid-cols-2 gap-3 text-sm">
               <div><p className="text-xs text-forest-400">{t('auth.city')}</p><p className="font-medium">{t(`city.${detail.city}`)}</p></div>
-              <div><p className="text-xs text-forest-400">{t('req.preferredDate')}</p><p className="font-medium">{formatDate(detail.preferredDate)}</p></div>
+              <div><p className="text-xs text-forest-400">{t('req.preferredDate')}</p><p className="font-medium">{formatDate(detail.preferredDate, lang)}</p></div>
               {detail.budget && <div><p className="text-xs text-forest-400">{t('req.budget')}</p><p className="font-medium">{formatEur(detail.budget)}</p></div>}
             </div>
             <div className="flex gap-2">
@@ -298,7 +299,7 @@ function Requests({ admin }: { admin: AdminDataArg }) {
 }
 
 function Offers({ admin }: { admin: AdminDataArg }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   return (
     <div>
       <h1 className="text-2xl font-bold text-forest-900 mb-6">{t('dash.allOffers')}</h1>
@@ -312,7 +313,7 @@ function Offers({ admin }: { admin: AdminDataArg }) {
               <div key={o.id} className="flex items-center gap-4 p-4">
                 <div className="flex-1 min-w-0">
                   <p className="font-medium text-forest-900 truncate">{req?.title ?? '—'}</p>
-                  <p className="text-xs text-forest-500">{profile?.businessName ?? provider?.name} · {relativeTime(o.createdAt)}</p>
+                  <p className="text-xs text-forest-500">{profile?.businessName ?? provider?.name} · {relativeTime(o.createdAt, lang)}</p>
                 </div>
                 <div className="text-right shrink-0">
                   <p className="font-semibold text-forest-900">{formatEur(o.price)}</p>
@@ -329,7 +330,7 @@ function Offers({ admin }: { admin: AdminDataArg }) {
 }
 
 function Complaints({ admin }: { admin: AdminDataArg }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const { toast } = useToasts();
   const [detail, setDetail] = useState<Complaint | null>(null);
 
@@ -362,7 +363,7 @@ function Complaints({ admin }: { admin: AdminDataArg }) {
                       <AlertCircle size={20} className="text-red-500 shrink-0" />
                       <div className="flex-1 min-w-0">
                         <p className="text-sm font-medium text-forest-900 truncate">{c.reason}</p>
-                        <p className="text-xs text-forest-500">{filedBy?.name} → {against?.name} · {relativeTime(c.createdAt)}</p>
+                        <p className="text-xs text-forest-500">{filedBy?.name} → {against?.name} · {relativeTime(c.createdAt, lang)}</p>
                       </div>
                       {c.isDemo && <DemoBadge />}
                     </button>
@@ -379,7 +380,7 @@ function Complaints({ admin }: { admin: AdminDataArg }) {
                   <div key={c.id} className="card p-4 flex items-center gap-4">
                     <Check size={20} className="text-forest-500" />
                     <p className="text-sm text-forest-700 truncate flex-1">{c.reason}</p>
-                    <span className="badge bg-forest-100 text-forest-600">{c.status}</span>
+                    <span className="badge bg-forest-100 text-forest-600">{t(`complaint.${c.status}`)}</span>
                   </div>
                 ))}
               </div>
@@ -392,8 +393,8 @@ function Complaints({ admin }: { admin: AdminDataArg }) {
           <div className="space-y-4">
             <p className="text-sm text-forest-700">{detail.reason}</p>
             <div className="grid grid-cols-2 gap-3 text-sm">
-              <div><p className="text-xs text-forest-400">Podnosilac</p><p className="font-medium">{admin.users.find((u) => u.id === detail.filedBy)?.name}</p></div>
-              <div><p className="text-xs text-forest-400">Protiv</p><p className="font-medium">{admin.users.find((u) => u.id === detail.againstUserId)?.name}</p></div>
+              <div><p className="text-xs text-forest-400">{t('admin.complainant')}</p><p className="font-medium">{admin.users.find((u) => u.id === detail.filedBy)?.name}</p></div>
+              <div><p className="text-xs text-forest-400">{t('admin.against')}</p><p className="font-medium">{admin.users.find((u) => u.id === detail.againstUserId)?.name}</p></div>
             </div>
             <div className="flex gap-2">
               <button onClick={() => handleStatus(detail, 'resolved')} className="btn-primary text-sm">
@@ -411,7 +412,7 @@ function Complaints({ admin }: { admin: AdminDataArg }) {
 }
 
 function Revenue({ admin }: { admin: AdminDataArg }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const { toast } = useToasts();
   const total = admin.payments.reduce((s, p) => s + p.amount, 0);
 
@@ -451,7 +452,7 @@ function Revenue({ admin }: { admin: AdminDataArg }) {
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-medium text-forest-900 truncate">{provider?.name}</p>
                     <p className="text-xs text-forest-500">
-                      {p.type === 'refund' ? t('admin.refund') : t('offer.fee')} · {relativeTime(p.createdAt)} · {p.status}
+                      {p.type === 'refund' ? t('admin.refund') : t('offer.fee')} · {relativeTime(p.createdAt, lang)} · {t(`payment.${p.status}`)}
                     </p>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">

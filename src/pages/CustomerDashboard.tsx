@@ -35,7 +35,7 @@ export function CustomerDashboard() {
 }
 
 function Overview({ onTab }: { onTab: (t: CustomerTab) => void }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const { user } = useSession();
   const [myRequests, setMyRequests] = useState<ServiceRequest[]>([]);
   const [totalOffers, setTotalOffers] = useState(0);
@@ -67,7 +67,7 @@ function Overview({ onTab }: { onTab: (t: CustomerTab) => void }) {
       <div className="card p-5">
         <div className="flex items-center justify-between mb-4"><h2 className="font-semibold text-forest-900">{t('dash.createRequest')}</h2><button onClick={() => onTab('create')} className="btn-primary text-sm px-4 py-2"><FilePlus2 size={16} /> {t('dash.createRequest')}</button></div>
         {myRequests.length === 0 ? <EmptyState icon={<Inbox size={40} />} title={t('req.empty')} description={t('app.description')} action={<button onClick={() => onTab('create')} className="btn-primary">{t('req.emptyCta')}</button>} /> : (
-          <div className="space-y-2">{myRequests.slice(0, 3).map((r) => <button key={r.id} onClick={() => onTab('requests')} className="flex items-center gap-3 w-full p-3 rounded-lg hover:bg-forest-50 transition-colors text-left"><span className="flex h-9 w-9 items-center justify-center rounded-lg bg-forest-100 text-forest-700 shrink-0"><CategoryIcon category={r.category} className="size-5" /></span><span className="flex-1 min-w-0"><span className="block text-sm font-medium text-forest-900 truncate">{r.title}</span><span className="block text-xs text-forest-500">{t(`city.${r.city}`)} • {relativeTime(r.createdAt)}</span></span><RequestStatusBadge status={r.status} /></button>)}</div>
+          <div className="space-y-2">{myRequests.slice(0, 3).map((r) => <button key={r.id} onClick={() => onTab('requests')} className="flex items-center gap-3 w-full p-3 rounded-lg hover:bg-forest-50 transition-colors text-left"><span className="flex h-9 w-9 items-center justify-center rounded-lg bg-forest-100 text-forest-700 shrink-0"><CategoryIcon category={r.category} className="size-5" /></span><span className="flex-1 min-w-0"><span className="block text-sm font-medium text-forest-900 truncate">{r.title}</span><span className="block text-xs text-forest-500">{t(`city.${r.city}`)} • {relativeTime(r.createdAt, lang)}</span></span><RequestStatusBadge status={r.status} /></button>)}</div>
         )}
       </div>
     </div>
@@ -112,11 +112,12 @@ function CreateRequest({ onDone }: { onDone: () => void }) {
     };
     try {
       const created = await createRequestApi(user.id, input);
-      if (!created) throw new Error('Talep kaydedilemedi. Supabase izinlerini ve veritabanını kontrol edelim.');
+      if (!created) throw new Error(t('req.saveError'));
       toast(t('req.created'), 'success');
       onDone();
     } catch (error) {
-      toast(error instanceof Error ? error.message : 'Talep oluşturulamadı.', 'error');
+      console.error(error);
+      toast(t('req.saveError'), 'error');
     } finally {
       setSaving(false);
     }
@@ -168,7 +169,7 @@ function CreateRequest({ onDone }: { onDone: () => void }) {
 }
 
 function MyRequests() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const { user } = useSession();
   const [requests, setRequests] = useState<ServiceRequest[]>([]);
   const [offerCounts, setOfferCounts] = useState<Record<string, number>>({});
@@ -206,9 +207,9 @@ function MyRequests() {
                     <h3 className="font-semibold text-forest-900 truncate">{r.title}</h3>
                     <div className="flex items-center gap-2 mt-1 text-xs text-forest-500 flex-wrap">
                       <span className="flex items-center gap-1"><MapPin size={12} />{t(`city.${r.city}`)}</span>
-                      <span className="flex items-center gap-1"><Calendar size={12} />{formatDate(r.preferredDate)}</span>
+                      <span className="flex items-center gap-1"><Calendar size={12} />{formatDate(r.preferredDate, lang)}</span>
                       {r.budget && <span className="flex items-center gap-1"><Wallet size={12} />{formatEur(r.budget)}</span>}
-                      <span>· {relativeTime(r.createdAt)}</span>
+                      <span>· {relativeTime(r.createdAt, lang)}</span>
                     </div>
                   </div>
                   <RequestStatusBadge status={r.status} />
@@ -231,7 +232,7 @@ function MyRequests() {
   );
 }
 function RequestDetailModal({ request, onClose, onAction }: { request: ServiceRequest; onClose: () => void; onAction: (msg: string) => void }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const { user } = useSession();
   const [offers, setOffers] = useState<Offer[]>([]);
   const [busy, setBusy] = useState(false);
@@ -257,7 +258,7 @@ function RequestDetailModal({ request, onClose, onAction }: { request: ServiceRe
       setOffers(rows);
       onAction(status === 'accepted' ? t('offer.accepted') : t('offer.declined'));
     } catch {
-      setActionError('İşlem tamamlanamadı. Lütfen sayfayı yenileyip tekrar deneyin.');
+      setActionError(t('common.actionError'));
     } finally {
       setBusy(false);
     }
@@ -287,7 +288,7 @@ function RequestDetailModal({ request, onClose, onAction }: { request: ServiceRe
         <p className="text-sm text-forest-700 leading-relaxed">{request.description}</p>
         {request.status === 'in_progress' && offers.some((offer) => offer.status === 'accepted') && <button disabled={busy} onClick={() => void completeRequest()} className="btn-secondary">{t('req.markCompleted')}</button>}
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-sm">
-          <div><p className="text-xs text-forest-400">{t('req.preferredDate')}</p><p className="font-medium text-forest-800">{formatDate(request.preferredDate)}</p></div>
+          <div><p className="text-xs text-forest-400">{t('req.preferredDate')}</p><p className="font-medium text-forest-800">{formatDate(request.preferredDate, lang)}</p></div>
           {request.budget && <div><p className="text-xs text-forest-400">{t('req.budget')}</p><p className="font-medium text-forest-800">{formatEur(request.budget)}</p></div>}
           <div><p className="text-xs text-forest-400">{t('req.offersCount')}</p><p className="font-medium text-forest-800">{offers.length}</p></div>
         </div>

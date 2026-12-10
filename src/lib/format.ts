@@ -22,16 +22,11 @@ export function relativeTime(iso: string, lang: Language = 'cnr'): string {
   const mins = Math.floor(diff / 60000);
   const hours = Math.floor(mins / 60);
   const days = Math.floor(hours / 24);
-  if (lang === 'cnr') {
-    if (days > 0) return `prije ${days} d`;
-    if (hours > 0) return `prije ${hours} h`;
-    if (mins > 0) return `prije ${mins} min`;
-    return 'sada';
-  }
-  if (days > 0) return `${days}d ago`;
-  if (hours > 0) return `${hours}h ago`;
-  if (mins > 0) return `${mins}m ago`;
-  return 'now';
+  const formatter = new Intl.RelativeTimeFormat(lang === 'cnr' ? 'sr-Latn-ME' : lang, { numeric: 'auto' });
+  if (days > 0) return formatter.format(-days, 'day');
+  if (hours > 0) return formatter.format(-hours, 'hour');
+  if (mins > 0) return formatter.format(-mins, 'minute');
+  return formatter.format(0, 'second');
 }
 
 export function catIconKey(cat: string): CategoryKey {

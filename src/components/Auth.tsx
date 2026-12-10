@@ -6,6 +6,7 @@ import { CITIES } from '@/constants';
 import type { UserRole } from '@/types';
 import { supabase } from '@/lib/supabase';
 import { rowToUser, type UserProfileRow } from '@/lib/mappers';
+import { isAuthError } from '@supabase/supabase-js';
 
 interface AuthProps {
   navigate: (r: string) => void;
@@ -83,7 +84,15 @@ export function Auth({ navigate }: AuthProps) {
         await finishSignIn(data.user.id);
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('auth.genericError'));
+      if (isAuthError(err)) {
+        const keys: Record<string, string> = {
+          invalid_credentials: 'auth.invalidCredentials', email_not_confirmed: 'auth.emailUnconfirmed',
+          user_already_exists: 'auth.userExists', weak_password: 'auth.weakPassword',
+        };
+        setError(t(keys[err.code ?? ''] ?? 'auth.genericError'));
+      } else {
+        setError(err instanceof Error ? err.message : t('auth.genericError'));
+      }
     } finally {
       setLoading(false);
     }

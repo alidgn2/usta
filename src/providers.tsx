@@ -29,6 +29,8 @@ export function AppProviders({ children }: { children: (args: { route: string; n
   });
   const [route, setRoute] = useState<string>(getInitialRoute);
 
+  useEffect(() => { document.documentElement.lang = lang === 'cnr' ? 'sr-Latn-ME' : lang; }, [lang]);
+
   useEffect(() => {
     if (!signupCallback || loading || !user) return;
     const url = new URL(window.location.href);

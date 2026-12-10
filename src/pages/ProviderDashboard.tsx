@@ -34,7 +34,7 @@ export function ProviderDashboard() {
 }
 
 function Overview({ onTab }: { onTab: (t: ProviderTab) => void }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const { user } = useSession();
   const [profile, setProfile] = useState<import('@/types').ProviderProfile | null>(null);
   const [myOffers, setMyOffers] = useState<Offer[]>([]);
@@ -67,7 +67,7 @@ function Overview({ onTab }: { onTab: (t: ProviderTab) => void }) {
       </div>
       <div className="card p-5">
         <div className="flex items-center justify-between mb-4"><h2 className="font-semibold text-forest-900">{t('dash.browseRequests')}</h2><button onClick={() => onTab('browse')} className="btn-primary text-sm px-4 py-2"><Inbox size={16} /> {relevant.length} {t('req.open').toLowerCase()}</button></div>
-        {relevant.length === 0 ? <EmptyState icon={<Inbox size={40} />} title={t('req.empty')} /> : <div className="space-y-2">{relevant.slice(0, 3).map((r) => <button key={r.id} onClick={() => onTab('browse')} className="flex items-center gap-3 w-full p-3 rounded-lg hover:bg-forest-50 transition-colors text-left"><span className="flex h-9 w-9 items-center justify-center rounded-lg bg-forest-100 text-forest-700 shrink-0"><CategoryIcon category={r.category} className="size-5" /></span><span className="flex-1 min-w-0"><span className="block text-sm font-medium text-forest-900 truncate">{r.title}</span><span className="block text-xs text-forest-500">{t(`city.${r.city}`)} • {relativeTime(r.createdAt)}</span></span>{myOffers.some((o) => o.requestId === r.id) && <DemoBadge />}</button>)}</div>}
+        {relevant.length === 0 ? <EmptyState icon={<Inbox size={40} />} title={t('req.empty')} /> : <div className="space-y-2">{relevant.slice(0, 3).map((r) => <button key={r.id} onClick={() => onTab('browse')} className="flex items-center gap-3 w-full p-3 rounded-lg hover:bg-forest-50 transition-colors text-left"><span className="flex h-9 w-9 items-center justify-center rounded-lg bg-forest-100 text-forest-700 shrink-0"><CategoryIcon category={r.category} className="size-5" /></span><span className="flex-1 min-w-0"><span className="block text-sm font-medium text-forest-900 truncate">{r.title}</span><span className="block text-xs text-forest-500">{t(`city.${r.city}`)} • {relativeTime(r.createdAt, lang)}</span></span>{myOffers.some((o) => o.requestId === r.id) && <DemoBadge />}</button>)}</div>}
       </div>
     </div>
   );
@@ -83,7 +83,7 @@ function StatCard({ icon, label, value }: { icon: React.ReactNode; label: string
 }
 
 function BrowseRequests({ onTab }: { onTab: (tab: ProviderTab) => void }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const { user } = useSession();
   const { toast } = useToasts();
   const [profile, setProfile] = useState<import('@/types').ProviderProfile | null>(null);
@@ -142,7 +142,7 @@ function BrowseRequests({ onTab }: { onTab: (tab: ProviderTab) => void }) {
               <div className="flex items-start gap-4">
                 <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-forest-100 text-forest-700 shrink-0"><CategoryIcon category={r.category} className="size-5" /></span>
                 <div className="flex-1 min-w-0">
-                  <div className="flex items-start justify-between gap-2"><div className="min-w-0"><h3 className="font-semibold text-forest-900 truncate">{r.title}</h3><div className="flex items-center gap-2 mt-1 text-xs text-forest-500 flex-wrap"><span className="flex items-center gap-1"><MapPin size={12} />{t(`city.${r.city}`)}</span><span className="flex items-center gap-1"><Calendar size={12} />{formatDate(r.preferredDate)}</span>{r.budget && <span className="flex items-center gap-1"><Wallet size={12} />{formatEur(r.budget)}</span>}<span>· {relativeTime(r.createdAt)}</span></div></div></div>
+                  <div className="flex items-start justify-between gap-2"><div className="min-w-0"><h3 className="font-semibold text-forest-900 truncate">{r.title}</h3><div className="flex items-center gap-2 mt-1 text-xs text-forest-500 flex-wrap"><span className="flex items-center gap-1"><MapPin size={12} />{t(`city.${r.city}`)}</span><span className="flex items-center gap-1"><Calendar size={12} />{formatDate(r.preferredDate, lang)}</span>{r.budget && <span className="flex items-center gap-1"><Wallet size={12} />{formatEur(r.budget)}</span>}<span>· {relativeTime(r.createdAt, lang)}</span></div></div></div>
                   <p className="text-sm text-forest-600 mt-2 line-clamp-2">{r.description}</p>
                   <div className="flex items-center justify-end mt-3 pt-3 border-t border-forest-50">
                     {sent ? <span className="badge bg-forest-100 text-forest-700"><Check size={12} /> {t('offer.alreadySent')}</span> : <button onClick={() => setOfferTarget(r)} className="btn-primary text-sm px-4 py-2"><Send size={14} /> {t('offer.send')}</button>}
@@ -178,7 +178,7 @@ function OfferModal({ request, onClose, onSent }: { request: ServiceRequest; onC
     });
     setSaving(false);
     if (result.error || !result.offer) {
-      setError(result.error === 'already_sent' ? t('offer.alreadySent') : result.error ?? 'Teklif gönderilemedi.');
+      setError(result.error === 'already_sent' ? t('offer.alreadySent') : t('offer.sendError'));
       return;
     }
     await onSent();
@@ -193,7 +193,7 @@ function OfferModal({ request, onClose, onSent }: { request: ServiceRequest; onC
           <div><label className="label">{t('offer.estimatedDays')}</label><input type="number" className="input" value={days} onChange={(e) => setDays(e.target.value)} min={1} /></div>
         </div>
         <div><label className="label">{t('offer.yourMessage')}</label><textarea className="input min-h-[90px] resize-y" value={message} onChange={(e) => setMessage(e.target.value)} /></div>
-        <div className="p-3 rounded-lg bg-sand-50 border border-sand-100 flex items-start gap-2"><Wallet size={18} className="text-sand-600 shrink-0 mt-0.5" /><div><p className="text-sm font-medium text-sand-800">{t('offer.fee')}: {formatEur(OFFER_FEE_EUR)}</p><p className="text-xs text-sand-700 mt-0.5">Şimdilik test aşamasında teklif gönderimi ücretsizdir. Gerçek tahsilat henüz etkin değil.</p></div></div>
+        <div className="p-3 rounded-lg bg-sand-50 border border-sand-100 flex items-start gap-2"><Wallet size={18} className="text-sand-600 shrink-0 mt-0.5" /><div><p className="text-sm font-medium text-sand-800">{t('offer.fee')}: {formatEur(OFFER_FEE_EUR)}</p><p className="text-xs text-sand-700 mt-0.5">{t('offer.feeFree')}</p></div></div>
         {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
         <button onClick={handleSend} disabled={!price.trim() || saving} className="btn-primary w-full">{saving ? t('common.loading') : t('offer.send')} <ArrowRight size={18} /></button>
       </div>
@@ -201,7 +201,7 @@ function OfferModal({ request, onClose, onSent }: { request: ServiceRequest; onC
   );
 }
 function SentOffers() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const { user } = useSession();
   const [myOffers, setMyOffers] = useState<Offer[]>([]);
   const [requests, setRequests] = useState<ServiceRequest[]>([]);
@@ -222,13 +222,13 @@ function SentOffers() {
       {myOffers.map((offer) => {
         const req = requests.find((r) => r.id === offer.requestId);
         if (!req) return null;
-        return <div key={offer.id} className="card p-5"><div className="flex items-start justify-between gap-3"><div className="flex items-start gap-3 min-w-0 flex-1"><span className="flex h-10 w-10 items-center justify-center rounded-lg bg-forest-100 text-forest-700 shrink-0"><CategoryIcon category={req.category} className="size-5" /></span><div className="min-w-0"><p className="font-semibold text-forest-900 truncate">{req.title}</p><p className="text-xs text-forest-500">{t(`city.${req.city}`)} · {relativeTime(offer.createdAt)}</p><p className="text-sm text-forest-600 mt-1 line-clamp-1">{offer.message}</p></div></div><OfferStatusBadge status={offer.status} /></div><div className="flex items-center justify-between mt-3 pt-3 border-t border-forest-50"><span className="font-display text-lg font-bold text-forest-900">{formatEur(offer.price)}</span><span className="text-xs text-forest-500">{offer.estimatedDays} {t('offer.estimatedDays').toLowerCase()} · {offer.feePaid ? 'Ödendi' : 'Ödeme bekleniyor'}</span></div></div>;
+        return <div key={offer.id} className="card p-5"><div className="flex items-start justify-between gap-3"><div className="flex items-start gap-3 min-w-0 flex-1"><span className="flex h-10 w-10 items-center justify-center rounded-lg bg-forest-100 text-forest-700 shrink-0"><CategoryIcon category={req.category} className="size-5" /></span><div className="min-w-0"><p className="font-semibold text-forest-900 truncate">{req.title}</p><p className="text-xs text-forest-500">{t(`city.${req.city}`)} · {relativeTime(offer.createdAt, lang)}</p><p className="text-sm text-forest-600 mt-1 line-clamp-1">{offer.message}</p></div></div><OfferStatusBadge status={offer.status} /></div><div className="flex items-center justify-between mt-3 pt-3 border-t border-forest-50"><span className="font-display text-lg font-bold text-forest-900">{formatEur(offer.price)}</span><span className="text-xs text-forest-500">{offer.estimatedDays} {t('offer.estimatedDays').toLowerCase()} · {offer.feePaid ? t('payment.paid') : t('payment.pending')}</span></div></div>;
       })}
     </div></div>
   );
 }
 function Payments() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const { user } = useSession();
   const store = useDataStore();
   const myPayments = store.payments.filter((p) => p.providerId === user?.id).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
@@ -252,7 +252,7 @@ function Payments() {
               <div key={p.id} className="flex items-center justify-between p-4">
                 <div className="min-w-0">
                   <p className="text-sm font-medium text-forest-900 truncate">{req?.title ?? '—'}</p>
-                  <p className="text-xs text-forest-500">{relativeTime(p.createdAt)} · {t('offer.fee')}</p>
+                  <p className="text-xs text-forest-500">{relativeTime(p.createdAt, lang)} · {t('offer.fee')}</p>
                 </div>
                 <div className="text-right shrink-0">
                   <p className="font-semibold text-forest-900">{formatEur(p.amount)}</p>
@@ -320,7 +320,7 @@ function ProfileEditor({ user, existing, onClose, onSaved }: { user: import('@/t
 
   const handleSave = async () => {
     if (!businessName.trim() || categories.length === 0 || coverage.length === 0 || saving) {
-      setError('İşletme adı, en az bir hizmet kategorisi ve hizmet bölgesi seçmelisin.');
+      setError(t('prov.requiredFields'));
       return;
     }
     setSaving(true);
@@ -336,7 +336,8 @@ function ProfileEditor({ user, existing, onClose, onSaved }: { user: import('@/t
       if (!saved) throw new Error('Profil kaydedilemedi. Birazdan tekrar deneyelim.');
       await onSaved();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Profil kaydedilemedi.');
+      console.error(err);
+      setError(t('prov.saveError'));
     } finally {
       setSaving(false);
     }

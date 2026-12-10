@@ -1,4 +1,5 @@
 import type { Language } from '@/types';
+import { turkish, russian } from './extraTranslations';
 
 type Dict = Record<string, string>;
 
@@ -484,62 +485,64 @@ const en: Dict = {
   'footer.demoNote': 'MVP prototype — data is demo. Real payments not active.',
 };
 
-const tr: Dict = {
-  'review.loadError': 'Değerlendirmeler yüklenemedi.',
-  'review.saveError': 'İşlem kaydedilemedi. Tekrar deneyin.',
-  'req.markCompleted': 'İşi tamamlandı olarak işaretle',
-  'msg.loadError': 'Mesajlar yüklenemedi. Tekrar deneyin.',
-  'msg.sendError': 'Mesaj gönderilemedi. Tekrar deneyin.',
-  ...en,
-  'prov.completeProfileTitle': 'İlanları görmek için profilini tamamla',
-  'prov.completeProfileDescription': 'Sana uygun ilanları görmek için profilinden mesleğini ve hizmet verdiğin şehirleri seç.',
-  'prov.completeProfileAction': 'Profile git',
-  'app.tagline': 'Hizmetler parmaklarınızın ucunda',
-  'nav.home': 'Ana sayfa',
-  'nav.signIn': 'Giriş',
-  'nav.getStarted': 'Başla',
-  'role.customer': 'Müşteri',
-  'role.provider': 'Usta',
-  'role.admin': 'Yönetici',
-  'common.send': 'Gönder',
-  'common.cancel': 'İptal',
-  'common.save': 'Kaydet',
-  'common.back': 'Geri',
-  'auth.title': 'Giriş',
-  'auth.continue': 'Devam',
-  'auth.logout': 'Çıkış',
-};
+const tr: Dict = turkish;
+const ru: Dict = russian;
 
-const ru: Dict = {
-  'review.loadError': 'Не удалось загрузить отзывы.',
-  'review.saveError': 'Не удалось сохранить. Попробуйте ещё раз.',
-  'req.markCompleted': 'Отметить работу завершённой',
-  'msg.loadError': 'Не удалось загрузить сообщения. Попробуйте ещё раз.',
-  'msg.sendError': 'Сообщение не отправлено. Попробуйте ещё раз.',
-  ...en,
-  'prov.completeProfileTitle': 'Заполните профиль, чтобы видеть заявки',
-  'prov.completeProfileDescription': 'Выберите категории услуг и города работы в профиле, чтобы видеть подходящие заявки.',
-  'prov.completeProfileAction': 'Перейти в профиль',
-  'app.tagline': 'Услуги под рукой',
-  'nav.home': 'Главная',
-  'nav.signIn': 'Вход',
-  'nav.getStarted': 'Начать',
-  'role.customer': 'Клиент',
-  'role.provider': 'Мастер',
-  'role.admin': 'Администратор',
-  'common.send': 'Отправить',
-  'common.cancel': 'Отмена',
-  'common.save': 'Сохранить',
-  'common.back': 'Назад',
-  'auth.title': 'Вход',
-  'auth.continue': 'Продолжить',
-  'auth.logout': 'Выйти',
+const additional: Record<Language, Dict> = {
+  cnr: {
+    'common.retry': 'Pokušaj ponovo', 'common.loadError': 'Podatke nije moguće učitati. Pokušajte ponovo.',
+    'req.saveError': 'Zahtjev nije moguće sačuvati. Pokušajte ponovo.', 'common.actionError': 'Radnja nije uspjela. Pokušajte ponovo.',
+    'offer.sendError': 'Ponudu nije moguće poslati. Pokušajte ponovo.', 'offer.pending': 'Na čekanju', 'offer.expired': 'Istekla',
+    'offer.feeFree': 'Slanje ponuda je trenutno besplatno tokom testiranja. Stvarno plaćanje još nije aktivno.',
+    'payment.paid': 'Plaćeno', 'payment.pending': 'Čeka plaćanje',
+    'prov.requiredFields': 'Unesite naziv biznisa i izaberite najmanje jednu kategoriju i područje rada.', 'prov.saveError': 'Profil nije moguće sačuvati.',
+    'admin.complainant': 'Podnosilac', 'admin.against': 'Protiv',
+    'auth.invalidCredentials': 'Pogrešan e-mail ili lozinka.', 'auth.emailUnconfirmed': 'Prvo potvrdite e-mail adresu.', 'auth.userExists': 'Nalog sa ovom e-mail adresom već postoji.', 'auth.weakPassword': 'Lozinka je previše slaba.',
+    'complaint.resolved': 'Riješeno', 'complaint.dismissed': 'Odbačeno', 'payment.completed': 'Završeno', 'payment.failed': 'Neuspjelo', 'payment.refunded': 'Refundirano',
+    'payment.demo_pending': 'Na čekanju (demo)', 'payment.demo_completed': 'Završeno (demo)',
+  },
+  en: {
+    'common.retry': 'Try again', 'common.loadError': 'Could not load data. Please try again.',
+    'req.saveError': 'Could not save the request. Please try again.', 'common.actionError': 'Could not complete the action. Please try again.',
+    'offer.sendError': 'Could not send the offer. Please try again.', 'offer.pending': 'Pending', 'offer.expired': 'Expired',
+    'offer.feeFree': 'Offers are free during testing. Real payments are not yet active.',
+    'payment.paid': 'Paid', 'payment.pending': 'Payment pending',
+    'prov.requiredFields': 'Enter a business name and choose at least one service category and coverage area.', 'prov.saveError': 'Could not save the profile.',
+    'admin.complainant': 'Filed by', 'admin.against': 'Against',
+    'auth.invalidCredentials': 'Incorrect email or password.', 'auth.emailUnconfirmed': 'Please confirm your email address first.', 'auth.userExists': 'An account with this email already exists.', 'auth.weakPassword': 'The password is too weak.',
+    'complaint.resolved': 'Resolved', 'complaint.dismissed': 'Dismissed', 'payment.completed': 'Completed', 'payment.failed': 'Failed', 'payment.refunded': 'Refunded',
+    'payment.demo_pending': 'Pending (demo)', 'payment.demo_completed': 'Completed (demo)',
+  },
+  tr: {
+    'common.retry': 'Tekrar dene', 'common.loadError': 'Veriler yüklenemedi. Tekrar deneyin.',
+    'req.saveError': 'İlan kaydedilemedi. Tekrar deneyin.', 'common.actionError': 'İşlem tamamlanamadı. Tekrar deneyin.',
+    'offer.sendError': 'Teklif gönderilemedi. Tekrar deneyin.', 'offer.pending': 'Beklemede', 'offer.expired': 'Süresi doldu',
+    'offer.feeFree': 'Test süresince teklif göndermek ücretsizdir. Gerçek ödeme henüz aktif değil.',
+    'payment.paid': 'Ödendi', 'payment.pending': 'Ödeme bekleniyor',
+    'prov.requiredFields': 'İşletme adı girin; en az bir hizmet kategorisi ve bölgesi seçin.', 'prov.saveError': 'Profil kaydedilemedi.',
+    'admin.complainant': 'Şikayet eden', 'admin.against': 'Şikayet edilen',
+    'auth.invalidCredentials': 'E-posta veya şifre yanlış.', 'auth.emailUnconfirmed': 'Önce e-posta adresinizi doğrulayın.', 'auth.userExists': 'Bu e-posta adresiyle zaten bir hesap var.', 'auth.weakPassword': 'Şifre çok zayıf.',
+    'complaint.resolved': 'Çözüldü', 'complaint.dismissed': 'Kapatıldı', 'payment.completed': 'Tamamlandı', 'payment.failed': 'Başarısız', 'payment.refunded': 'İade edildi',
+    'payment.demo_pending': 'Beklemede (demo)', 'payment.demo_completed': 'Tamamlandı (demo)',
+  },
+  ru: {
+    'common.retry': 'Попробовать снова', 'common.loadError': 'Не удалось загрузить данные. Попробуйте ещё раз.',
+    'req.saveError': 'Не удалось сохранить заявку. Попробуйте ещё раз.', 'common.actionError': 'Не удалось выполнить действие. Попробуйте ещё раз.',
+    'offer.sendError': 'Не удалось отправить предложение. Попробуйте ещё раз.', 'offer.pending': 'На рассмотрении', 'offer.expired': 'Истекло',
+    'offer.feeFree': 'Во время тестирования предложения бесплатны. Реальные платежи пока отключены.',
+    'payment.paid': 'Оплачено', 'payment.pending': 'Ожидает оплаты',
+    'prov.requiredFields': 'Укажите название компании, хотя бы одну категорию услуг и город работы.', 'prov.saveError': 'Не удалось сохранить профиль.',
+    'admin.complainant': 'Автор жалобы', 'admin.against': 'На кого жалоба',
+    'auth.invalidCredentials': 'Неверная почта или пароль.', 'auth.emailUnconfirmed': 'Сначала подтвердите адрес электронной почты.', 'auth.userExists': 'Аккаунт с этой почтой уже существует.', 'auth.weakPassword': 'Пароль слишком простой.',
+    'complaint.resolved': 'Решено', 'complaint.dismissed': 'Отклонено', 'payment.completed': 'Завершён', 'payment.failed': 'Ошибка', 'payment.refunded': 'Возвращён',
+    'payment.demo_pending': 'Ожидает (демо)', 'payment.demo_completed': 'Завершён (демо)',
+  },
 };
 
 const dicts: Record<Language, Dict> = { cnr, en, tr, ru };
 
 export function translate(lang: Language, key: string): string {
-  return dicts[lang]?.[key] ?? dicts.cnr[key] ?? key;
+  return additional[lang]?.[key] ?? dicts[lang]?.[key] ?? dicts.cnr[key] ?? key;
 }
 
 export const languageLabels: Record<Language, string> = {
