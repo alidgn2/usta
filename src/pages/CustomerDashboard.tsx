@@ -21,7 +21,7 @@ import { RequestPhotos } from '@/components/RequestPhotos';
 import { PhoneEditor } from '@/components/PhoneEditor';
 import { CustomerProfileEditor } from '@/components/CustomerProfileEditor';
 import { uploadImage, removeImages, validImage } from '@/lib/images';
-import { createRequest as createRequestApi, fetchMyRequests, fetchOffersForRequest, fetchOfferDisplay, respondToOffer, updateRequest as updateRequestApi, type CreateRequestInput } from '@/data/api';
+import { createRequest as createRequestApi, fetchMyRequests, fetchOffersForRequest, fetchOfferDisplay, respondToOffer, cancelRequest, updateRequest as updateRequestApi, type CreateRequestInput } from '@/data/api';
 import { logoUrl } from '@/lib/images';
 
 export function CustomerDashboard() {
@@ -292,6 +292,15 @@ function RequestDetailModal({ request, onClose, onAction }: { request: ServiceRe
     } finally { setBusy(false); }
   };
 
+  const removeRequest = async () => {
+    if (busy || !window.confirm(t('req.removeConfirm'))) return;
+    setBusy(true);
+    setActionError('');
+    try { await cancelRequest(request.id); onAction(t('req.cancelled')); onClose(); }
+    catch { setActionError(t('req.removeError')); }
+    finally { setBusy(false); }
+  };
+
   return (
     <Modal open onClose={onClose} title={request.title} size="lg">
       <div className="space-y-5">
@@ -302,6 +311,7 @@ function RequestDetailModal({ request, onClose, onAction }: { request: ServiceRe
         </div>
         <p className="text-sm text-forest-700 leading-relaxed">{request.description}</p>
         <RequestPhotos paths={request.photoUrls} />
+        {request.status === 'open' && <button type="button" disabled={busy} onClick={() => void removeRequest()} className="btn-secondary text-sm text-red-700 border-red-200 hover:bg-red-50">{t('req.remove')}</button>}
         {request.status === 'in_progress' && offers.some((offer) => offer.status === 'accepted') && <button disabled={busy} onClick={() => void completeRequest()} className="btn-secondary">{t('req.markCompleted')}</button>}
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-sm">
           <div><p className="text-xs text-forest-400">{t('req.preferredDate')}</p><p className="font-medium text-forest-800">{formatDate(request.preferredDate, lang)}</p></div>
@@ -318,7 +328,7 @@ function RequestDetailModal({ request, onClose, onAction }: { request: ServiceRe
                   <div className="flex items-start justify-between gap-2"><div className="flex items-center gap-2"><Avatar name={offerDisplay[o.id]?.name ?? t('role.provider')} color="#306552" imageUrl={logoUrl(offerDisplay[o.id]?.logoPath)} size={36} /><p className="font-semibold text-forest-900">{offerDisplay[o.id]?.name ?? t('role.provider')}</p></div><OfferStatusBadge status={o.status} /></div>
                   <p className="text-sm text-forest-600 mt-2">{o.message}</p>
                   <div className="flex items-center gap-4 mt-3 text-sm"><span className="font-display text-lg font-bold text-forest-900">{formatEur(o.price)}</span><span className="text-forest-500">{o.estimatedDays} {t('offer.estimatedDays').toLowerCase()}</span></div>
-                  {o.status === 'pending' && <div className="flex gap-2 mt-3">
+                  {request.status === 'open' && o.status === 'pending' && <div className="flex gap-2 mt-3">
                     <button disabled={busy} onClick={() => handleStatus(o, 'accepted')} className="btn-primary text-sm px-4 py-2"><Check size={16} /> {t('offer.accept')}</button>
                     <button disabled={busy} onClick={() => handleStatus(o, 'declined')} className="btn-secondary text-sm px-4 py-2"><X size={16} /> {t('offer.decline')}</button>
                   </div>}

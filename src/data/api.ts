@@ -230,6 +230,11 @@ export async function updateRequest(id: string, patch: { status?: string; title?
   if (!data) throw new Error('Request update failed');
 }
 
+export async function cancelRequest(id: string): Promise<void> {
+  const { error } = await supabase.rpc('priskoci_cancel_request', { p_request_id: id });
+  if (error) throw error;
+}
+
 // ── Offers ──
 export async function fetchOffersForRequest(requestId: string, strict = false): Promise<Offer[]> {
   const { data, error } = await supabase

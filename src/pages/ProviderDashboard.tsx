@@ -98,10 +98,9 @@ function BrowseRequests({ onTab }: { onTab: (tab: ProviderTab) => void }) {
   const [filterCat, setFilterCat] = useState<string>('all');
   const [filterCity, setFilterCity] = useState<string>('all');
 
-  const refresh = async () => {
+  const refresh = async (quiet = false) => {
     if (!user) return;
-    setLoading(true);
-    setProfileError(false);
+    if (!quiet) { setLoading(true); setProfileError(false); }
     try {
     const providerProfile = await fetchProviderProfile(user.id);
     setProfile(providerProfile);
@@ -116,11 +115,18 @@ function BrowseRequests({ onTab }: { onTab: (tab: ProviderTab) => void }) {
       setRequests([]);
       setMyOffers([]);
     }
-    } catch { setProfileError(true); }
+    setProfileError(false);
+    } catch { if (!quiet) setProfileError(true); }
     finally { setLoading(false); }
   };
 
-  useEffect(() => { refresh(); }, [user?.id]);
+  useEffect(() => {
+    void refresh();
+    const timer = window.setInterval(() => { void refresh(true); }, 10000);
+    const onFocus = () => { void refresh(true); };
+    window.addEventListener('focus', onFocus);
+    return () => { window.clearInterval(timer); window.removeEventListener('focus', onFocus); };
+  }, [user?.id]);
 
   const visibleRequests = useMemo(() => requests.filter((r) => {
     if (filterCat !== 'all' && r.category !== filterCat) return false;
