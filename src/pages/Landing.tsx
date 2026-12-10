@@ -2,6 +2,7 @@ import { ArrowRight, MapPin, Sparkles, CheckCircle2, Wallet, Search, Star, Shiel
 import { useI18n } from '@/i18n/context';
 import { CATEGORIES, CITIES } from '@/constants';
 import { CategoryIcon } from '@/components/CategoryIcon';
+import { BrandMark } from '@/components/Brand';
 
 interface LandingProps {
   navigate: (r: string) => void;
@@ -49,7 +50,7 @@ export function Landing({ navigate }: LandingProps) {
             <div className="relative rounded-3xl bg-white border border-forest-100 p-6 sm:p-8 shadow-card-hover">
               <div className="flex items-center justify-between gap-3 border-b border-forest-100 pb-5">
                 <div><p className="text-xs font-bold uppercase tracking-[.16em] text-forest-500">PRISKOČI</p><h2 className="mt-2 text-xl font-bold text-forest-900">{t('landing.how.title')}</h2></div>
-                <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-sand-100 text-sand-700"><Sparkles size={20} /></span>
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-forest-700 text-white"><BrandMark className="h-8 w-8" /></span>
               </div>
               <div className="mt-2 divide-y divide-forest-50">
                 {[{ title: t('landing.how.step1.title'), desc: t('landing.how.step1.desc') }, { title: t('landing.how.step2.title'), desc: t('landing.how.step2.desc') }, { title: t('landing.how.step3.title'), desc: t('landing.how.step3.desc') }].map((step, index) => <div key={step.title} className="flex gap-4 py-4"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-forest-50 text-sm font-bold text-forest-700">0{index + 1}</span><div><p className="font-semibold text-forest-900">{step.title}</p><p className="mt-1 text-sm leading-relaxed text-forest-500">{step.desc}</p></div></div>)}
