@@ -10,6 +10,7 @@ const VALID_ROUTES = new Set(['landing', 'how', 'auth', 'reset-password', 'custo
 // Read the callback before Supabase consumes its URL fragment.
 const initialSignupCallback = typeof window !== 'undefined' && (
   new URLSearchParams(window.location.search).get('auth_callback') === 'signup' ||
+  new URLSearchParams(window.location.search).get('auth_callback') === 'email_change' ||
   new URLSearchParams(window.location.hash.slice(1)).get('type') === 'signup'
 );
 

@@ -105,6 +105,12 @@ export async function updatePhone(userId: string, phone: string): Promise<User> 
   return rowToUser(data as UserProfileRow);
 }
 
+export async function updateCity(userId: string, city: string): Promise<User> {
+  const { data, error } = await supabase.from('user_profiles').update({ city }).eq('id', userId).select('*').single();
+  if (error) throw error;
+  return rowToUser(data as UserProfileRow);
+}
+
 export async function updateProviderVerification(profileId: string, verification: 'verified' | 'rejected' | 'pending'): Promise<void> {
   const { data, error } = await supabase.from('provider_profiles').update({ verification }).eq('id', profileId).select('id').maybeSingle();
   if (error || !data) throw error ?? new Error('Verification update failed');

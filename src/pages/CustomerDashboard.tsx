@@ -19,6 +19,7 @@ import { Conversations } from '@/components/Conversations';
 import { ReviewsPanel } from '@/components/ReviewsPanel';
 import { RequestPhotos } from '@/components/RequestPhotos';
 import { PhoneEditor } from '@/components/PhoneEditor';
+import { CustomerProfileEditor } from '@/components/CustomerProfileEditor';
 import { uploadImage, removeImages, validImage } from '@/lib/images';
 import { createRequest as createRequestApi, fetchMyRequests, fetchOffersForRequest, fetchOfferDisplay, updateOffer as updateOfferApi, updateRequest as updateRequestApi, type CreateRequestInput } from '@/data/api';
 import { logoUrl } from '@/lib/images';
@@ -352,9 +353,10 @@ function Profile() {
         <div className="mt-6 space-y-3 text-sm">
           <Row label={t('auth.phone')} value={user.phone} />
           <Row label={t('auth.city')} value={t(`city.${user.city}`)} />
-          {user.email && <Row label="Email" value={user.email} />}
+          {user.email && <Row label={t('auth.email')} value={user.email} />}
         </div>
         <PhoneEditor />
+        <CustomerProfileEditor />
         {user.isDemo && <p className="mt-4 text-xs text-sand-600 flex items-center gap-1.5"><AlertCircle size={14} />{t('footer.demoNote')}</p>}
       </div>
     </div>
