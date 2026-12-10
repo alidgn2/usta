@@ -53,7 +53,7 @@ export function Header({ onNavigate, current }: HeaderProps) {
               <Wrench size={18} />
             </span>
             <span className="font-display text-xl font-extrabold text-forest-900 tracking-tight">
-              USTA<span className="text-forest-500">.ME</span>
+              PRISKO<span className="text-forest-500">ČI</span>
             </span>
           </button>
 
@@ -157,7 +157,7 @@ export function Footer({ onNavigate }: { onNavigate: (r: string) => void }) {
               <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-forest-600 text-white">
                 <Wrench size={14} />
               </span>
-              <span className="font-display text-lg font-bold text-forest-900">USTA.ME</span>
+              <span className="font-display text-lg font-bold text-forest-900">PRISKOČI</span>
             </div>
             <p className="text-sm text-forest-500 max-w-xs">{t('app.description')}</p>
           </div>
@@ -169,7 +169,7 @@ export function Footer({ onNavigate }: { onNavigate: (r: string) => void }) {
           </div>
         </div>
         <div className="mt-8 pt-6 border-t border-forest-100 flex flex-col sm:flex-row items-center justify-between gap-2">
-          <p className="text-xs text-forest-400">© {new Date().getFullYear()} USTA.ME. {t('footer.rights')}</p>
+          <p className="text-xs text-forest-400">© {new Date().getFullYear()} PRISKOČI. {t('footer.rights')}</p>
           <p className="text-xs text-forest-400">{t('footer.demoNote')}</p>
         </div>
       </div>

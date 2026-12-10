@@ -44,7 +44,7 @@ export function ProviderSidebar({
   return <DashShell tabs={tabs} tab={tab} onTab={onTab}>{children}</DashShell>;
 }
 
-export type AdminTab = 'overview' | 'customers' | 'providers' | 'requests' | 'offers' | 'complaints' | 'revenue';
+export type AdminTab = 'overview' | 'customers' | 'providers' | 'requests' | 'offers' | 'reviews' | 'complaints' | 'revenue';
 
 export function AdminSidebar({
   tab, onTab, children,
@@ -56,6 +56,7 @@ export function AdminSidebar({
     { key: 'providers', label: t('dash.providers'), icon: UserIcon },
     { key: 'requests', label: t('dash.allRequests'), icon: Inbox },
     { key: 'offers', label: t('dash.allOffers'), icon: FilePlus2 },
+    { key: 'reviews', label: t('dash.reviews'), icon: Star },
     { key: 'complaints', label: t('dash.complaints'), icon: MessageSquare },
     { key: 'revenue', label: t('dash.revenue'), icon: LayoutDashboard },
   ];

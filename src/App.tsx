@@ -5,6 +5,7 @@ import { SessionProvider } from '@/session/SessionProvider';
 import { Header, Footer } from '@/components/Header';
 import { Auth } from '@/components/Auth';
 import { ResetPassword } from '@/components/ResetPassword';
+import { AdminAccess } from '@/components/AdminAccess';
 import { Landing } from '@/pages/Landing';
 import { CustomerDashboard } from '@/pages/CustomerDashboard';
 import { ProviderDashboard } from '@/pages/ProviderDashboard';
@@ -26,6 +27,7 @@ function Shell({ route, navigate }: { route: string; navigate: (r: string) => vo
     if (route === 'customer' && user?.role === 'customer') return 'customer';
     if (route === 'provider' && user?.role === 'provider') return 'provider';
     if (route === 'admin' && user?.role === 'admin') return 'admin';
+    if (route === 'admin') return 'admin-login';
     if (route === 'customer' || route === 'provider' || route === 'admin') {
       return user ? user.role : 'auth';
     }
@@ -41,6 +43,7 @@ function Shell({ route, navigate }: { route: string; navigate: (r: string) => vo
         {guardedRoute === 'landing' && <Landing navigate={navigate} />}
         {guardedRoute === 'how' && <Landing navigate={navigate} />}
         {guardedRoute === 'auth' && <Auth navigate={navigate} />}
+        {guardedRoute === 'admin-login' && <AdminAccess navigate={navigate} />}
         {guardedRoute === 'reset-password' && <ResetPassword navigate={navigate} />}
         {guardedRoute === 'customer' && <CustomerDashboard />}
         {guardedRoute === 'provider' && <ProviderDashboard />}

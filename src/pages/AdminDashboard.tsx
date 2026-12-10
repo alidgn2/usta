@@ -1,16 +1,16 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Users, Wrench, Inbox, FilePlus2, MessageSquare,
-  Check, X, AlertCircle, ArrowRight,
+  Check, X, AlertCircle, ArrowRight, RefreshCw, Star,
 } from 'lucide-react';
 import { useI18n } from '@/i18n/context';
 import { useToasts } from '@/hooks/useToasts';
 import {
   fetchAllUsers, fetchAllProviderProfiles, fetchAllRequests, fetchAllOffers,
-  fetchAllPayments, fetchComplaints, updateProviderVerification, updateRequest,
-  updateComplaintStatus, createRefund,
+  fetchComplaints, fetchAllReviews, fetchAdminMessageCount, updateProviderVerification, updateRequest,
+  updateComplaintStatus,
 } from '@/data/api';
-import type { User, ProviderProfile, ServiceRequest, Offer, PaymentRecord, Complaint } from '@/types';
+import type { User, ProviderProfile, ServiceRequest, Offer, Review, Complaint } from '@/types';
 import { AdminSidebar, type AdminTab } from '@/components/DashLayout';
 import { Modal } from '@/components/Modal';
 import { EmptyState } from '@/components/Feedback';
@@ -19,41 +19,46 @@ import { RequestStatusBadge, OfferStatusBadge, VerificationBadge, Stars, DemoBad
 import { Avatar } from '@/components/Avatar';
 import { formatEur, formatDate, relativeTime } from '@/lib/format';
 import { supabase } from '@/lib/supabase';
+import { RequestPhotos } from '@/components/RequestPhotos';
 
 interface AdminData {
   users: User[];
   profiles: ProviderProfile[];
   requests: ServiceRequest[];
   offers: Offer[];
-  payments: PaymentRecord[];
+  reviews: Review[];
+  messageCount: number;
   complaints: Complaint[];
 }
 
 function useAdminData() {
   const [data, setData] = useState<AdminData>({
-    users: [], profiles: [], requests: [], offers: [], payments: [], complaints: [],
+    users: [], profiles: [], requests: [], offers: [], reviews: [], messageCount: 0, complaints: [],
   });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
 
   const reload = async () => {
+    setRefreshing(true);
     try {
-      const [users, profiles, requests, offers, payments, complaints] = await Promise.all([
+      const [users, profiles, requests, offers, reviews, messageCount, complaints] = await Promise.all([
         fetchAllUsers(), fetchAllProviderProfiles(), fetchAllRequests(),
-        fetchAllOffers(), fetchAllPayments(), fetchComplaints(),
+        fetchAllOffers(), fetchAllReviews(), fetchAdminMessageCount(), fetchComplaints(),
       ]);
-      setData({ users, profiles, requests, offers, payments, complaints });
+      setData({ users, profiles, requests, offers, reviews, messageCount, complaints });
       setError(null);
     } catch {
       setError('loadError');
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
   };
 
   useEffect(() => { reload(); }, []);
 
-  return { ...data, loading, error, reload };
+  return { ...data, loading, error, refreshing, reload };
 }
 
 export function AdminDashboard() {
@@ -81,13 +86,15 @@ export function AdminDashboard() {
 
   return (
     <AdminSidebar tab={tab} onTab={setTab}>
+      <div className="flex justify-end mb-3"><button onClick={() => void admin.reload()} disabled={admin.refreshing} className="btn-secondary text-sm px-3 py-2"><RefreshCw size={16} />{admin.refreshing ? t('common.loading') : t('admin.refresh')}</button></div>
       {tab === 'overview' && <Overview admin={admin} onTab={setTab} />}
       {tab === 'customers' && <UsersTable admin={admin} role="customer" />}
       {tab === 'providers' && <UsersTable admin={admin} role="provider" />}
       {tab === 'requests' && <Requests admin={admin} />}
       {tab === 'offers' && <Offers admin={admin} />}
+      {tab === 'reviews' && <Reviews admin={admin} />}
       {tab === 'complaints' && <Complaints admin={admin} />}
-      {tab === 'revenue' && <Revenue admin={admin} />}
+      {tab === 'revenue' && <Revenue />}
     </AdminSidebar>
   );
 }
@@ -101,7 +108,6 @@ type AdminDataArg = ReturnType<typeof useAdminData>;
 function Overview({ admin, onTab }: { admin: AdminDataArg; onTab: (t: AdminTab) => void }) {
   const { t, lang } = useI18n();
   const totalUsers = admin.users.filter((u) => u.role !== 'admin').length;
-  const revenue = admin.payments.reduce((s, p) => s + p.amount, 0);
   const pendingVer = admin.profiles.filter((p) => p.verification === 'pending').length;
   const openComplaints = admin.complaints.filter((c) => c.status === 'open').length;
 
@@ -109,7 +115,7 @@ function Overview({ admin, onTab }: { admin: AdminDataArg; onTab: (t: AdminTab) 
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-forest-900">{t('dash.overview')}</h1>
-        <p className="text-sm text-forest-500 mt-1">USTA.ME — {t('role.admin')}</p>
+        <p className="text-sm text-forest-500 mt-1">PRISKOČI — {t('role.admin')}</p>
       </div>
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -120,11 +126,7 @@ function Overview({ admin, onTab }: { admin: AdminDataArg; onTab: (t: AdminTab) 
       </div>
 
       <div className="grid sm:grid-cols-2 gap-4">
-        <div className="card p-5 bg-gradient-to-br from-forest-700 to-forest-900 text-white">
-          <p className="text-sm text-forest-100">{t('admin.totalRevenue')}</p>
-          <p className="font-display text-3xl font-bold mt-1">{formatEur(revenue)}</p>
-          <p className="text-xs text-forest-200 mt-2 flex items-center gap-1"><AlertCircle size={12} />{t('footer.demoNote')}</p>
-        </div>
+        <div className="card p-5"><p className="text-sm text-forest-500">{t('admin.messageCount')}</p><p className="font-display text-3xl font-bold text-forest-900 mt-1">{admin.messageCount}</p><p className="text-xs text-forest-500 mt-2">{t('admin.messagePrivate')}</p></div>
         <div className="card p-5">
           <p className="text-sm text-forest-500">{t('admin.pendingVerifications')}</p>
           <p className="font-display text-3xl font-bold text-sand-700 mt-1">{pendingVer}</p>
@@ -183,9 +185,11 @@ function StatCard({ icon, label, value }: { icon: React.ReactNode; label: string
 function UsersTable({ admin, role }: { admin: AdminDataArg; role: 'customer' | 'provider' }) {
   const { t } = useI18n();
   const { toast } = useToasts();
-  const users = admin.users.filter((u) => u.role === role);
+  const [query, setQuery] = useState('');
+  const users = admin.users.filter((u) => u.role === role && [u.name, u.email, u.phone, u.city, admin.profiles.find((p) => p.userId === u.id)?.businessName].some((value) => value?.toLocaleLowerCase().includes(query.toLocaleLowerCase())));
 
   const handleVerification = async (profile: ProviderProfile, verification: 'verified' | 'rejected') => {
+    if (!window.confirm(t('admin.confirmStatus'))) return;
     try {
       await updateProviderVerification(profile.id, verification);
       toast(verification === 'verified' ? t('admin.verify') : t('admin.reject'), 'success');
@@ -196,6 +200,7 @@ function UsersTable({ admin, role }: { admin: AdminDataArg; role: 'customer' | '
   return (
     <div>
       <h1 className="text-2xl font-bold text-forest-900 mb-6">{role === 'customer' ? t('dash.customers') : t('dash.providers')}</h1>
+      <input className="input mb-4" aria-label={t('common.search')} placeholder={t('common.search')} value={query} onChange={(e) => setQuery(e.target.value)} />
       <div className="card overflow-hidden">
         <div className="divide-y divide-forest-50">
           {users.map((u) => {
@@ -208,7 +213,7 @@ function UsersTable({ admin, role }: { admin: AdminDataArg; role: 'customer' | '
                     <p className="font-medium text-forest-900 truncate">{u.name}</p>
                     {u.isDemo && <DemoBadge />}
                   </div>
-                  <p className="text-xs text-forest-500">{u.phone} · {t(`city.${u.city}`)}</p>
+                  <p className="text-xs text-forest-500">{[u.email, u.phone, t(`city.${u.city}`)].filter(Boolean).join(' · ')}</p>
                   {profile && (
                     <div className="flex flex-wrap items-center gap-2 mt-1">
                       <span className="text-xs text-forest-600">{profile.businessName}</span>
@@ -260,19 +265,20 @@ function Requests({ admin }: { admin: AdminDataArg }) {
   const { t, lang } = useI18n();
   const { toast } = useToasts();
   const [detail, setDetail] = useState<ServiceRequest | null>(null);
+  const [query, setQuery] = useState('');
 
   const handleStatus = async (r: ServiceRequest, status: ServiceRequest['status']) => {
-    await updateRequest(r.id, { status });
-    toast(t('common.confirm'), 'success');
-    setDetail(null);
-    admin.reload();
+    if (!window.confirm(t('admin.confirmStatus'))) return;
+    try { await updateRequest(r.id, { status }); toast(t('common.confirm'), 'success'); setDetail(null); void admin.reload(); }
+    catch { toast(t('common.actionError'), 'error'); }
   };
 
   return (
     <div>
       <h1 className="text-2xl font-bold text-forest-900 mb-6">{t('dash.allRequests')}</h1>
+      <input className="input mb-4" aria-label={t('common.search')} placeholder={t('common.search')} value={query} onChange={(e) => setQuery(e.target.value)} />
       <div className="space-y-2">
-        {admin.requests.map((r) => {
+        {admin.requests.filter((r) => [r.title, r.city, r.category, admin.users.find((u) => u.id === r.customerId)?.name].some((value) => value?.toLocaleLowerCase().includes(query.toLocaleLowerCase()))).map((r) => {
           const customer = admin.users.find((u) => u.id === r.customerId);
           const offerCount = admin.offers.filter((o) => o.requestId === r.id).length;
           return (
@@ -299,6 +305,7 @@ function Requests({ admin }: { admin: AdminDataArg }) {
               {detail.isDemo && <DemoBadge />}
             </div>
             <p className="text-sm text-forest-700">{detail.description}</p>
+            <RequestPhotos paths={detail.photoUrls} />
             <div className="grid grid-cols-2 gap-3 text-sm">
               <div><p className="text-xs text-forest-400">{t('auth.city')}</p><p className="font-medium">{t(`city.${detail.city}`)}</p></div>
               <div><p className="text-xs text-forest-400">{t('req.preferredDate')}</p><p className="font-medium">{formatDate(detail.preferredDate, lang)}</p></div>
@@ -323,12 +330,14 @@ function Requests({ admin }: { admin: AdminDataArg }) {
 
 function Offers({ admin }: { admin: AdminDataArg }) {
   const { t, lang } = useI18n();
+  const [query, setQuery] = useState('');
   return (
     <div>
       <h1 className="text-2xl font-bold text-forest-900 mb-6">{t('dash.allOffers')}</h1>
+      <input className="input mb-4" aria-label={t('common.search')} placeholder={t('common.search')} value={query} onChange={(e) => setQuery(e.target.value)} />
       <div className="card overflow-hidden">
         <div className="divide-y divide-forest-50">
-          {admin.offers.map((o) => {
+          {admin.offers.filter((o) => [admin.requests.find((r) => r.id === o.requestId)?.title, admin.users.find((u) => u.id === o.providerId)?.name, admin.profiles.find((p) => p.userId === o.providerId)?.businessName].some((value) => value?.toLocaleLowerCase().includes(query.toLocaleLowerCase()))).map((o) => {
             const req = admin.requests.find((r) => r.id === o.requestId);
             const provider = admin.users.find((u) => u.id === o.providerId);
             const profile = admin.profiles.find((p) => p.userId === o.providerId);
@@ -340,7 +349,6 @@ function Offers({ admin }: { admin: AdminDataArg }) {
                 </div>
                 <div className="text-right shrink-0">
                   <p className="font-semibold text-forest-900">{formatEur(o.price)}</p>
-                  <p className="text-xs text-forest-400">{formatEur(o.feeAmount)} {t('offer.fee').toLowerCase()}</p>
                 </div>
                 <OfferStatusBadge status={o.status} />
               </div>
@@ -361,10 +369,9 @@ function Complaints({ admin }: { admin: AdminDataArg }) {
   const closed = admin.complaints.filter((c) => c.status !== 'open');
 
   const handleStatus = async (c: Complaint, status: Complaint['status']) => {
-    await updateComplaintStatus(c.id, status);
-    toast(t('common.confirm'), 'success');
-    setDetail(null);
-    admin.reload();
+    if (!window.confirm(t('admin.confirmStatus'))) return;
+    try { await updateComplaintStatus(c.id, status); toast(t('common.confirm'), 'success'); setDetail(null); void admin.reload(); }
+    catch { toast(t('common.actionError'), 'error'); }
   };
 
   return (
@@ -434,82 +441,18 @@ function Complaints({ admin }: { admin: AdminDataArg }) {
   );
 }
 
-function Revenue({ admin }: { admin: AdminDataArg }) {
+function Reviews({ admin }: { admin: AdminDataArg }) {
   const { t, lang } = useI18n();
-  const { toast } = useToasts();
-  const total = admin.payments.reduce((s, p) => s + p.amount, 0);
+  return <div><h1 className="text-2xl font-bold text-forest-900 mb-6">{t('dash.reviews')}</h1>
+    {admin.reviews.length === 0 ? <EmptyState icon={<Star size={40} />} title={t('admin.reviewsEmpty')} /> :
+      <div className="space-y-3">{admin.reviews.map((review) => <div key={review.id} className="card p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2"><p className="font-medium text-forest-900">{admin.users.find((u) => u.id === review.customerId)?.name ?? '—'} → {admin.profiles.find((p) => p.userId === review.providerId)?.businessName || admin.users.find((u) => u.id === review.providerId)?.name || '—'}</p><Stars rating={review.rating} size={14} /></div>
+        <p className="text-xs text-forest-500 mt-1">{admin.requests.find((r) => r.id === review.requestId)?.title ?? '—'} · {relativeTime(review.createdAt, lang)}</p><p className="text-sm text-forest-700 mt-2">{review.comment}</p>
+      </div>)}</div>}
+  </div>;
+}
 
-  const byProvider = useMemo(() => {
-    const map = new Map<string, number>();
-    admin.payments.forEach((p) => map.set(p.providerId, (map.get(p.providerId) ?? 0) + p.amount));
-    return [...map.entries()].sort((a, b) => b[1] - a[1]);
-  }, [admin.payments]);
-
-  const handleRefund = async (p: PaymentRecord) => {
-    const { error } = await createRefund(p.id);
-    if (error) { toast(error, 'error'); return; }
-    toast(t('admin.refund'), 'success');
-    admin.reload();
-  };
-
-  return (
-    <div>
-      <h1 className="text-2xl font-bold text-forest-900 mb-6">{t('dash.revenue')}</h1>
-      <div className="card p-6 mb-4 bg-gradient-to-br from-forest-700 to-forest-900 text-white">
-        <p className="text-sm text-forest-100">{t('admin.totalRevenue')}</p>
-        <p className="font-display text-4xl font-bold mt-1">{formatEur(total)}</p>
-        <p className="text-xs text-forest-200 mt-2 flex items-center gap-1"><AlertCircle size={12} />{t('footer.demoNote')}</p>
-      </div>
-
-      <div className="card overflow-hidden mb-4">
-        <p className="p-4 text-sm font-semibold text-forest-800 border-b border-forest-50">{t('dash.payments')}</p>
-        <div className="divide-y divide-forest-50">
-          {admin.payments.length === 0 ? (
-            <p className="p-6 text-sm text-forest-400 text-center">—</p>
-          ) : (
-            admin.payments.map((p) => {
-              const provider = admin.users.find((u) => u.id === p.providerId);
-              return (
-                <div key={p.id} className="flex items-center gap-3 p-4">
-                  <Avatar name={provider?.name ?? '?'} color={provider?.avatarColor ?? '#888'} size={36} />
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium text-forest-900 truncate">{provider?.name}</p>
-                    <p className="text-xs text-forest-500">
-                      {p.type === 'refund' ? t('admin.refund') : t('offer.fee')} · {relativeTime(p.createdAt, lang)} · {t(`payment.${p.status}`)}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-2 shrink-0">
-                    <p className="font-semibold text-forest-900">{p.type === 'refund' ? '-' : ''}{formatEur(p.amount)}</p>
-                    {p.type === 'offer_fee' && (
-                      <button onClick={() => handleRefund(p)} className="btn-secondary text-xs px-2.5 py-1.5">{t('admin.refund')}</button>
-                    )}
-                  </div>
-                </div>
-              );
-            })
-          )}
-        </div>
-      </div>
-
-      <div className="card overflow-hidden">
-        <p className="p-4 text-sm font-semibold text-forest-800 border-b border-forest-50">{t('dash.providers')}</p>
-        <div className="divide-y divide-forest-50">
-          {byProvider.map(([pid, amount]) => {
-            const provider = admin.users.find((u) => u.id === pid);
-            const profile = admin.profiles.find((p) => p.userId === pid);
-            return (
-              <div key={pid} className="flex items-center gap-3 p-4">
-                <Avatar name={provider?.name ?? '?'} color={provider?.avatarColor ?? '#888'} size={36} />
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium text-forest-900 truncate">{profile?.businessName ?? provider?.name}</p>
-                  <p className="text-xs text-forest-500">{admin.offers.filter((o) => o.providerId === pid).length} {t('dash.sentOffers').toLowerCase()}</p>
-                </div>
-                <p className="font-semibold text-forest-900">{formatEur(amount)}</p>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-    </div>
-  );
+function Revenue() {
+  const { t } = useI18n();
+  return <div><h1 className="text-2xl font-bold text-forest-900 mb-6">{t('dash.revenue')}</h1><EmptyState icon={<AlertCircle size={40} />} title={t('wallet.notActive')} description={t('wallet.statusDescription')} /></div>;
 }

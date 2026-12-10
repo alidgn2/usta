@@ -3,7 +3,7 @@ const rows = `
 review.loadError|Değerlendirmeler yüklenemedi.|Не удалось загрузить отзывы.
 review.saveError|Kaydedilemedi. Tekrar deneyin.|Не удалось сохранить. Попробуйте ещё раз.
 req.markCompleted|İşi tamamlandı olarak işaretle|Отметить работу завершённой
-app.name|USTA.ME|USTA.ME
+app.name|PRISKOČI|PRISKOČI
 app.tagline|Hizmetler parmaklarınızın ucunda|Услуги под рукой
 app.description|Karadağ'da güvenilir ustaları bulun.|Найдите проверенных мастеров в Черногории.
 nav.home|Ana sayfa|Главная
@@ -40,7 +40,7 @@ landing.stats.requests|Aktif ilan|Активных заявок
 landing.stats.providers|Usta|Мастеров
 landing.stats.cities|Şehir|Городов
 landing.stats.satisfaction|Memnuniyet|Удовлетворённость
-landing.how.title|USTA.ME nasıl çalışır?|Как работает USTA.ME
+landing.how.title|PRISKOČI nasıl çalışır?|Как работает PRISKOČI
 landing.how.subtitle|Çözüme ulaşmak için üç kolay adım.|Три простых шага к решению.
 landing.how.step1.title|İlan oluşturun|Создайте заявку
 landing.how.step1.desc|İhtiyacınızı açıklayın, fotoğraf ekleyin ve tarih seçin.|Опишите задачу, добавьте фотографии и выберите дату.
@@ -65,7 +65,7 @@ landing.forProviders.f2d|Kategori ve hizmet bölgesine göre filtreleyin.|Фил
 landing.forProviders.f3|İtibarınızı oluşturun|Создавайте репутацию
 landing.forProviders.f3d|Değerlendirmeler daha fazla iş getirir.|Отзывы помогут получать больше заказов.
 landing.cta.title|Başlamaya hazır mısınız?|Готовы начать?
-landing.cta.subtitle|Müşteri veya usta olarak bugün USTA.ME'ye katılın.|Присоединяйтесь к USTA.ME как клиент или мастер.
+landing.cta.subtitle|Müşteri veya usta olarak bugün PRISKOČI'ye katılın.|Присоединяйтесь к PRISKOČI как клиент или мастер.
 landing.cta.customer|İlan oluştur|Создать заявку
 landing.cta.provider|Usta olarak kaydol|Зарегистрироваться как мастер
 auth.createAccount|Hesap oluştur|Создать аккаунт
@@ -89,7 +89,7 @@ auth.namePlaceholder|Adınız Soyadınız|Имя Фамилия
 auth.city|Şehir|Город
 auth.continue|Devam|Продолжить
 auth.selectRole|Hesap türünü seçin|Выберите тип аккаунта
-auth.selectRoleDesc|USTA.ME'yi nasıl kullanmak istiyorsunuz?|Как вы хотите пользоваться USTA.ME?
+auth.selectRoleDesc|PRISKOČI'yi nasıl kullanmak istiyorsunuz?|Как вы хотите пользоваться PRISKOČI?
 auth.asCustomer|Müşteri olarak|Как клиент
 auth.asCustomerDesc|Evim veya iş yerim için hizmet arıyorum.|Ищу услуги для дома или бизнеса.
 auth.asProvider|Usta olarak|Как мастер

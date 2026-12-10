@@ -134,15 +134,33 @@ export async function fetchProviderProfile(userId: string): Promise<ProviderProf
 }
 
 export async function fetchAllProviderProfiles(): Promise<ProviderProfile[]> {
-  const { data, error } = await supabase.from('provider_profiles').select('*');
-  if (error || !data) return [];
-  return (data as ProviderProfileRow[]).map(rowToProviderProfile);
+  return (await fetchAdminRows<ProviderProfileRow>('provider_profiles')).map(rowToProviderProfile);
 }
 
 export async function fetchAllUsers(): Promise<User[]> {
-  const { data, error } = await supabase.from('user_profiles').select('*');
-  if (error || !data) return [];
-  return (data as UserProfileRow[]).map(rowToUser);
+  return (await fetchAdminRows<UserProfileRow>('user_profiles')).map(rowToUser);
+}
+
+async function fetchAdminRows<T>(table: string): Promise<T[]> {
+  const rows: T[] = [];
+  const pageSize = 500;
+  for (let offset = 0; ; offset += pageSize) {
+    const { data, error } = await supabase.from(table).select('*').order('id', { ascending: true }).range(offset, offset + pageSize - 1);
+    if (error) throw error;
+    const page = (data ?? []) as T[];
+    rows.push(...page);
+    if (page.length < pageSize) return rows;
+  }
+}
+
+export async function fetchAdminMessageCount(): Promise<number> {
+  const { data, error } = await supabase.rpc('priskoci_admin_message_count');
+  if (error) throw error;
+  return Number(data);
+}
+
+export async function fetchAllReviews(): Promise<Review[]> {
+  return (await fetchAdminRows<ReviewRow>('reviews')).map(rowToReview).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
 export async function fetchUserById(id: string): Promise<User | null> {
@@ -171,9 +189,7 @@ export async function fetchRequestById(id: string, strict = false): Promise<Serv
 }
 
 export async function fetchAllRequests(): Promise<ServiceRequest[]> {
-  const { data, error } = await supabase.from('service_requests').select('*').order('created_at', { ascending: false });
-  if (error || !data) return [];
-  return (data as ServiceRequestRow[]).map(rowToServiceRequest);
+  return (await fetchAdminRows<ServiceRequestRow>('service_requests')).map(rowToServiceRequest).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
 export async function fetchOpenRequestsForProvider(profile: ProviderProfile): Promise<ServiceRequest[]> {
@@ -237,9 +253,7 @@ export async function fetchOffersForProvider(providerId: string, strict = false)
 }
 
 export async function fetchAllOffers(): Promise<Offer[]> {
-  const { data, error } = await supabase.from('offers').select('*').order('created_at', { ascending: false });
-  if (error || !data) return [];
-  return (data as OfferRow[]).map(rowToOffer);
+  return (await fetchAdminRows<OfferRow>('offers')).map(rowToOffer).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
 export async function createOffer(providerId: string, input: CreateOfferInput): Promise<{ offer: Offer | null; error: string | null }> {
@@ -282,10 +296,9 @@ export async function createOffer(providerId: string, input: CreateOfferInput): 
   return { offer, error: null };
 }
 
-export async function updateOffer(id: string, patch: { status?: string }): Promise<void> {
-  const { data, error } = await supabase.from('offers').update(patch).eq('id', id).select('id').maybeSingle();
+export async function respondToOffer(id: string, status: 'accepted' | 'declined'): Promise<void> {
+  const { error } = await supabase.rpc('usta_respond_to_offer', { p_offer_id: id, p_action: status });
   if (error) throw error;
-  if (!data) throw new Error('Offer update failed');
 }
 
 // ── Messages ──
@@ -395,11 +408,10 @@ export async function createRefund(paymentId: string): Promise<{ error: string |
 
 // ── Complaints ──
 export async function fetchComplaints(): Promise<Complaint[]> {
-  const { data, error } = await supabase.from('complaints').select('*').order('created_at', { ascending: false });
-  if (error || !data) return [];
-  return (data as ComplaintRow[]).map(rowToComplaint);
+  return (await fetchAdminRows<ComplaintRow>('complaints')).map(rowToComplaint).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
 export async function updateComplaintStatus(id: string, status: 'open' | 'resolved' | 'dismissed'): Promise<void> {
-  await supabase.from('complaints').update({ status }).eq('id', id);
+  const { data, error } = await supabase.from('complaints').update({ status }).eq('id', id).select('id').maybeSingle();
+  if (error || !data) throw error ?? new Error('Complaint update failed');
 }

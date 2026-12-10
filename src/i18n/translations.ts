@@ -7,7 +7,7 @@ const cnr: Dict = {
   'review.loadError': 'Ocjene nije moguće učitati.',
   'review.saveError': 'Radnju nije moguće sačuvati. Pokušajte ponovo.',
   'req.markCompleted': 'Označi posao završenim',
-  'app.name': 'USTA.ME',
+  'app.name': 'PRISKOČI',
   'app.tagline': 'Usluge na dohvat ruke',
   'app.description': 'Pronađite provjerene majstore u Crnoj Gori.',
 
@@ -49,7 +49,7 @@ const cnr: Dict = {
   'landing.stats.cities': 'Gradova',
   'landing.stats.satisfaction': 'Zadovoljstvo',
 
-  'landing.how.title': 'Kako USTA.ME radi',
+  'landing.how.title': 'Kako PRISKOČI radi',
   'landing.how.subtitle': 'Tri jednostavna koraka do rješenja.',
   'landing.how.step1.title': 'Postavite zahtjev',
   'landing.how.step1.desc': 'Opišite šta vam treba, dodajte fotografije i izaberite željeni datum.',
@@ -78,7 +78,7 @@ const cnr: Dict = {
   'landing.forProviders.f3d': 'Ocjene vam donose više posla.',
 
   'landing.cta.title': 'Spremni da počnete?',
-  'landing.cta.subtitle': 'Pridružite se USTA.ME danas — za korisnike i majstore.',
+  'landing.cta.subtitle': 'Pridružite se PRISKOČI danas — za korisnike i majstore.',
   'landing.cta.customer': 'Pošalji zahtjev',
   'landing.cta.provider': 'Registruj se kao majstor',
 
@@ -103,7 +103,7 @@ const cnr: Dict = {
   'auth.city': 'Grad',
   'auth.continue': 'Nastavi',
   'auth.selectRole': 'Izaberite vrstu naloga',
-  'auth.selectRoleDesc': 'Kako želite da koristite USTA.ME?',
+  'auth.selectRoleDesc': 'Kako želite da koristite PRISKOČI?',
   'auth.asCustomer': 'Kao korisnik',
   'auth.asCustomerDesc': 'Tražim usluge za dom ili biznis.',
   'auth.asProvider': 'Kao majstor',
@@ -248,7 +248,7 @@ const en: Dict = {
   'review.loadError': 'Could not load reviews.',
   'review.saveError': 'Could not save. Please try again.',
   'req.markCompleted': 'Mark job complete',
-  'app.name': 'USTA.ME',
+  'app.name': 'PRISKOČI',
   'app.tagline': 'Services at your fingertips',
   'app.description': 'Find verified service professionals across Montenegro.',
 
@@ -290,7 +290,7 @@ const en: Dict = {
   'landing.stats.cities': 'Cities',
   'landing.stats.satisfaction': 'Satisfaction',
 
-  'landing.how.title': 'How USTA.ME works',
+  'landing.how.title': 'How PRISKOČI works',
   'landing.how.subtitle': 'Three simple steps to a solution.',
   'landing.how.step1.title': 'Post a request',
   'landing.how.step1.desc': 'Describe what you need, add photos and pick a date.',
@@ -319,7 +319,7 @@ const en: Dict = {
   'landing.forProviders.f3d': 'Ratings bring you more jobs.',
 
   'landing.cta.title': 'Ready to start?',
-  'landing.cta.subtitle': 'Join USTA.ME today — for customers and providers.',
+  'landing.cta.subtitle': 'Join PRISKOČI today — for customers and providers.',
   'landing.cta.customer': 'Post a request',
   'landing.cta.provider': 'Register as a provider',
 
@@ -344,7 +344,7 @@ const en: Dict = {
   'auth.city': 'City',
   'auth.continue': 'Continue',
   'auth.selectRole': 'Choose account type',
-  'auth.selectRoleDesc': 'How do you want to use USTA.ME?',
+  'auth.selectRoleDesc': 'How do you want to use PRISKOČI?',
   'auth.asCustomer': 'As customer',
   'auth.asCustomerDesc': 'I need services for home or business.',
   'auth.asProvider': 'As provider',
@@ -490,6 +490,7 @@ const ru: Dict = russian;
 
 const additional: Record<Language, Dict> = {
   cnr: {
+    'admin.loginTitle': 'Administratorska prijava', 'admin.loginDescription': 'Pristup samo ovlašćenim administratorima.', 'admin.accessError': 'Prijava nije uspjela ili nemate pristup.', 'admin.refresh': 'Osvježi', 'admin.messageCount': 'Ukupno poruka', 'admin.messagePrivate': 'Sadržaj privatnih poruka nije dostupan.', 'admin.confirmStatus': 'Potvrdite ovu promjenu?', 'admin.reviewsEmpty': 'Još nema ocjena.',
     'profile.citySaved': 'Grad je sačuvan.', 'profile.cityError': 'Grad nije moguće sačuvati.', 'profile.newEmail': 'Nova e-mail adresa', 'profile.emailHelp': 'Promjenu potvrdite preko poruka koje dobijete na postojećoj i novoj adresi.', 'profile.changeEmail': 'Promijeni', 'profile.emailRequested': 'Zahtjev je poslat. Provjerite poruke za potvrdu na postojećoj i novoj adresi.', 'profile.emailError': 'Promjena e-mail adrese nije uspjela. Pokušajte ponovo.',
     'wallet.title': 'Moj novčanik', 'wallet.subtitle': 'Paketi ponuda i pregled budućih plaćanja.', 'wallet.notActive': 'Nije aktivno', 'wallet.comingSoon': 'Kupovina paketa uskoro', 'wallet.statusDescription': 'Plaćanja još nijesu aktivna. Tokom testiranja slanje ponuda je besplatno.', 'wallet.packages': 'Paketi ponuda', 'wallet.packageDescription': 'Planirane cijene: jedna ponuda koristi jedno pravo.', 'wallet.offers': 'ponuda', 'wallet.perOffer': 'po ponudi', 'wallet.approximately': 'oko ', 'wallet.discountApprox11': 'Oko 11% popusta', 'wallet.discount20': '20% popusta', 'wallet.notAvailable': 'Kupovina još nije dostupna', 'wallet.history': 'Istorija transakcija', 'wallet.historyDescription': 'Biće dostupna kada plaćanja budu aktivna.', 'wallet.invoices': 'Računi', 'wallet.invoicesDescription': 'Biće dostupni kada plaćanja budu aktivna.',
     'common.edit': 'Uredi',
@@ -514,6 +515,7 @@ const additional: Record<Language, Dict> = {
     'payment.demo_pending': 'Na čekanju (demo)', 'payment.demo_completed': 'Završeno (demo)',
   },
   en: {
+    'admin.loginTitle': 'Administrator sign in', 'admin.loginDescription': 'Access is restricted to authorized administrators.', 'admin.accessError': 'Sign in failed or access is not authorized.', 'admin.refresh': 'Refresh', 'admin.messageCount': 'Total messages', 'admin.messagePrivate': 'Private message contents are not available.', 'admin.confirmStatus': 'Confirm this change?', 'admin.reviewsEmpty': 'No reviews yet.',
     'profile.citySaved': 'City saved.', 'profile.cityError': 'Could not save the city.', 'profile.newEmail': 'New email address', 'profile.emailHelp': 'Confirm the change using the messages sent to your current and new addresses.', 'profile.changeEmail': 'Change', 'profile.emailRequested': 'Request sent. Check your current and new email addresses for confirmation messages.', 'profile.emailError': 'Could not request the email change. Please try again.',
     'wallet.title': 'My wallet', 'wallet.subtitle': 'Offer packages and future payment activity.', 'wallet.notActive': 'Inactive', 'wallet.comingSoon': 'Package purchases coming soon', 'wallet.statusDescription': 'Payments are not active yet. Sending offers is free during testing.', 'wallet.packages': 'Offer packages', 'wallet.packageDescription': 'Planned prices: each offer uses one credit.', 'wallet.offers': 'offers', 'wallet.perOffer': 'per offer', 'wallet.approximately': 'about ', 'wallet.discountApprox11': 'About 11% off', 'wallet.discount20': '20% off', 'wallet.notAvailable': 'Purchases not yet available', 'wallet.history': 'Transaction history', 'wallet.historyDescription': 'Available once payments are active.', 'wallet.invoices': 'Invoices', 'wallet.invoicesDescription': 'Available once payments are active.',
     'common.edit': 'Edit',
@@ -538,6 +540,7 @@ const additional: Record<Language, Dict> = {
     'payment.demo_pending': 'Pending (demo)', 'payment.demo_completed': 'Completed (demo)',
   },
   tr: {
+    'admin.loginTitle': 'Yönetici girişi', 'admin.loginDescription': 'Yalnızca yetkili yöneticiler giriş yapabilir.', 'admin.accessError': 'Giriş başarısız veya yönetici yetkiniz yok.', 'admin.refresh': 'Yenile', 'admin.messageCount': 'Toplam mesaj', 'admin.messagePrivate': 'Özel mesaj içerikleri gösterilmez.', 'admin.confirmStatus': 'Bu değişikliği onaylıyor musunuz?', 'admin.reviewsEmpty': 'Henüz değerlendirme yok.',
     'profile.citySaved': 'Şehir kaydedildi.', 'profile.cityError': 'Şehir kaydedilemedi.', 'profile.newEmail': 'Yeni e-posta adresi', 'profile.emailHelp': 'Değişikliği mevcut ve yeni adresinize gelen onay mesajlarıyla doğrulayın.', 'profile.changeEmail': 'Değiştir', 'profile.emailRequested': 'Talep gönderildi. Mevcut ve yeni e-posta adreslerinize gelen onay mesajlarını kontrol edin.', 'profile.emailError': 'E-posta değişikliği başlatılamadı. Tekrar deneyin.',
     'wallet.title': 'Cüzdanım', 'wallet.subtitle': 'Teklif paketleri ve ödeme işlemleriniz.', 'wallet.notActive': 'Aktif değil', 'wallet.comingSoon': 'Paket satın alma yakında', 'wallet.statusDescription': 'Ödemeler henüz aktif değil. Test süresince teklif göndermek ücretsizdir.', 'wallet.packages': 'Teklif paketleri', 'wallet.packageDescription': 'Planlanan fiyatlar: Gönderilen her teklif bir hak kullanır.', 'wallet.offers': 'teklif hakkı', 'wallet.perOffer': '/ teklif', 'wallet.approximately': 'yaklaşık ', 'wallet.discountApprox11': 'Yaklaşık %11 indirim', 'wallet.discount20': '%20 indirim', 'wallet.notAvailable': 'Satın alma henüz açık değil', 'wallet.history': 'İşlem geçmişi', 'wallet.historyDescription': 'Ödemeler açıldığında işlemlerinizi burada görebilirsiniz.', 'wallet.invoices': 'Faturalar', 'wallet.invoicesDescription': 'Ödemeler açıldığında faturalarınız burada görünecek.',
     'common.edit': 'Düzenle',
@@ -562,6 +565,7 @@ const additional: Record<Language, Dict> = {
     'payment.demo_pending': 'Beklemede (demo)', 'payment.demo_completed': 'Tamamlandı (demo)',
   },
   ru: {
+    'admin.loginTitle': 'Вход администратора', 'admin.loginDescription': 'Доступ только для уполномоченных администраторов.', 'admin.accessError': 'Ошибка входа или нет доступа.', 'admin.refresh': 'Обновить', 'admin.messageCount': 'Всего сообщений', 'admin.messagePrivate': 'Содержание личных сообщений недоступно.', 'admin.confirmStatus': 'Подтвердить изменение?', 'admin.reviewsEmpty': 'Отзывов пока нет.',
     'profile.citySaved': 'Город сохранён.', 'profile.cityError': 'Не удалось сохранить город.', 'profile.newEmail': 'Новый адрес электронной почты', 'profile.emailHelp': 'Подтвердите изменение по письмам на текущем и новом адресах.', 'profile.changeEmail': 'Изменить', 'profile.emailRequested': 'Запрос отправлен. Проверьте письма с подтверждением на текущем и новом адресах.', 'profile.emailError': 'Не удалось изменить адрес. Попробуйте ещё раз.',
     'wallet.title': 'Мой кошелёк', 'wallet.subtitle': 'Пакеты предложений и будущие платежи.', 'wallet.notActive': 'Не активен', 'wallet.comingSoon': 'Покупка пакетов скоро', 'wallet.statusDescription': 'Платежи пока отключены. Во время тестирования отправка предложений бесплатна.', 'wallet.packages': 'Пакеты предложений', 'wallet.packageDescription': 'Планируемые цены: одно предложение использует один кредит.', 'wallet.offers': 'предложений', 'wallet.perOffer': 'за предложение', 'wallet.approximately': 'около ', 'wallet.discountApprox11': 'Скидка около 11%', 'wallet.discount20': 'Скидка 20%', 'wallet.notAvailable': 'Покупка пока недоступна', 'wallet.history': 'История операций', 'wallet.historyDescription': 'Будет доступна после подключения платежей.', 'wallet.invoices': 'Счета', 'wallet.invoicesDescription': 'Будут доступны после подключения платежей.',
     'common.edit': 'Редактировать',

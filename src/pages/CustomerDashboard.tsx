@@ -21,7 +21,7 @@ import { RequestPhotos } from '@/components/RequestPhotos';
 import { PhoneEditor } from '@/components/PhoneEditor';
 import { CustomerProfileEditor } from '@/components/CustomerProfileEditor';
 import { uploadImage, removeImages, validImage } from '@/lib/images';
-import { createRequest as createRequestApi, fetchMyRequests, fetchOffersForRequest, fetchOfferDisplay, updateOffer as updateOfferApi, updateRequest as updateRequestApi, type CreateRequestInput } from '@/data/api';
+import { createRequest as createRequestApi, fetchMyRequests, fetchOffersForRequest, fetchOfferDisplay, respondToOffer, updateRequest as updateRequestApi, type CreateRequestInput } from '@/data/api';
 import { logoUrl } from '@/lib/images';
 
 export function CustomerDashboard() {
@@ -239,7 +239,7 @@ function MyRequests() {
         ))}
       </div>
       {selected && <RequestDetailModal request={selected} onClose={() => setSelected(null)} onAction={() => {
-        fetchMyRequests(user!.id).then(setRequests);
+        fetchMyRequests(user!.id).then((rows) => { setRequests(rows); setSelected((current) => current ? rows.find((item) => item.id === current.id) ?? current : null); });
         fetchOffersForRequest(selected.id).then((rows) => setOfferCounts((old) => ({ ...old, [selected.id]: rows.length })));
       }} />}
     </div>
@@ -268,11 +268,7 @@ function RequestDetailModal({ request, onClose, onAction }: { request: ServiceRe
     setBusy(true);
     setActionError('');
     try {
-      await updateOfferApi(offer.id, { status });
-      if (status === 'accepted') {
-        await updateRequestApi(request.id, { status: 'in_progress' });
-        await Promise.all(offers.filter((o) => o.id !== offer.id && o.status === 'pending').map((o) => updateOfferApi(o.id, { status: 'declined' })));
-      }
+      await respondToOffer(offer.id, status);
       const rows = await fetchOffersForRequest(request.id);
       setOffers(rows);
       onAction(status === 'accepted' ? t('offer.accepted') : t('offer.declined'));
