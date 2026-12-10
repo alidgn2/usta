@@ -129,7 +129,8 @@ export async function fetchProviderProfile(userId: string): Promise<ProviderProf
     .select('*')
     .eq('user_id', userId)
     .maybeSingle();
-  if (error || !data) return null;
+  if (error) throw error;
+  if (!data) return null;
   return rowToProviderProfile(data as ProviderProfileRow);
 }
 

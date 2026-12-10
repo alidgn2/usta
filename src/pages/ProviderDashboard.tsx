@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   Inbox, FilePlus2, Wallet, ArrowRight,
-  MapPin, Calendar, Check, Wrench, Send,
+  MapPin, Calendar, Check, Wrench, Send, AlertCircle,
 } from 'lucide-react';
 import { useI18n } from '@/i18n/context';
 import { useSession } from '@/session/context';
@@ -53,7 +53,7 @@ function Overview({ onTab }: { onTab: (t: ProviderTab) => void }) {
       if (!providerProfile) return;
       const [offers, openRequests] = await Promise.all([fetchOffersForProvider(user.id), fetchOpenRequestsForProvider(providerProfile)]);
       if (active) { setMyOffers(offers); setRelevant(openRequests); }
-    });
+    }).catch(() => { if (active) setProfile(null); });
     return () => { active = false; };
   }, [user?.id]);
 
@@ -94,12 +94,15 @@ function BrowseRequests({ onTab }: { onTab: (tab: ProviderTab) => void }) {
   const [myOffers, setMyOffers] = useState<Offer[]>([]);
   const [loading, setLoading] = useState(true);
   const [offerTarget, setOfferTarget] = useState<ServiceRequest | null>(null);
+  const [profileError, setProfileError] = useState(false);
   const [filterCat, setFilterCat] = useState<string>('all');
   const [filterCity, setFilterCity] = useState<string>('all');
 
   const refresh = async () => {
     if (!user) return;
     setLoading(true);
+    setProfileError(false);
+    try {
     const providerProfile = await fetchProviderProfile(user.id);
     setProfile(providerProfile);
     if (providerProfile) {
@@ -113,7 +116,8 @@ function BrowseRequests({ onTab }: { onTab: (tab: ProviderTab) => void }) {
       setRequests([]);
       setMyOffers([]);
     }
-    setLoading(false);
+    } catch { setProfileError(true); }
+    finally { setLoading(false); }
   };
 
   useEffect(() => { refresh(); }, [user?.id]);
@@ -133,7 +137,7 @@ function BrowseRequests({ onTab }: { onTab: (tab: ProviderTab) => void }) {
         <div className="flex-1 min-w-[140px]"><select className="input" value={filterCat} onChange={(e) => setFilterCat(e.target.value)}><option value="all">{t('common.all')} — {t('req.category')}</option>{CATEGORIES.map((cat) => <option key={cat} value={cat}>{t(`cat.${cat}`)}</option>)}</select></div>
         <div className="flex-1 min-w-[140px]"><select className="input" value={filterCity} onChange={(e) => setFilterCity(e.target.value)}><option value="all">{t('common.all')} — {t('req.city')}</option>{CITIES.map((city) => <option key={city} value={city}>{t(`city.${city}`)}</option>)}</select></div>
       </div>
-      {loading ? <p className="text-sm text-forest-500 py-8 text-center">{t('common.loading')}</p> : !profile || profile.categories.length === 0 || profile.coverageAreas.length === 0 ? (
+      {loading ? <p className="text-sm text-forest-500 py-8 text-center">{t('common.loading')}</p> : profileError ? <EmptyState icon={<AlertCircle size={40} />} title={t('common.loadError')} action={<button className="btn-primary" onClick={() => void refresh()}>{t('common.retry')}</button>} /> : !profile || profile.categories.length === 0 || profile.coverageAreas.length === 0 ? (
         <EmptyState icon={<Wrench size={40} />} title={t('prov.completeProfileTitle')} description={t('prov.completeProfileDescription')} action={<button className="btn-primary" onClick={() => onTab('profile')}>{t('prov.completeProfileAction')}</button>} />
       ) : visibleRequests.length === 0 ? (
         <EmptyState icon={<Inbox size={40} />} title={t('req.empty')} />
@@ -238,12 +242,15 @@ function ProfileView() {
   const [profile, setProfile] = useState<import('@/types').ProviderProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState(false);
+  const [loadError, setLoadError] = useState(false);
 
   const refresh = async () => {
     if (!user) return;
-    const result = await fetchProviderProfile(user.id);
-    setProfile(result);
-    setLoading(false);
+    setLoading(true);
+    setLoadError(false);
+    try { const result = await fetchProviderProfile(user.id); setProfile(result); }
+    catch { setLoadError(true); }
+    finally { setLoading(false); }
   };
 
   useEffect(() => { refresh(); }, [user?.id]);
@@ -252,7 +259,7 @@ function ProfileView() {
   return (
     <div className="max-w-2xl">
       <h1 className="text-2xl font-bold text-forest-900 mb-6">{t('dash.profile')}</h1>
-      {loading ? <p className="text-sm text-forest-500">{t('common.loading')}</p> : !profile ? (
+      {loading ? <p className="text-sm text-forest-500">{t('common.loading')}</p> : loadError ? <EmptyState icon={<AlertCircle size={40} />} title={t('common.loadError')} action={<button className="btn-primary" onClick={() => void refresh()}>{t('common.retry')}</button>} /> : !profile ? (
         <div className="card p-6 text-center"><Wrench size={40} className="mx-auto text-forest-300" /><p className="mt-4 text-forest-700">{t('prov.businessName')}</p><button onClick={() => setEditing(true)} className="btn-primary mt-4">{t('common.edit')}</button></div>
       ) : (
         <div className="card p-6">
