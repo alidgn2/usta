@@ -24,7 +24,7 @@ export function ProviderDashboard() {
   return (
     <ProviderSidebar tab={tab} onTab={setTab}>
       {tab === 'overview' && <Overview onTab={setTab} />}
-      {tab === 'browse' && <BrowseRequests />}
+      {tab === 'browse' && <BrowseRequests onTab={setTab} />}
       {tab === 'offers' && <SentOffers />}
       {tab === 'messages' && <Conversations role="provider" />}
       {tab === 'payments' && <Payments />}
@@ -82,7 +82,7 @@ function StatCard({ icon, label, value }: { icon: React.ReactNode; label: string
   );
 }
 
-function BrowseRequests() {
+function BrowseRequests({ onTab }: { onTab: (tab: ProviderTab) => void }) {
   const { t } = useI18n();
   const { user } = useSession();
   const { toast } = useToasts();
@@ -131,7 +131,7 @@ function BrowseRequests() {
         <div className="flex-1 min-w-[140px]"><select className="input" value={filterCity} onChange={(e) => setFilterCity(e.target.value)}><option value="all">{t('common.all')} — {t('req.city')}</option>{CITIES.map((city) => <option key={city} value={city}>{t(`city.${city}`)}</option>)}</select></div>
       </div>
       {loading ? <p className="text-sm text-forest-500 py-8 text-center">{t('common.loading')}</p> : !profile || profile.categories.length === 0 || profile.coverageAreas.length === 0 ? (
-        <EmptyState icon={<Wrench size={40} />} title={t('prov.businessName')} description={t('prov.coverage')} />
+        <EmptyState icon={<Wrench size={40} />} title={t('prov.completeProfileTitle')} description={t('prov.completeProfileDescription')} action={<button className="btn-primary" onClick={() => onTab('profile')}>{t('prov.completeProfileAction')}</button>} />
       ) : visibleRequests.length === 0 ? (
         <EmptyState icon={<Inbox size={40} />} title={t('req.empty')} />
       ) : (

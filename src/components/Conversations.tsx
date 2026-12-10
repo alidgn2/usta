@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { MessageSquare, Send } from 'lucide-react';
 import { useI18n } from '@/i18n/context';
 import { useSession } from '@/session/context';
 import { fetchMyRequests, fetchOffersForProvider, fetchOffersForRequest, fetchRequestById, fetchMessagesForThread, sendMessage } from '@/data/api';
 import type { Message, ServiceRequest } from '@/types';
 import { relativeTime } from '@/lib/format';
+import { supabase } from '@/lib/supabase';
 
 export function Conversations({ role }: { role: 'customer' | 'provider' }) {
   const { user } = useSession();
@@ -15,10 +16,12 @@ export function Conversations({ role }: { role: 'customer' | 'provider' }) {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState<string | null>(null);
+  const refreshVersion = useRef(0);
   const userId = user?.id;
 
   const refresh = useCallback(async () => {
     if (!userId) return;
+    const version = ++refreshVersion.current;
     try {
       let threads: ServiceRequest[];
       if (role === 'customer') {
@@ -31,21 +34,34 @@ export function Conversations({ role }: { role: 'customer' | 'provider' }) {
         threads = rows.filter((row): row is ServiceRequest => row !== null);
       }
       const pairs = await Promise.all(threads.map(async (r) => [r.id, await fetchMessagesForThread(r.id)] as const));
+      if (version !== refreshVersion.current) return;
       setRequests(threads);
       setMessages(Object.fromEntries(pairs));
       setError('');
     } catch {
-      setError(t('msg.loadError'));
+      if (version === refreshVersion.current) setError(t('msg.loadError'));
     } finally {
-      setLoading(false);
+      if (version === refreshVersion.current) setLoading(false);
     }
   }, [role, t, userId]);
 
   useEffect(() => {
+    const versionRef = refreshVersion;
     void refresh();
-    const timer = window.setInterval(() => { void refresh(); }, 15000);
-    return () => window.clearInterval(timer);
-  }, [refresh]);
+    const channel = supabase.channel(`conversations-${userId}`)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, () => { void refresh(); })
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'offers' }, () => { void refresh(); })
+      .subscribe((status) => { if (status === 'SUBSCRIBED') void refresh(); });
+    const timer = window.setInterval(() => { void refresh(); }, 5000);
+    const onFocus = () => { void refresh(); };
+    window.addEventListener('focus', onFocus);
+    return () => {
+      versionRef.current++;
+      window.clearInterval(timer);
+      window.removeEventListener('focus', onFocus);
+      void supabase.removeChannel(channel);
+    };
+  }, [refresh, userId]);
 
   const handleSend = async (id: string) => {
     const value = drafts[id]?.trim();
