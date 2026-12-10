@@ -34,7 +34,7 @@ export function Header({ onNavigate, current }: HeaderProps) {
     return () => { active = false; window.removeEventListener('provider-profile-updated', updateLogo); window.removeEventListener('focus', updateLogo); };
   }, [user?.id, user?.role]);
 
-  const navItems = [
+  const navItems = user ? [] : [
     { key: 'landing', label: t('nav.home') },
     { key: 'how', label: t('nav.howItWorks') },
   ];
@@ -49,7 +49,7 @@ export function Header({ onNavigate, current }: HeaderProps) {
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
         <div className="flex h-16 items-center justify-between">
           {/* Logo */}
-          <button onClick={() => go('landing')} aria-label={t('nav.home')}><Brand /></button>
+          <button onClick={() => go(user?.role ?? 'landing')} aria-label={t(user ? 'dash.overview' : 'nav.home')}><Brand /></button>
 
           {/* Desktop nav */}
           <nav className="hidden md:flex items-center gap-1">
@@ -118,21 +118,20 @@ export function Header({ onNavigate, current }: HeaderProps) {
             )}
 
             {/* Mobile menu toggle */}
-            <button onClick={() => setMobileOpen((o) => !o)} aria-label={mobileOpen ? t('common.close') : t('nav.menu')} aria-expanded={mobileOpen} className="md:hidden rounded-lg p-2.5 text-forest-600 hover:bg-forest-50">
+            {!user && <button onClick={() => setMobileOpen((o) => !o)} aria-label={mobileOpen ? t('common.close') : t('nav.menu')} aria-expanded={mobileOpen} className="md:hidden rounded-lg p-2.5 text-forest-600 hover:bg-forest-50">
               {mobileOpen ? <X size={20} /> : <Menu size={20} />}
-            </button>
+            </button>}
           </div>
         </div>
 
         {/* Mobile nav */}
-        {mobileOpen && (
+        {mobileOpen && !user && (
           <div className="md:hidden border-t border-forest-100 py-2 animate-slide-up">
             {navItems.map((n) => (
               <button key={n.key} onClick={() => go(n.key)} className="block w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium text-forest-700 hover:bg-forest-50">
                 {n.label}
               </button>
             ))}
-            {user && <button onClick={() => go(user.role)} className="block w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium text-forest-700 hover:bg-forest-50">{t('dash.overview')} · {user.name}</button>}
           </div>
         )}
       </div>

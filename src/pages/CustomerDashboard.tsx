@@ -6,6 +6,7 @@ import {
 import { useI18n } from '@/i18n/context';
 import { useSession } from '@/session/context';
 import { useToasts } from '@/hooks/useToasts';
+import { useDashboardTab } from '@/hooks/useDashboardTab';
 import { CATEGORIES, CITIES } from '@/constants';
 import type { ServiceRequest, Offer } from '@/types';
 import { CustomerSidebar, type CustomerTab } from '@/components/DashLayout';
@@ -24,8 +25,10 @@ import { uploadImage, removeImages, validImage } from '@/lib/images';
 import { createRequest as createRequestApi, fetchMyRequests, fetchOffersForRequest, fetchOfferDisplay, respondToOffer, cancelRequest, updateRequest as updateRequestApi, type CreateRequestInput } from '@/data/api';
 import { logoUrl } from '@/lib/images';
 
+const CUSTOMER_TABS: readonly CustomerTab[] = ['overview', 'create', 'requests', 'messages', 'reviews', 'profile'];
+
 export function CustomerDashboard() {
-  const [tab, setTab] = useState<CustomerTab>('overview');
+  const [tab, setTab] = useDashboardTab<CustomerTab>('customer', CUSTOMER_TABS, 'overview');
 
   return (
     <CustomerSidebar tab={tab} onTab={setTab}>

@@ -31,6 +31,12 @@ export function AppProviders({ children }: { children: (args: { route: string; n
   });
   const [route, setRoute] = useState<string>(getInitialRoute);
 
+  useEffect(() => {
+    const syncRoute = () => setRoute(getInitialRoute());
+    window.addEventListener('hashchange', syncRoute);
+    return () => window.removeEventListener('hashchange', syncRoute);
+  }, []);
+
   useEffect(() => { document.documentElement.lang = lang === 'cnr' ? 'sr-Latn-ME' : lang; }, [lang]);
 
   useEffect(() => { if (passwordRecovery) setRoute('reset-password'); }, [passwordRecovery]);

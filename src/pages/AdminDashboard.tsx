@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import { useI18n } from '@/i18n/context';
 import { useToasts } from '@/hooks/useToasts';
+import { useDashboardTab } from '@/hooks/useDashboardTab';
 import {
   fetchAllUsers, fetchAllProviderProfiles, fetchAllRequests, fetchAllOffers,
   fetchComplaints, fetchAllReviews, fetchAdminMessageCount, updateProviderVerification, updateRequest,
@@ -61,9 +62,11 @@ function useAdminData() {
   return { ...data, loading, error, refreshing, reload };
 }
 
+const ADMIN_TABS: readonly AdminTab[] = ['overview', 'customers', 'providers', 'requests', 'offers', 'reviews', 'complaints', 'revenue'];
+
 export function AdminDashboard() {
   const { t } = useI18n();
-  const [tab, setTab] = useState<AdminTab>('overview');
+  const [tab, setTab] = useDashboardTab<AdminTab>('admin', ADMIN_TABS, 'overview');
   const admin = useAdminData();
 
   if (admin.loading) {

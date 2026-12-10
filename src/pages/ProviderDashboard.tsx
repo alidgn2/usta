@@ -7,6 +7,7 @@ import { useI18n } from '@/i18n/context';
 import { useSession } from '@/session/context';
 import { Conversations } from '@/components/Conversations';
 import { useToasts } from '@/hooks/useToasts';
+import { useDashboardTab } from '@/hooks/useDashboardTab';
 import { CATEGORIES, CITIES } from '@/constants';
 import type { ServiceRequest, Offer } from '@/types';
 import { ProviderSidebar, type ProviderTab } from '@/components/DashLayout';
@@ -23,8 +24,10 @@ import { uploadImage, removeImages, validImage, logoUrl } from '@/lib/images';
 import { formatEur, formatDate, relativeTime } from '@/lib/format';
 import { fetchProviderProfile, fetchOpenRequestsForProvider, fetchOffersForProvider, fetchRequestById, createOffer as createOfferApi, updateProviderProfile as updateProviderProfileApi, createProviderProfileRow } from '@/data/api';
 
+const PROVIDER_TABS: readonly ProviderTab[] = ['overview', 'browse', 'offers', 'messages', 'payments', 'profile'];
+
 export function ProviderDashboard() {
-  const [tab, setTab] = useState<ProviderTab>('overview');
+  const [tab, setTab] = useDashboardTab<ProviderTab>('provider', PROVIDER_TABS, 'overview');
   return (
     <ProviderSidebar tab={tab} onTab={setTab}>
       {tab === 'overview' && <Overview onTab={setTab} />}

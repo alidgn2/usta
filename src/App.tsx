@@ -20,10 +20,11 @@ function Router() {
 }
 
 function Shell({ route, navigate }: { route: string; navigate: (r: string) => void }) {
-  const { user } = useSession();
+  const { user, loading } = useSession();
 
   // Route guard: dashboards require a signed-in user with matching role.
   const guardedRoute = (() => {
+    if (user && (route === 'landing' || route === 'how')) return user.role;
     if (route === 'customer' && user?.role === 'customer') return 'customer';
     if (route === 'provider' && user?.role === 'provider') return 'provider';
     if (route === 'admin' && user?.role === 'admin') return 'admin';
@@ -33,6 +34,8 @@ function Shell({ route, navigate }: { route: string; navigate: (r: string) => vo
     }
     return route;
   })();
+
+  if (loading) return <div className="min-h-screen bg-white" />;
 
   const showFooter = guardedRoute === 'landing' || guardedRoute === 'how';
 
