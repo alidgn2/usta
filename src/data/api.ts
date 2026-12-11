@@ -316,14 +316,15 @@ export interface Conversation {
   requestTitle: string;
   otherName: string;
   legacyThreadId: string | null;
+  requestStatus: string;
 }
 
 export async function fetchConversations(): Promise<Conversation[]> {
-  const { data, error } = await supabase.rpc('usta_conversations');
+  const { data, error } = await supabase.rpc('priskoci_conversations');
   if (error) throw error;
-  return (data ?? []).map((row: { offer_id: string; request_id: string; request_title: string; other_name: string; legacy_thread_id: string | null }) => ({
+  return (data ?? []).map((row: { offer_id: string; request_id: string; request_title: string; other_name: string; legacy_thread_id: string | null; request_status: string }) => ({
     offerId: row.offer_id, requestId: row.request_id, requestTitle: row.request_title,
-    otherName: row.other_name, legacyThreadId: row.legacy_thread_id,
+    otherName: row.other_name, legacyThreadId: row.legacy_thread_id, requestStatus: row.request_status,
   }));
 }
 
