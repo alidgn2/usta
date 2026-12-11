@@ -21,6 +21,7 @@ import { ReviewsPanel } from '@/components/ReviewsPanel';
 import { RequestPhotos } from '@/components/RequestPhotos';
 import { PhoneEditor } from '@/components/PhoneEditor';
 import { CustomerProfileEditor } from '@/components/CustomerProfileEditor';
+import { PasswordEditor } from '@/components/PasswordEditor';
 import { uploadImage, removeImages, validImage } from '@/lib/images';
 import { createRequest as createRequestApi, fetchMyRequests, fetchOffersForRequest, fetchOfferDisplay, respondToOffer, cancelRequest, updateRequest as updateRequestApi, type CreateRequestInput } from '@/data/api';
 import { logoUrl } from '@/lib/images';
@@ -107,9 +108,11 @@ function CreateRequest({ onDone }: { onDone: () => void }) {
   const [budget, setBudget] = useState('');
   const [photos, setPhotos] = useState<File[]>([]);
   const [photoError, setPhotoError] = useState('');
+  const [sharePhone, setSharePhone] = useState(false);
+  const [contactPhone, setContactPhone] = useState(user?.phone ?? '');
 
   const handleSubmit = async () => {
-    if (!title.trim() || !description.trim() || !user || saving) return;
+    if (!title.trim() || !description.trim() || !user || saving || (sharePhone && contactPhone.trim().length < 5)) return;
     setSaving(true);
     const input: CreateRequestInput = {
       title: title.trim(),
@@ -119,6 +122,7 @@ function CreateRequest({ onDone }: { onDone: () => void }) {
       preferredDate: preferredDate || new Date().toISOString().slice(0, 10),
       budget: budget ? Number(budget) : undefined,
       photoUrls: [],
+      contactPhone: sharePhone ? contactPhone.trim() : undefined,
     };
     const uploaded: string[] = [];
     let createdSuccessfully = false;
@@ -166,6 +170,7 @@ function CreateRequest({ onDone }: { onDone: () => void }) {
           <textarea className="input min-h-[120px] resize-y" value={description} onChange={(e) => setDescription(e.target.value)} placeholder={t('req.descriptionPlaceholder')} />
         </div>
         <div><label className="label" htmlFor="request-photos">{t('req.photos')}</label><input id="request-photos" className="input" type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={(event) => { const files = Array.from(event.target.files ?? []); if (files.length > 3 || files.some((file) => !validImage(file))) { setPhotos([]); setPhotoError(t('image.invalid')); event.target.value = ''; } else { setPhotos(files); setPhotoError(''); } }} /><p className="text-xs text-forest-500 mt-1">{t('image.requestHint')}</p>{photos.length > 0 && <p className="text-sm text-forest-600 mt-2">{photos.map((file) => file.name).join(', ')}</p>}{photoError && <p role="alert" className="text-sm text-red-600 mt-2">{photoError}</p>}</div>
+        <div className="rounded-xl border border-forest-100 bg-forest-50/50 p-4"><label className="flex items-start gap-3 cursor-pointer"><input type="checkbox" className="mt-1 h-4 w-4 accent-forest-700" checked={sharePhone} onChange={(event) => setSharePhone(event.target.checked)} /><span><span className="block text-sm font-semibold text-forest-900">{t('req.sharePhone')}</span><span className="block text-xs text-forest-600 mt-1">{t('req.sharePhoneHint')}</span></span></label>{sharePhone && <div className="mt-3"><label htmlFor="request-phone" className="label">{t('auth.phone')}</label><input id="request-phone" className="input" type="tel" value={contactPhone} onChange={(event) => setContactPhone(event.target.value)} autoComplete="tel" maxLength={30} placeholder="+382 6X XXX XXX" /><p className="mt-1 text-xs text-forest-500">{t('req.sharePhoneRequired')}</p></div>}</div>
         <div className="grid sm:grid-cols-2 gap-4">
           <div>
             <label className="label">{t('req.preferredDate')}</label>
@@ -176,7 +181,7 @@ function CreateRequest({ onDone }: { onDone: () => void }) {
             <input type="number" className="input" value={budget} onChange={(e) => setBudget(e.target.value)} placeholder="€" min={0} />
           </div>
         </div>
-        <button onClick={handleSubmit} disabled={!title.trim() || !description.trim() || saving} className="btn-primary w-full">
+        <button onClick={handleSubmit} disabled={!title.trim() || !description.trim() || (sharePhone && contactPhone.trim().length < 5) || saving} className="btn-primary w-full">
           {saving ? t('common.loading') : t('req.submit')}
           <ArrowRight size={18} />
         </button>
@@ -319,6 +324,7 @@ function RequestDetailModal({ request, onClose, onAction }: { request: ServiceRe
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-sm">
           <div><p className="text-xs text-forest-400">{t('req.preferredDate')}</p><p className="font-medium text-forest-800">{formatDate(request.preferredDate, lang)}</p></div>
           {request.budget && <div><p className="text-xs text-forest-400">{t('req.budget')}</p><p className="font-medium text-forest-800">{formatEur(request.budget)}</p></div>}
+          {request.contactPhone && <div><p className="text-xs text-forest-400">{t('req.sharePhone')}</p><p className="font-medium text-forest-800">{request.contactPhone}</p></div>}
           <div><p className="text-xs text-forest-400">{t('req.offersCount')}</p><p className="font-medium text-forest-800">{offers.length}</p></div>
         </div>
         <div>
@@ -366,6 +372,7 @@ function Profile() {
         </div>
         <PhoneEditor />
         <CustomerProfileEditor />
+        <PasswordEditor />
         {user.isDemo && <p className="mt-4 text-xs text-sand-600 flex items-center gap-1.5"><AlertCircle size={14} />{t('footer.demoNote')}</p>}
       </div>
     </div>

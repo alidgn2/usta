@@ -36,6 +36,7 @@ export interface ServiceRequestRow {
   city: string;
   title: string;
   description: string;
+  contact_phone: string | null;
   photo_urls: string[];
   preferred_date: string | null;
   status: 'open' | 'in_progress' | 'completed' | 'cancelled';
@@ -141,6 +142,7 @@ export function rowToServiceRequest(r: ServiceRequestRow): ServiceRequest {
     city: r.city,
     title: r.title,
     description: r.description,
+    contactPhone: r.contact_phone ?? undefined,
     photoUrls: r.photo_urls ?? [],
     preferredDate: r.preferred_date ?? new Date().toISOString().slice(0, 10),
     status: r.status,

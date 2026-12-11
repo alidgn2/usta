@@ -18,6 +18,7 @@ import { OfferStatusBadge, VerificationBadge, Stars } from '@/components/Badges'
 import { Avatar } from '@/components/Avatar';
 import { RequestPhotos } from '@/components/RequestPhotos';
 import { PhoneEditor } from '@/components/PhoneEditor';
+import { PasswordEditor } from '@/components/PasswordEditor';
 import { ProviderVerificationForm } from '@/components/ProviderVerification';
 import { WalletPanel } from '@/components/WalletPanel';
 import { uploadImage, removeImages, validImage, logoUrl } from '@/lib/images';
@@ -27,7 +28,7 @@ import { fetchProviderProfile, fetchOpenRequestsForProvider, fetchOffersForProvi
 const PROVIDER_TABS: readonly ProviderTab[] = ['overview', 'browse', 'offers', 'messages', 'payments', 'profile'];
 
 export function ProviderDashboard() {
-  const [tab, setTab] = useDashboardTab<ProviderTab>('provider', PROVIDER_TABS, 'overview');
+  const [tab, setTab] = useDashboardTab<ProviderTab>('provider', PROVIDER_TABS, 'browse');
   return (
     <ProviderSidebar tab={tab} onTab={setTab}>
       {tab === 'overview' && <Overview onTab={setTab} />}
@@ -160,6 +161,7 @@ function BrowseRequests({ onTab }: { onTab: (tab: ProviderTab) => void }) {
                 <div className="flex-1 min-w-0">
                   <div className="flex items-start justify-between gap-2"><div className="min-w-0"><h3 className="font-semibold text-forest-900 truncate">{r.title}</h3><div className="flex items-center gap-2 mt-1 text-xs text-forest-500 flex-wrap"><span className="flex items-center gap-1"><MapPin size={12} />{t(`city.${r.city}`)}</span><span className="flex items-center gap-1"><Calendar size={12} />{formatDate(r.preferredDate, lang)}</span>{r.budget && <span className="flex items-center gap-1"><Wallet size={12} />{formatEur(r.budget)}</span>}<span>· {relativeTime(r.createdAt, lang)}</span></div></div></div>
                   <p className="text-sm text-forest-600 mt-2 line-clamp-2">{r.description}</p>
+                  {r.contactPhone && <a href={`tel:${r.contactPhone.replace(/[^+0-9]/g, '')}`} className="inline-block mt-3 text-sm font-semibold text-forest-700 underline">{t('auth.phone')}: {r.contactPhone}</a>}
                   <RequestPhotos paths={r.photoUrls} />
                   <div className="flex items-center justify-end mt-3 pt-3 border-t border-forest-50">
                     {sent ? <span className="badge bg-forest-100 text-forest-700"><Check size={12} /> {t('offer.alreadySent')}</span> : <button onClick={() => setOfferTarget(r)} className="btn-primary text-sm px-4 py-2"><Send size={14} /> {t('offer.send')}</button>}
@@ -281,6 +283,7 @@ function ProfileView() {
           <div className="grid grid-cols-3 gap-4 mt-5 pt-5 border-t border-forest-50"><div><p className="font-display text-xl font-bold text-forest-900">{profile.jobsCompleted}</p><p className="text-xs text-forest-500">{t('prov.jobsCompleted')}</p></div><div><p className="font-display text-xl font-bold text-forest-900">{profile.reviewCount}</p><p className="text-xs text-forest-500">{t('dash.reviews')}</p></div><div><p className="font-display text-xl font-bold text-forest-900">{profile.rating.toFixed(1)}★</p><p className="text-xs text-forest-500">{t('prov.rating')}</p></div></div>
           <button onClick={() => setEditing(true)} className="btn-secondary mt-6 w-full">{t('common.edit')}</button>
           <PhoneEditor />
+          <PasswordEditor />
           <ProviderVerificationForm userId={user.id} status={profile.verification} onSubmitted={refresh} />
         </div>
       )}

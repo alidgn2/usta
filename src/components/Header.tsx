@@ -43,13 +43,14 @@ export function Header({ onNavigate, current }: HeaderProps) {
     onNavigate(r);
     setMobileOpen(false);
   };
+  const dashboardHome = user?.role === 'provider' ? 'provider?tab=overview' : user?.role;
 
   return (
     <header className="sticky top-0 z-40 bg-white/90 backdrop-blur border-b border-forest-100">
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
         <div className="flex h-16 items-center justify-between">
           {/* Logo */}
-          <button onClick={() => go(user?.role ?? 'landing')} aria-label={t(user ? 'dash.overview' : 'nav.home')}><Brand /></button>
+          <button onClick={() => go(dashboardHome ?? 'landing')} aria-label={t(user ? 'dash.overview' : 'nav.home')}><Brand /></button>
 
           {/* Desktop nav */}
           <nav className="hidden md:flex items-center gap-1">

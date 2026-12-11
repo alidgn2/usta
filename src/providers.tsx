@@ -61,7 +61,7 @@ export function AppProviders({ children }: { children: (args: { route: string; n
   }), [lang]);
 
   const navigate = (r: string) => {
-    setRoute(r);
+    setRoute(r.split('?')[0]);
     try { window.location.hash = r; } catch { /* noop */ }
     window.scrollTo({ top: 0 });
   };

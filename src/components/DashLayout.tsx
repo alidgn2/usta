@@ -34,8 +34,8 @@ export function ProviderSidebar({
 }: { tab: ProviderTab; label?: string; onTab: (t: ProviderTab) => void; children?: ReactNode }) {
   const { t } = useI18n();
   const tabs: { key: ProviderTab; label: string; icon: typeof LayoutDashboard }[] = [
-    { key: 'overview', label: t('dash.overview'), icon: LayoutDashboard },
     { key: 'browse', label: t('dash.browseRequests'), icon: Inbox },
+    { key: 'overview', label: t('dash.overview'), icon: LayoutDashboard },
     { key: 'offers', label: t('dash.sentOffers'), icon: FilePlus2 },
     { key: 'messages', label: t('dash.messages'), icon: MessageSquare },
     { key: 'payments', label: t('wallet.title'), icon: Wallet },
@@ -44,7 +44,7 @@ export function ProviderSidebar({
   return <DashShell tabs={tabs} tab={tab} onTab={onTab}>{children}</DashShell>;
 }
 
-export type AdminTab = 'overview' | 'customers' | 'providers' | 'requests' | 'offers' | 'reviews' | 'complaints' | 'revenue';
+export type AdminTab = 'overview' | 'customers' | 'providers' | 'requests' | 'offers' | 'reviews' | 'complaints' | 'revenue' | 'profile';
 
 export function AdminSidebar({
   tab, onTab, children,
@@ -59,6 +59,7 @@ export function AdminSidebar({
     { key: 'reviews', label: t('dash.reviews'), icon: Star },
     { key: 'complaints', label: t('dash.complaints'), icon: MessageSquare },
     { key: 'revenue', label: t('dash.revenue'), icon: LayoutDashboard },
+    { key: 'profile', label: t('dash.profile'), icon: UserIcon },
   ];
   return <DashShell tabs={tabs} tab={tab} onTab={onTab}>{children}</DashShell>;
 }

@@ -21,6 +21,7 @@ import { Avatar } from '@/components/Avatar';
 import { formatEur, formatDate, relativeTime } from '@/lib/format';
 import { supabase } from '@/lib/supabase';
 import { RequestPhotos } from '@/components/RequestPhotos';
+import { PasswordEditor } from '@/components/PasswordEditor';
 
 interface AdminData {
   users: User[];
@@ -62,7 +63,7 @@ function useAdminData() {
   return { ...data, loading, error, refreshing, reload };
 }
 
-const ADMIN_TABS: readonly AdminTab[] = ['overview', 'customers', 'providers', 'requests', 'offers', 'reviews', 'complaints', 'revenue'];
+const ADMIN_TABS: readonly AdminTab[] = ['overview', 'customers', 'providers', 'requests', 'offers', 'reviews', 'complaints', 'revenue', 'profile'];
 
 export function AdminDashboard() {
   const { t } = useI18n();
@@ -98,6 +99,7 @@ export function AdminDashboard() {
       {tab === 'reviews' && <Reviews admin={admin} />}
       {tab === 'complaints' && <Complaints admin={admin} />}
       {tab === 'revenue' && <Revenue />}
+      {tab === 'profile' && <div className="max-w-lg"><h1 className="text-2xl font-bold text-forest-900 mb-6">{t('dash.profile')}</h1><div className="card p-6"><PasswordEditor /></div></div>}
     </AdminSidebar>
   );
 }

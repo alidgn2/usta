@@ -41,6 +41,7 @@ export interface ServiceRequest {
   city: string;
   title: string;
   description: string;
+  contactPhone?: string;
   photoUrls: string[];
   preferredDate: string;
   status: RequestStatus;

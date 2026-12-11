@@ -23,6 +23,7 @@ export interface CreateRequestInput {
   preferredDate: string;
   budget?: number;
   photoUrls: string[];
+  contactPhone?: string;
 }
 
 export interface CreateOfferInput {
@@ -215,6 +216,7 @@ export async function createRequest(customerId: string, input: CreateRequestInpu
       city: input.city,
       description: input.description,
       photo_urls: input.photoUrls,
+      contact_phone: input.contactPhone ?? null,
       preferred_date: input.preferredDate || null,
       budget: input.budget ?? null,
     })

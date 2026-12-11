@@ -68,12 +68,10 @@ export function Landing({ navigate }: LandingProps) {
             <button
               key={cat}
               onClick={() => navigate('auth')}
-              className="group card p-5 text-center hover:shadow-card-hover hover:border-forest-300 transition-all active:scale-[0.98]"
+              className="group card overflow-hidden text-left hover:shadow-card-hover hover:border-forest-300 transition-all active:scale-[0.98]"
             >
-              <span className="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-forest-100 text-forest-700 group-hover:bg-forest-600 group-hover:text-white transition-colors">
-                <CategoryIcon category={cat} className="size-6" />
-              </span>
-              <span className="block mt-3 text-sm font-semibold text-forest-800">{t(`cat.${cat}`)}</span>
+              <span className="block overflow-hidden bg-forest-50"><img src={`/services/${cat}.webp`} alt="" loading="lazy" decoding="async" className="h-28 sm:h-32 w-full object-cover transition-transform duration-300 group-hover:scale-105" /></span>
+              <span className="flex items-center gap-2 px-3 py-3.5 text-sm font-semibold text-forest-800"><CategoryIcon category={cat} className="size-4 shrink-0 text-forest-500" />{t(`cat.${cat}`)}</span>
             </button>
           ))}
         </div>
