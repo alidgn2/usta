@@ -1,0 +1,35 @@
+{
+  "expo": {
+    "name": "PRISKOČI",
+    "slug": "priskoci",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "plugins": [
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow PRISKOČI to select photos for requests and professional profiles.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ],
+      "expo-notifications"
+    ],
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "edgeToEdgeEnabled": true,
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO"
+      ]
+    },
+    "extra": {
+      "eas": {
+        "projectId": "e3e39555-0973-4f3c-ab1f-a025c1777120"
+      }
+    },
+    "owner": "alidgn"
+  }
+}
