@@ -199,6 +199,7 @@ export async function fetchOpenRequestsForProvider(profile: ProviderProfile): Pr
     .from('service_requests')
     .select('*')
     .eq('status', 'open')
+    .neq('customer_id', profile.userId)
     .in('city', profile.coverageAreas.length ? profile.coverageAreas : ['none'])
     .in('category', profile.categories.length ? profile.categories : ['none'])
     .order('created_at', { ascending: false });
@@ -319,8 +320,8 @@ export interface Conversation {
   requestStatus: string;
 }
 
-export async function fetchConversations(): Promise<Conversation[]> {
-  const { data, error } = await supabase.rpc('priskoci_conversations');
+export async function fetchConversations(role: 'customer' | 'provider'): Promise<Conversation[]> {
+  const { data, error } = await supabase.rpc('priskoci_conversations_by_role', { p_role: role });
   if (error) throw error;
   return (data ?? []).map((row: { offer_id: string; request_id: string; request_title: string; other_name: string; legacy_thread_id: string | null; request_status: string }) => ({
     offerId: row.offer_id, requestId: row.request_id, requestTitle: row.request_title,

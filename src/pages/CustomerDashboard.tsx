@@ -28,7 +28,7 @@ import { logoUrl } from '@/lib/images';
 
 const CUSTOMER_TABS: readonly CustomerTab[] = ['overview', 'create', 'requests', 'messages', 'reviews', 'profile'];
 
-export function CustomerDashboard() {
+export function CustomerDashboard({ navigate }: { navigate: (route: string) => void }) {
   const [tab, setTab] = useDashboardTab<CustomerTab>('customer', CUSTOMER_TABS, 'overview');
 
   return (
@@ -38,7 +38,7 @@ export function CustomerDashboard() {
       {tab === 'requests' && <MyRequests />}
       {tab === 'messages' && <Conversations role="customer" />}
       {tab === 'reviews' && <ReviewsPanel />}
-      {tab === 'profile' && <Profile />}
+      {tab === 'profile' && <Profile navigate={navigate} />}
     </CustomerSidebar>
   );
 }
@@ -350,7 +350,7 @@ function RequestDetailModal({ request, onClose, onAction }: { request: ServiceRe
     </Modal>
   );
 }
-function Profile() {
+function Profile({ navigate }: { navigate: (route: string) => void }) {
   const { t } = useI18n();
   const { user } = useSession();
   if (!user) return null;
@@ -373,6 +373,7 @@ function Profile() {
         <PhoneEditor />
         <CustomerProfileEditor />
         <PasswordEditor />
+        <button className="btn-secondary w-full mt-6" onClick={() => navigate('provider')}>{t('profile.switchProvider')}</button>
         {user.isDemo && <p className="mt-4 text-xs text-sand-600 flex items-center gap-1.5"><AlertCircle size={14} />{t('footer.demoNote')}</p>}
       </div>
     </div>

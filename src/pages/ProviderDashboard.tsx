@@ -27,7 +27,7 @@ import { fetchProviderProfile, fetchOpenRequestsForProvider, fetchOffersForProvi
 
 const PROVIDER_TABS: readonly ProviderTab[] = ['overview', 'browse', 'offers', 'messages', 'payments', 'profile'];
 
-export function ProviderDashboard() {
+export function ProviderDashboard({ navigate }: { navigate: (route: string) => void }) {
   const [tab, setTab] = useDashboardTab<ProviderTab>('provider', PROVIDER_TABS, 'browse');
   return (
     <ProviderSidebar tab={tab} onTab={setTab}>
@@ -36,7 +36,7 @@ export function ProviderDashboard() {
       {tab === 'offers' && <SentOffers />}
       {tab === 'messages' && <Conversations role="provider" />}
       {tab === 'payments' && <WalletPanel />}
-      {tab === 'profile' && <ProfileView />}
+      {tab === 'profile' && <ProfileView navigate={navigate} />}
     </ProviderSidebar>
   );
 }
@@ -246,7 +246,7 @@ function SentOffers() {
     </div></div>
   );
 }
-function ProfileView() {
+function ProfileView({ navigate }: { navigate: (route: string) => void }) {
   const { t } = useI18n();
   const { user } = useSession();
   const { toast } = useToasts();
@@ -288,6 +288,7 @@ function ProfileView() {
         </div>
       )}
       {editing && <ProfileEditor user={user} existing={profile ?? undefined} onClose={() => setEditing(false)} onSaved={async () => { await refresh(); window.dispatchEvent(new Event('provider-profile-updated')); toast(t('common.save'), 'success'); setEditing(false); }} />}
+      <button className="btn-secondary w-full mt-6" onClick={() => navigate('customer')}>{t('profile.switchCustomer')}</button>
     </div>
   );
 }

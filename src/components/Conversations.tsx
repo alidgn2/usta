@@ -32,7 +32,7 @@ export function Conversations({ role }: { role: 'customer' | 'provider' }) {
     if (!userId) return;
     const version = ++refreshVersion.current;
     try {
-      const conversations = await fetchConversations();
+      const conversations = await fetchConversations(role);
       const pairs = await Promise.all(conversations.map(async (thread) => [thread.offerId,
         await fetchConversationMessages([thread.offerId, ...(thread.legacyThreadId ? [thread.legacyThreadId] : [])]),
       ] as const));

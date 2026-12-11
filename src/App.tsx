@@ -25,8 +25,8 @@ function Shell({ route, navigate }: { route: string; navigate: (r: string) => vo
   // Route guard: dashboards require a signed-in user with matching role.
   const guardedRoute = (() => {
     if (user && (route === 'landing' || route === 'how')) return user.role;
-    if (route === 'customer' && user?.role === 'customer') return 'customer';
-    if (route === 'provider' && user?.role === 'provider') return 'provider';
+    if (route === 'customer' && user && user.role !== 'admin') return 'customer';
+    if (route === 'provider' && user && user.role !== 'admin') return 'provider';
     if (route === 'admin' && user?.role === 'admin') return 'admin';
     if (route === 'admin') return 'admin-login';
     if (route === 'customer' || route === 'provider' || route === 'admin') {
@@ -48,8 +48,8 @@ function Shell({ route, navigate }: { route: string; navigate: (r: string) => vo
         {guardedRoute === 'auth' && <Auth navigate={navigate} />}
         {guardedRoute === 'admin-login' && <AdminAccess navigate={navigate} />}
         {guardedRoute === 'reset-password' && <ResetPassword navigate={navigate} />}
-        {guardedRoute === 'customer' && <CustomerDashboard />}
-        {guardedRoute === 'provider' && <ProviderDashboard />}
+        {guardedRoute === 'customer' && <CustomerDashboard navigate={navigate} />}
+        {guardedRoute === 'provider' && <ProviderDashboard navigate={navigate} />}
         {guardedRoute === 'admin' && <AdminDashboard />}
       </div>
       {showFooter && <Footer onNavigate={navigate} />}

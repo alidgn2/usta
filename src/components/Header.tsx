@@ -25,14 +25,14 @@ export function Header({ onNavigate, current }: HeaderProps) {
   useEffect(() => {
     let active = true;
     const updateLogo = () => {
-      if (user?.role !== 'provider') { setProviderLogo(undefined); return; }
+      if (!user || current !== 'provider') { setProviderLogo(undefined); return; }
       fetchProviderProfile(user.id).then((profile) => { if (active) setProviderLogo(profile?.logoPath); }).catch(() => { if (active) setProviderLogo(undefined); });
     };
     updateLogo();
     window.addEventListener('provider-profile-updated', updateLogo);
     window.addEventListener('focus', updateLogo);
     return () => { active = false; window.removeEventListener('provider-profile-updated', updateLogo); window.removeEventListener('focus', updateLogo); };
-  }, [user?.id, user?.role]);
+  }, [user?.id, current]);
 
   const navItems = user ? [] : [
     { key: 'landing', label: t('nav.home') },
@@ -43,7 +43,7 @@ export function Header({ onNavigate, current }: HeaderProps) {
     onNavigate(r);
     setMobileOpen(false);
   };
-  const dashboardHome = user?.role === 'provider' ? 'provider?tab=overview' : user?.role;
+  const dashboardHome = current === 'provider' ? 'provider?tab=overview' : current === 'customer' ? 'customer' : user?.role;
 
   return (
     <header className="sticky top-0 z-40 bg-white/90 backdrop-blur border-b border-forest-100">
@@ -102,7 +102,7 @@ export function Header({ onNavigate, current }: HeaderProps) {
             {user ? (
               <div className="flex items-center gap-2">
                 <button
-                  onClick={() => go(`${user.role}`)}
+                  onClick={() => go(dashboardHome ?? user.role)}
                   className="hidden sm:flex items-center gap-2 rounded-lg px-2 py-1 hover:bg-forest-50 transition-colors"
                 >
                   <Avatar name={user.name} color={user.avatarColor} imageUrl={logoUrl(providerLogo)} size={32} />

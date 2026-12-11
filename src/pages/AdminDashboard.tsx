@@ -191,7 +191,7 @@ function UsersTable({ admin, role }: { admin: AdminDataArg; role: 'customer' | '
   const { t } = useI18n();
   const { toast } = useToasts();
   const [query, setQuery] = useState('');
-  const users = admin.users.filter((u) => u.role === role && [u.name, u.email, u.phone, u.city, admin.profiles.find((p) => p.userId === u.id)?.businessName].some((value) => value?.toLocaleLowerCase().includes(query.toLocaleLowerCase())));
+  const users = admin.users.filter((u) => u.role !== 'admin' && (role === 'customer' || u.role === 'provider' || admin.profiles.some((p) => p.userId === u.id)) && [u.name, u.email, u.phone, u.city, admin.profiles.find((p) => p.userId === u.id)?.businessName].some((value) => value?.toLocaleLowerCase().includes(query.toLocaleLowerCase())));
 
   const handleVerification = async (profile: ProviderProfile, verification: 'verified' | 'rejected') => {
     if (!window.confirm(t('admin.confirmStatus'))) return;
