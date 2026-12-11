@@ -14,4 +14,6 @@ Run `npm start`, then launch a compatible Android emulator or scan the Expo QR c
 
 Email confirmation and password recovery currently return to the website; mobile deep links require explicit configuration. The in-app foreground notification banner is not a background push system: background push requires development builds, platform credentials and a server-side delivery service. Do not release until these flows, authorization boundaries, and store policy requirements have been verified on both platforms.
 
-Account deletion must be designed before it is exposed: the existing schema cascades user deletion into requests, offers, messages, reviews and payment records, and Supabase Storage objects also need safe handling. Do not simply call the admin delete-user API from the app.
+The push migration and dispatcher are development-only and have not been deployed. They require Firebase and APNs credentials, a trusted scheduler with a separate dispatch secret, registration and removal on login/logout, ticket receipt handling, retry/deduplication review, and end-to-end device tests before activation. Push payloads must not include message content.
+
+Account deletion must be designed before it is exposed; see [ACCOUNT_DELETION.md](ACCOUNT_DELETION.md). Do not simply call the admin delete-user API from the app.

@@ -47,6 +47,9 @@ try {
   await db.query('SELECT public.priskoci_finish_push($1,$2,true)',[first.id,first.claim_token]);
   result=await db.query('SELECT processed_at FROM public.mobile_push_queue WHERE id=$1',[first.id]);assert(result.rows[0].processed_at);
   await assert.rejects(db.exec(`DELETE FROM public.user_profiles WHERE id='${customer}'`),/Account has marketplace history/);
+  await assert.rejects(db.exec(`DELETE FROM public.user_profiles WHERE id='${provider}'`),/Account has marketplace history/);
   result=await db.query('SELECT count(*)::integer AS n FROM public.service_requests');assert.equal(result.rows[0].n,1);
+  result=await db.query('SELECT count(*)::integer AS n FROM public.offers');assert.equal(result.rows[0].n,1);
+  result=await db.query('SELECT count(*)::integer AS n FROM public.messages');assert.equal(result.rows[0].n,1);
   console.log('Database checks passed: private push routing, token ownership and account history protection.');
 } finally { await db.close(); }
