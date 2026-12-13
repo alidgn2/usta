@@ -1,6 +1,6 @@
 import { localDay, preferredDate } from './dates';
-import { copy, k } from './Kit';
-import { titles, type Topic } from '../../src/help/topics';
+import { copy, Icon, k, type Role } from './Kit';
+import { titles, ui, type Topic } from '../../src/help/topics';
 import React, { useState } from 'react';
 import {
   Alert,
@@ -107,6 +107,7 @@ export function AccountForm({
   onBack: () => void;
 }) {
   const t = text(lang);
+  const [role, setRole] = useState<Role>('customer');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -126,7 +127,7 @@ export function AccountForm({
             password,
             options: {
               emailRedirectTo: `${web}?auth_callback=signup`,
-              data: { name: name.trim(), role: 'customer', city, phone: '' },
+              data: { name: name.trim(), role, city, phone: '' },
             },
           })
         : await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(), {
@@ -137,12 +138,39 @@ export function AccountForm({
       Alert.alert(t.error);
       return;
     }
+    if ('session' in result.data && result.data.session) return;
     Alert.alert(t.sent);
     onBack();
   };
   return (
-    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.container}>
+    <ScrollView
+      automaticallyAdjustKeyboardInsets
+      keyboardShouldPersistTaps="handled"
+      contentContainerStyle={s.container}
+    >
       <Text style={s.heading}>{mode === 'signup' ? t.createAccount : t.forgot}</Text>
+      {mode === 'signup' && (
+        <>
+          <Text style={s.label}>{copy[lang].startRole}</Text>
+          <View style={k.row} accessibilityRole="radiogroup">
+            {(['customer', 'provider'] as const).map((option) => (
+              <Pressable
+                key={option}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: role === option }}
+                style={[s.chip, k.row, { flex: 1 }, role === option && s.chipActive]}
+                onPress={() => setRole(option)}
+                disabled={busy}
+              >
+                <Icon name={option === 'customer' ? 'home' : 'requests'} size={18} />
+                <Text style={[k.label, { flexShrink: 1 }]}>{ui[option][lang]}</Text>
+                {role === option && <Icon name="check" size={16} />}
+              </Pressable>
+            ))}
+          </View>
+          <Text style={[k.body, { fontSize: 13, marginTop: 8 }]}>{copy[lang].switchLater}</Text>
+        </>
+      )}
       {mode === 'signup' && field(t.name, name, setName)}
       {field(t.email, email, setEmail, { email: true })}
       {mode === 'signup' && (
@@ -253,19 +281,17 @@ export function RequestForm({
         if (result.error) throw result.error;
         uploaded.push(path);
       }
-      const { error } = await supabase
-        .from('service_requests')
-        .insert({
-          customer_id: userId,
-          title: title.trim(),
-          description: description.trim(),
-          category,
-          city,
-          budget: value,
-          contact_phone: share ? phone.trim() : null,
-          photo_urls: uploaded,
-          preferred_date: preferred,
-        });
+      const { error } = await supabase.from('service_requests').insert({
+        customer_id: userId,
+        title: title.trim(),
+        description: description.trim(),
+        category,
+        city,
+        budget: value,
+        contact_phone: share ? phone.trim() : null,
+        photo_urls: uploaded,
+        preferred_date: preferred,
+      });
       if (error) throw error;
       Alert.alert(t.success);
       onDone();
@@ -356,18 +382,16 @@ export function OfferForm({
       return;
     }
     setBusy(true);
-    const { error } = await supabase
-      .from('offers')
-      .insert({
-        request_id: requestId,
-        provider_id: userId,
-        price: amount,
-        estimated_days: duration,
-        message: message.trim() || '—',
-        fee_paid: false,
-        fee_amount: 1.5,
-        is_demo: false,
-      });
+    const { error } = await supabase.from('offers').insert({
+      request_id: requestId,
+      provider_id: userId,
+      price: amount,
+      estimated_days: duration,
+      message: message.trim() || '—',
+      fee_paid: false,
+      fee_amount: 1.5,
+      is_demo: false,
+    });
     setBusy(false);
     if (error) {
       Alert.alert(error.code === '23505' ? t.already : t.error);

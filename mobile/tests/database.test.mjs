@@ -7,9 +7,10 @@ try {
   await db.exec(`
     CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role;
     CREATE SCHEMA auth;
-    CREATE TABLE auth.users(id uuid PRIMARY KEY);
+    CREATE TABLE auth.users(id uuid PRIMARY KEY,email text,raw_user_meta_data jsonb);
     CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$ SELECT nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
-    CREATE TABLE public.user_profiles(id uuid PRIMARY KEY REFERENCES auth.users(id));
+    CREATE TABLE public.user_profiles(id uuid PRIMARY KEY REFERENCES auth.users(id),role text,name text,phone text,email text,city text,avatar_color text,is_demo boolean);
+    CREATE TABLE public.provider_profiles(user_id uuid PRIMARY KEY REFERENCES public.user_profiles(id) ON DELETE CASCADE);
     CREATE TABLE public.service_requests(id uuid PRIMARY KEY,customer_id uuid REFERENCES public.user_profiles(id));
     CREATE TABLE public.offers(id uuid PRIMARY KEY,request_id uuid REFERENCES public.service_requests(id),provider_id uuid REFERENCES public.user_profiles(id),status text);
     CREATE TABLE public.messages(id uuid PRIMARY KEY,thread_id text,sender_id uuid REFERENCES public.user_profiles(id),text text);
@@ -22,7 +23,19 @@ try {
   await db.exec(sql);await db.exec(guard);
   const customer='11111111-1111-4111-8111-111111111111', provider='22222222-2222-4222-8222-222222222222';
   const request='33333333-3333-4333-8333-333333333333',offer='44444444-4444-4444-8444-444444444444';
-  await db.exec(`INSERT INTO auth.users VALUES('${customer}'),('${provider}'); INSERT INTO public.user_profiles VALUES('${customer}'),('${provider}'); INSERT INTO public.service_requests VALUES('${request}','${customer}'); INSERT INTO public.offers VALUES('${offer}','${request}','${provider}','pending');`);
+  const signup=await readFile(new URL('../../supabase/migrations/20261206215922_auth_profile_trigger.sql',import.meta.url),'utf8');
+  await db.exec(signup);
+  for (const [id,role] of [[customer,'customer'],[provider,'provider']]) {
+    await db.query('INSERT INTO auth.users VALUES ($1,$2,$3)',[
+      id,role+'@example.test',JSON.stringify({name:role,role,city:'podgorica',phone:''}),
+    ]);
+  }
+  const profiles=await db.query('SELECT u.role,u.city,p.user_id IS NOT NULL AS professional FROM public.user_profiles u LEFT JOIN public.provider_profiles p ON u.id=p.user_id ORDER BY u.role');
+  assert.deepEqual(profiles.rows,[
+    {role:'customer',city:'podgorica',professional:false},
+    {role:'provider',city:'podgorica',professional:true},
+  ]);
+  await db.exec(`INSERT INTO public.service_requests VALUES('${request}','${customer}'); INSERT INTO public.offers VALUES('${offer}','${request}','${provider}','pending');`);
   let result=await db.query('SELECT recipient_id,kind FROM public.mobile_push_queue');
   assert.deepEqual(result.rows,[{recipient_id:customer,kind:'offer'}]);
   await db.exec(`INSERT INTO public.messages VALUES('55555555-5555-4555-8555-555555555555','${offer}','${customer}','private message text');`);
@@ -51,5 +64,5 @@ try {
   result=await db.query('SELECT count(*)::integer AS n FROM public.service_requests');assert.equal(result.rows[0].n,1);
   result=await db.query('SELECT count(*)::integer AS n FROM public.offers');assert.equal(result.rows[0].n,1);
   result=await db.query('SELECT count(*)::integer AS n FROM public.messages');assert.equal(result.rows[0].n,1);
-  console.log('Database checks passed: private push routing, token ownership and account history protection.');
+  console.log('Database checks passed: both signup roles, private push routing, token ownership and account history protection.');
 } finally { await db.close(); }

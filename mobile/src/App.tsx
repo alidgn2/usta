@@ -352,7 +352,11 @@ function Main() {
   }, [profile?.id, role, profileRevision]);
 
   const login = async () => {
-    if (!supabase || !email.trim() || !password || busy) return;
+    if (!supabase || busy) return;
+    if (!email.trim() || !password) {
+      Alert.alert(text(language).required);
+      return;
+    }
     setBusy(true);
     const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
     setBusy(false);
@@ -382,7 +386,10 @@ function Main() {
           <ScrollView contentContainerStyle={styles.auth} keyboardShouldPersistTaps="handled">
             <Pressable
               accessibilityRole="button"
-              onPress={() => setAuthMode('welcome')}
+              onPress={() => {
+                setPassword('');
+                setAuthMode('welcome');
+              }}
               style={[k.touch, { alignItems: 'flex-start' }]}
             >
               <Text style={k.label}>‹ {t.back}</Text>
@@ -409,10 +416,22 @@ function Main() {
               onChangeText={setPassword}
             />
             <Button label={t.login} onPress={login} disabled={busy} />
-            <Pressable onPress={() => setAuthMode('forgot')} style={styles.secondary}>
+            <Pressable
+              onPress={() => {
+                setPassword('');
+                setAuthMode('forgot');
+              }}
+              style={styles.secondary}
+            >
               <Text style={styles.secondaryText}>{text(language).forgot}</Text>
             </Pressable>
-            <Pressable onPress={() => setAuthMode('signup')} style={styles.secondary}>
+            <Pressable
+              onPress={() => {
+                setPassword('');
+                setAuthMode('signup');
+              }}
+              style={styles.secondary}
+            >
               <Text style={styles.secondaryText}>{text(language).createAccount}</Text>
             </Pressable>
           </ScrollView>

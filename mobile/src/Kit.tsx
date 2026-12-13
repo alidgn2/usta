@@ -50,6 +50,8 @@ export type Role = 'customer' | 'provider';
 const languages = { cnr: 'Crnogorski', tr: 'Türkçe', en: 'English', ru: 'Русский' };
 export const copy = {
   cnr: {
+    startRole: 'Koji profil prvo želite da koristite?',
+    switchLater: 'Kasnije možete promijeniti profil na istom nalogu.',
     search: 'Posao, usluga ili grad',
     jobs: 'Poslovi',
     requests: 'Oglasi',
@@ -68,6 +70,8 @@ export const copy = {
     phone: 'Broj će vidjeti odgovarajući majstori i prije slanja ponude.',
   },
   tr: {
+    startRole: 'Hangi panelle başlamak istersiniz?',
+    switchLater: 'Daha sonra aynı hesapla profilinizden panel değiştirebilirsiniz.',
     search: 'İş, hizmet veya şehir ara',
     jobs: 'Fırsatlar',
     requests: 'İlanlar',
@@ -86,6 +90,8 @@ export const copy = {
     phone: 'Eşleşen ustalar teklif vermeden önce de numaranızı görür.',
   },
   en: {
+    startRole: 'How would you like to start?',
+    switchLater: 'You can switch roles later from your profile with the same account.',
     search: 'Find a job, service or city',
     jobs: 'Jobs',
     requests: 'Requests',
@@ -104,6 +110,8 @@ export const copy = {
     phone: 'Matching providers can see your number even before they send an offer.',
   },
   ru: {
+    startRole: 'С какой роли хотите начать?',
+    switchLater: 'Позже вы сможете сменить роль в профиле без создания второго аккаунта.',
     search: 'Работа, услуга или город',
     jobs: 'Заказы',
     requests: 'Заявки',
