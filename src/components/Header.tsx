@@ -1,11 +1,11 @@
-import { Globe, LogOut, Menu, X } from 'lucide-react';
+import { CircleHelp, Globe, LogOut, Menu, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useI18n } from '@/i18n/context';
 import { useSession } from '@/session/context';
 import { languageLabels } from '@/i18n/translations';
 import type { Language } from '@/types';
 import { Avatar } from './Avatar';
-import { Modal } from './Modal';
+import { titles, topics, ui } from '@/help/topics';
 import { fetchProviderProfile } from '@/data/api';
 import { logoUrl } from '@/lib/images';
 import { Brand } from './Brand';
@@ -32,11 +32,12 @@ export function Header({ onNavigate, current }: HeaderProps) {
     window.addEventListener('provider-profile-updated', updateLogo);
     window.addEventListener('focus', updateLogo);
     return () => { active = false; window.removeEventListener('provider-profile-updated', updateLogo); window.removeEventListener('focus', updateLogo); };
-  }, [user?.id, current]);
+  }, [user, current]);
 
   const navItems = user ? [] : [
     { key: 'landing', label: t('nav.home') },
     { key: 'how', label: t('nav.howItWorks') },
+    { key: 'help', label: ui.center[lang] },
   ];
 
   const go = (r: string) => {
@@ -46,11 +47,11 @@ export function Header({ onNavigate, current }: HeaderProps) {
   const dashboardHome = current === 'provider' ? 'provider?tab=overview' : current === 'customer' ? 'customer' : user?.role;
 
   return (
-    <header className="sticky top-0 z-40 bg-white/90 backdrop-blur border-b border-forest-100">
+    <header className="sticky print:hidden top-0 z-40 bg-white/90 backdrop-blur border-b border-forest-100">
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
         <div className="flex h-16 items-center justify-between">
           {/* Logo */}
-          <button onClick={() => go(dashboardHome ?? 'landing')} aria-label={t(user ? 'dash.overview' : 'nav.home')}><Brand /></button>
+          <button onClick={() => go(dashboardHome ?? 'landing')} aria-label={t(user ? 'dash.overview' : 'nav.home')}><span className="hidden sm:inline"><Brand /></span><span className="sm:hidden"><Brand compact /></span></button>
 
           {/* Desktop nav */}
           <nav className="hidden md:flex items-center gap-1">
@@ -68,12 +69,13 @@ export function Header({ onNavigate, current }: HeaderProps) {
           </nav>
 
           {/* Right actions */}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-0.5 sm:gap-2">
+            {user && <button type="button" className="p-2.5 text-forest-600 hover:bg-forest-50 rounded-lg" onClick={() => go('help')} aria-label={ui.center[lang]} title={ui.center[lang]}><CircleHelp size={20} /></button>}
             {/* Language */}
             <div className="relative">
               <button
                 onClick={() => setLangOpen((o) => !o)}
-                className="flex items-center gap-1 rounded-lg px-2.5 py-2 text-sm font-medium text-forest-600 hover:bg-forest-50 transition-colors"
+                className="flex items-center gap-1 rounded-lg px-1 sm:px-2.5 py-2 text-sm font-medium text-forest-600 hover:bg-forest-50 transition-colors"
               >
                 <Globe size={16} />
                 <span>{languageLabels[lang]}</span>
@@ -113,13 +115,13 @@ export function Header({ onNavigate, current }: HeaderProps) {
                 </button>
               </div>
             ) : (
-              <button onClick={() => go('auth')} className="btn-primary text-sm px-4 py-2">
+              <button onClick={() => go('auth')} className="btn-primary text-sm px-2 sm:px-4 py-2 whitespace-nowrap">
                 {t('nav.signIn')}
               </button>
             )}
 
             {/* Mobile menu toggle */}
-            {!user && <button onClick={() => setMobileOpen((o) => !o)} aria-label={mobileOpen ? t('common.close') : t('nav.menu')} aria-expanded={mobileOpen} className="md:hidden rounded-lg p-2.5 text-forest-600 hover:bg-forest-50">
+            {!user && <button onClick={() => setMobileOpen((o) => !o)} aria-label={mobileOpen ? t('common.close') : t('nav.menu')} aria-expanded={mobileOpen} className="md:hidden rounded-lg p-2 sm:p-2.5 text-forest-600 hover:bg-forest-50">
               {mobileOpen ? <X size={20} /> : <Menu size={20} />}
             </button>}
           </div>
@@ -141,29 +143,26 @@ export function Header({ onNavigate, current }: HeaderProps) {
 }
 
 export function Footer({ onNavigate }: { onNavigate: (r: string) => void }) {
-  const { t } = useI18n();
-  const [info, setInfo] = useState<'contact' | 'terms' | 'privacy' | null>(null);
+  const { t, lang } = useI18n();
+  const { user } = useSession();
   return (
-    <footer className="border-t border-forest-100 bg-forest-50 mt-16">
+    <footer className="print:hidden border-t border-forest-100 bg-forest-50 mt-16">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 py-10">
         <div className="flex flex-col sm:flex-row items-start justify-between gap-6">
           <div>
             <div className="mb-3"><Brand compact /></div>
             <p className="text-sm text-forest-500 max-w-xs">{t('app.description')}</p>
           </div>
-          <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
-            <button onClick={() => onNavigate('how')} className="text-forest-600 hover:text-forest-800">{t('footer.about')}</button>
-            <button onClick={() => setInfo('contact')} className="text-forest-600 hover:text-forest-800">{t('footer.contact')}</button>
-            <button onClick={() => setInfo('terms')} className="text-forest-600 hover:text-forest-800">{t('footer.terms')}</button>
-            <button onClick={() => setInfo('privacy')} className="text-forest-600 hover:text-forest-800">{t('footer.privacy')}</button>
-          </div>
+          <nav aria-label={ui.center[lang]} className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 text-sm text-forest-700">
+            {topics.map(key => <a key={key} className="min-h-11 flex items-center hover:underline" href={'#' + key}>{titles[key][lang]}</a>)}
+            {!user && <button className="text-left min-h-11 hover:underline" onClick={() => onNavigate('how')}>{t('nav.howItWorks')}</button>}
+          </nav>
         </div>
         <div className="mt-8 pt-6 border-t border-forest-100 flex flex-col sm:flex-row items-center justify-between gap-2">
           <p className="text-xs text-forest-400">© {new Date().getFullYear()} PRISKOČI. {t('footer.rights')}</p>
-          <p className="text-xs text-forest-400">{t('footer.demoNote')}</p>
+          <p className="text-xs text-forest-400">{ui.status[lang]}</p>
         </div>
       </div>
-      {info && <Modal open onClose={() => setInfo(null)} title={t(`footer.${info}`)} size="sm"><p className="text-sm text-forest-600">{t('footer.preparing')}</p></Modal>}
     </footer>
   );
 }

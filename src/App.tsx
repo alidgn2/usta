@@ -1,3 +1,5 @@
+import { isTopic } from '@/help/topics';
+import { lazy, Suspense } from 'react';
 import { AppProviders } from '@/providers';
 import { ToastProvider } from '@/hooks/useToasts';
 import { useSession } from '@/session/context';
@@ -10,6 +12,8 @@ import { Landing } from '@/pages/Landing';
 import { CustomerDashboard } from '@/pages/CustomerDashboard';
 import { ProviderDashboard } from '@/pages/ProviderDashboard';
 import { AdminDashboard } from '@/pages/AdminDashboard';
+
+const Help = lazy(() => import('@/pages/Help'));
 
 function Router() {
   return (
@@ -37,12 +41,13 @@ function Shell({ route, navigate }: { route: string; navigate: (r: string) => vo
 
   if (loading) return <div className="min-h-screen bg-white" />;
 
-  const showFooter = guardedRoute === 'landing' || guardedRoute === 'how';
+  const showFooter = isTopic(guardedRoute) || guardedRoute === 'landing' || guardedRoute === 'how';
 
   return (
     <div className="min-h-screen flex flex-col bg-white">
       <Header onNavigate={navigate} current={guardedRoute} />
       <div className="flex-1">
+        {isTopic(guardedRoute) && <Suspense fallback={<div role="status" className="p-8 text-center">PRISKOČI…</div>}><Help topic={guardedRoute} /></Suspense>}
         {guardedRoute === 'landing' && <Landing navigate={navigate} />}
         {guardedRoute === 'how' && <Landing navigate={navigate} />}
         {guardedRoute === 'auth' && <Auth navigate={navigate} />}
