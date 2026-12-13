@@ -103,10 +103,10 @@ export const faq: Question[] = [
   { group: 'account',
     title: local("Kako mijenjam ili brišem podatke?", "Bilgilerimi nasıl değiştirir veya silerim?", "How do I edit or delete my data?", "Как изменить или удалить данные?"),
     body: local(
-      "Kontakt podatke možete izmijeniti na profilu. Automatsko brisanje naloga još nije dostupno. Za zahtjeve i prava pogledajte odjeljak o privatnosti. Odjava ne briše podatke.",
-      "İletişim bilgilerinizi profilinizden düzenleyebilirsiniz. Otomatik hesap silme henüz açık değil. Başvuru ve haklar için gizlilik bölümüne bakın. Çıkış yapmak verileri silmez.",
-      "Edit contact details in your profile. Automatic account deletion is not available yet. See Privacy for requests and rights. Signing out does not delete data.",
-      "Контакты можно изменить в профиле. Автоматическое удаление аккаунта пока недоступно. О правах и обращениях см. раздел о конфиденциальности. Выход не удаляет данные."),
+      "Kontakt podatke možete izmijeniti na profilu. U mobilnoj aplikaciji izaberite Profil → Izbriši nalog i potvrdite lozinku. Brisanje obuhvata oba profila. Nalog sa aktivnostima ili datotekama ostaje aktivan dok se zahtjev ne pregleda. Zahtjev možete povući u profilu. Ostali nalozi bez tih podataka brišu se odmah. Za zahtjeve i prava pogledajte odjeljak o privatnosti. Odjava ne briše podatke.",
+      "İletişim bilgilerinizi profilinizden düzenleyebilirsiniz. Mobilde Profil → Hesabımı sil bölümünde şifrenizle onaylayın. İşlem iki paneli kapsar. Geçmişi veya dosyası olan hesabınız inceleme sırasında açık kalır, talebi profilden geri çekebilirsiniz. Geçmişi ve dosyası olmayan hesaplar hemen silinir. Başvuru ve haklar için gizlilik bölümüne bakın. Çıkış yapmak verileri silmez.",
+      "Edit contact details in your profile. In the mobile app, open Profile → Delete account and confirm your password. This covers both roles. Accounts with activity or files remain active pending review. Withdraw your request from your profile. Accounts without activity or files are deleted immediately. See Privacy for requests and rights. Signing out does not delete data.",
+      "Контакты можно изменить в профиле. В приложении откройте Профиль → Удалить аккаунт и подтвердите пароль. Удаляются оба профиля. Аккаунт с операциями или файлами остаётся активным до проверки. Запрос можно отозвать в профиле. Аккаунты без операций и файлов удаляются сразу. О правах и обращениях см. раздел о конфиденциальности. Выход не удаляет данные."),
   },
 ];
 
@@ -171,6 +171,14 @@ export const documents: Record<Exclude<Topic, 'help'>, Entry[]> = {
   ],
   privacy: [
     {
+      title: local('Obavještenja na telefonu', 'Mobil bildirimler', 'Mobile notifications', 'Мобильные уведомления'),
+      body: local(
+        "Ako u profilu uključite obavještenja, povezujemo oznaku uređaja sa sesijom i jezikom. Expo i Google FCM prenose obavještenja na Androidu bez teksta razgovora i broja telefona. Isključivanjem se uklanja registracija, a odjava zaustavlja novo slanje. Zapisi o slanju se čiste nakon 24 sata, neaktivne registracije nakon 60 dana.",
+        "Profilde bildirimleri açarsanız cihaz tanımlayıcısı, oturum ve dilinizle eşleştirilir. Android’de bildirimleri Expo ve Google FCM iletir. Mesaj içeriği ve telefon numarası gönderilmez. Bildirimleri kapatmak cihaz kaydını kaldırır, çıkış yapmak yeni gönderimleri durdurur. Gönderim kayıtları 24 saat, kullanılmayan cihaz kayıtları 60 gün sonra düzenli olarak temizlenir.",
+        "If you opt in from Profile, a device identifier is linked to your session and language. Expo and Google FCM deliver Android alerts without message text or phone numbers. Switching off unregisters this device and signing out stops new deliveries. Scheduled cleanup removes delivery records after 24 hours and inactive registrations after 60 days.",
+        "При включении уведомлений в профиле идентификатор устройства связывается с сеансом и языком. На Android уведомления доставляют Expo и Google FCM без текста переписки и номера телефона. Отключение удаляет регистрацию, выход останавливает новые отправки. Записи доставки очищаются через 24 часа, неактивные регистрации через 60 дней."),
+    },
+    {
       title: local("Ko obrađuje podatke?", "Verileri kim işler?", "Who processes data?", "Кто обрабатывает данные?"),
       body: local(
         "Operator PRISKOČI je rukovalac podacima platforme. Njegov puni naziv, sjedište i adresa za zahtjeve su u pripremi. Majstor koji koristi podatke za svoj ugovor ili račun odgovara za tu obradu.",
@@ -213,10 +221,10 @@ export const documents: Record<Exclude<Topic, 'help'>, Entry[]> = {
     {
       title: local("Rokovi čuvanja", "Saklama", "Retention", "Хранение"),
       body: local(
-        "Podatke treba čuvati samo dok su potrebni za nalog, uslugu, spor ili zakonsku obavezu, zatim brisati ili anonimizovati. Rokovi za poruke, priloge, dokumente i rezervne kopije još se utvrđuju. Automatsko brisanje naloga još nije dostupno.",
-        "Veriler yalnızca hesap, hizmet, uyuşmazlık veya yasal yükümlülük için gerekli olduğu sürece tutulmalı, ardından silinmeli veya anonimleştirilmelidir. Mesaj, ek, belge ve yedeklerin süreleri belirleniyor. Otomatik hesap silme henüz açık değil.",
-        "Data should be kept only as needed for the account, services, disputes or legal duties, then erased or anonymised. Specific periods for messages, files, documents and backups remain under review. Automatic account deletion is not yet available.",
-        "Данные следует хранить лишь на время, необходимое для аккаунта, услуги, спора или законной обязанности, затем удалять или обезличивать. Сроки для сообщений, вложений, документов и резервных копий уточняются. Автоматическое удаление аккаунта пока недоступно."),
+        "Podatke treba čuvati samo dok su potrebni za nalog, uslugu, spor ili zakonsku obavezu, zatim brisati ili anonimizovati. Rokovi za poruke, priloge, dokumente i rezervne kopije još se utvrđuju. U mobilnoj aplikaciji izaberite Profil → Izbriši nalog i potvrdite lozinku. Brisanje obuhvata oba profila. Nalog sa aktivnostima ili datotekama ostaje aktivan dok se zahtjev ne pregleda. Zahtjev možete povući u profilu. Ostali nalozi bez tih podataka brišu se odmah.",
+        "Veriler yalnızca hesap, hizmet, uyuşmazlık veya yasal yükümlülük için gerekli olduğu sürece tutulmalı, ardından silinmeli veya anonimleştirilmelidir. Mesaj, ek, belge ve yedeklerin süreleri belirleniyor. Mobilde Profil → Hesabımı sil bölümünde şifrenizle onaylayın. İşlem iki paneli kapsar. Geçmişi veya dosyası olan hesabınız inceleme sırasında açık kalır, talebi profilden geri çekebilirsiniz. Geçmişi ve dosyası olmayan hesaplar hemen silinir.",
+        "Data should be kept only as needed for the account, services, disputes or legal duties, then erased or anonymised. Specific periods for messages, files, documents and backups remain under review. In the mobile app, open Profile → Delete account and confirm your password. This covers both roles. Accounts with activity or files remain active pending review. Withdraw your request from your profile. Accounts without activity or files are deleted immediately.",
+        "Данные следует хранить лишь на время, необходимое для аккаунта, услуги, спора или законной обязанности, затем удалять или обезличивать. Сроки для сообщений, вложений, документов и резервных копий уточняются. В приложении откройте Профиль → Удалить аккаунт и подтвердите пароль. Удаляются оба профиля. Аккаунт с операциями или файлами остаётся активным до проверки. Запрос можно отозвать в профиле. Аккаунты без операций и файлов удаляются сразу."),
     },
     {
       title: local("Vaša prava", "Haklarınız", "Your rights", "Ваши права"),
