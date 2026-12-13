@@ -23,7 +23,15 @@ import { supabase } from '@/lib/supabase';
 import { RequestPhotos } from '@/components/RequestPhotos';
 import { PasswordEditor } from '@/components/PasswordEditor';
 
+interface ErasureRequest {
+  user_id: string;
+  requested_at: string;
+  has_files: boolean;
+  has_history: boolean;
+}
+
 interface AdminData {
+  erasures: ErasureRequest[] | null;
   users: User[];
   profiles: ProviderProfile[];
   requests: ServiceRequest[];
@@ -35,7 +43,7 @@ interface AdminData {
 
 function useAdminData() {
   const [data, setData] = useState<AdminData>({
-    users: [], profiles: [], requests: [], offers: [], reviews: [], messageCount: 0, complaints: [],
+    users: [], profiles: [], requests: [], offers: [], reviews: [], messageCount: 0, complaints: [], erasures: null,
   });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -44,11 +52,12 @@ function useAdminData() {
   const reload = async () => {
     setRefreshing(true);
     try {
-      const [users, profiles, requests, offers, reviews, messageCount, complaints] = await Promise.all([
+      const [users, profiles, requests, offers, reviews, messageCount, complaints, erasureQuery] = await Promise.all([
         fetchAllUsers(), fetchAllProviderProfiles(), fetchAllRequests(),
         fetchAllOffers(), fetchAllReviews(), fetchAdminMessageCount(), fetchComplaints(),
+        supabase.from('account_erasure_requests').select('user_id,requested_at,has_history,has_files').order('requested_at'),
       ]);
-      setData({ users, profiles, requests, offers, reviews, messageCount, complaints });
+      setData({ users, profiles, requests, offers, reviews, messageCount, complaints, erasures: erasureQuery.data });
       setError(null);
     } catch {
       setError('loadError');
@@ -110,6 +119,36 @@ function setLoadingAgain(admin: { reload: () => Promise<void> }) {
 
 type AdminDataArg = ReturnType<typeof useAdminData>;
 
+function ErasureQueue({ admin }: { admin: AdminDataArg }) {
+  const { lang, t } = useI18n();
+  const [title, history, files, note] = {
+    tr: ['Hesap silme talepleri', 'İşlem geçmişi', 'Dosyalar', 'İnceleme bekliyor. Hesaplar hâlâ aktif.'],
+    cnr: ['Zahtjevi za brisanje naloga', 'Aktivnosti', 'Datoteke', 'Čeka se pregled. Nalozi su i dalje aktivni.'],
+    en: ['Account deletion requests', 'Activity', 'Files', 'Awaiting review. Accounts remain active.'],
+    ru: ['Запросы на удаление аккаунта', 'История', 'Файлы', 'Ожидают проверки. Аккаунты остаются активными.'],
+  }[lang];
+  if (admin.erasures?.length === 0) return null;
+  return (
+    <section className="card p-5">
+      <h2 className="font-semibold text-forest-900">{title} ({admin.erasures?.length ?? '…'})</h2>
+      <p className="mt-1 text-sm text-forest-600">{admin.erasures ? note : t('common.loadError')}</p>
+      {admin.erasures?.map(request => {
+        const user = admin.users.find(u => u.id === request.user_id);
+        return (
+          <div key={request.user_id} className="mt-3 border-t border-forest-100 pt-3 text-sm">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <strong>{user?.name || request.user_id}</strong>
+              <span>{formatDate(request.requested_at, lang)}</span>
+            </div>
+            <div className="break-all text-forest-600">{user?.email || request.user_id}</div>
+            <span>{[request.has_history && history, request.has_files && files].filter(Boolean).join(' · ')}</span>
+          </div>
+        );
+      })}
+    </section>
+  );
+}
+
 function Overview({ admin, onTab }: { admin: AdminDataArg; onTab: (t: AdminTab) => void }) {
   const { t, lang } = useI18n();
   const totalUsers = admin.users.filter((u) => u.role !== 'admin').length;
@@ -123,6 +162,7 @@ function Overview({ admin, onTab }: { admin: AdminDataArg; onTab: (t: AdminTab) 
         <p className="text-sm text-forest-500 mt-1">PRISKOČI — {t('role.admin')}</p>
       </div>
 
+      <ErasureQueue admin={admin} />
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard icon={<Users size={20} />} label={t('admin.totalUsers')} value={String(totalUsers)} />
         <StatCard icon={<Wrench size={20} />} label={t('admin.totalProviders')} value={String(admin.profiles.length)} />
