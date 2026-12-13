@@ -17,19 +17,23 @@
       "expo-notifications"
     ],
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "me.priskoci.app"
     },
     "android": {
       "edgeToEdgeEnabled": true,
       "blockedPermissions": [
         "android.permission.RECORD_AUDIO"
-      ]
+      ],
+      "package": "me.priskoci.app",
+      "softwareKeyboardLayoutMode": "resize"
     },
     "extra": {
       "eas": {
         "projectId": "e3e39555-0973-4f3c-ab1f-a025c1777120"
       }
     },
-    "owner": "alidgn"
+    "owner": "alidgn",
+    "icon": "./assets/mark.png"
   }
 }

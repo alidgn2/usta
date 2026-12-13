@@ -4,6 +4,14 @@ Separate Expo/React Native application for Android and iOS. It uses the same Sup
 
 This is an initial development version, not a production or store release. It includes customer/provider navigation, account sign-in and sign-up, request creation with images, offers, reviews, provider logo editing and role-specific conversations. It still needs end-to-end testing on actual devices, account deletion, mobile deep links, background push notifications and store policy review.
 
+## Help and mobile configuration
+
+The customer dashboard opens the request form with the selected service. Professionals start on matching jobs. The app and the website use the same four-language FAQ and provisional notices in ../src/help. Metro also reads the site's service images from ../public/services. Keep those two directories when building. The PNG navigation icons are rendered from Lucide. Their licence is in assets/LICENCE-lucide.txt.
+
+Run npm test for the date, help, device registration, push queue and account history checks. Run npm run typecheck separately. Test both roles with two consenting test accounts before release. Check switching threads on a slow connection, denied photo access, duplicate offers, withdrawal, completed chats, keyboard resizing and non-Latin labels.
+
+Android and iOS use me.priskoci.app. Firebase Android registration is in priskoci-3c800. For local Android builds use the ignored mobile/google-services.json, or provide the file path as GOOGLE_SERVICES_JSON in the build environment. This is client configuration only. Keep Firebase service account credentials outside the app, repository and client environment. The Android configuration alone does not enable remote notifications. Analytics was not enabled during setup.
+
 ## Development
 
 Use Node 24 and npm. Install this app's dependencies in this directory with `npm ci` when authorized. The website's dependencies are separate.
