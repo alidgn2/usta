@@ -1,3 +1,4 @@
+import { titles } from '@/help/topics';
 import { useState } from 'react';
 import { ShieldCheck } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
@@ -5,7 +6,7 @@ import { useI18n } from '@/i18n/context';
 import type { ProviderVerification as Status } from '@/types';
 
 export function ProviderVerificationForm({ userId, status, onSubmitted }: { userId: string; status: Status; onSubmitted: () => void | Promise<void> }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -31,6 +32,7 @@ export function ProviderVerificationForm({ userId, status, onSubmitted }: { user
   };
   return <div className="mt-5 border-t border-forest-100 pt-5 space-y-3">
     <h2 className="font-semibold text-forest-900 flex items-center gap-2"><ShieldCheck size={18} />{t('prov.verification')}</h2>
+    <a className="text-sm underline text-forest-700" href="#privacy" target="_blank" rel="noopener noreferrer">{titles.privacy[lang]} ↗</a>
     {status === 'pending' ? <p className="text-sm text-forest-600">{t('verification.pending')}</p> : status === 'verified' ? <p className="text-sm text-forest-600">{t('verification.verified')}</p> : <>
       <p className="text-sm text-forest-600">{t('verification.instructions')}</p>
       <label className="label" htmlFor="verification-document">{t('verification.document')}</label>

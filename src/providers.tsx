@@ -1,3 +1,4 @@
+import { topics } from '@/help/topics';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { I18nContext, type I18nContextValue } from '@/i18n/context';
 import { translate, languageLabels } from '@/i18n/translations';
@@ -5,7 +6,7 @@ import { DEFAULT_LANG } from '@/constants';
 import type { Language } from '@/types';
 import { useSession } from '@/session/context';
 
-const VALID_ROUTES = new Set(['landing', 'how', 'auth', 'reset-password', 'customer', 'provider', 'admin']);
+const VALID_ROUTES = new Set([...topics, 'landing', 'how', 'auth', 'reset-password', 'customer', 'provider', 'admin']);
 
 // Read the callback before Supabase consumes its URL fragment.
 const initialSignupCallback = typeof window !== 'undefined' && (

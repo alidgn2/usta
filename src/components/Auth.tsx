@@ -1,3 +1,4 @@
+import { titles } from '@/help/topics';
 import { useState, type FormEvent } from 'react';
 import { ArrowRight, Mail, Lock, User as UserIcon, Wrench } from 'lucide-react';
 import { useI18n } from '@/i18n/context';
@@ -13,7 +14,7 @@ interface AuthProps {
 }
 
 export function Auth({ navigate }: AuthProps) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const { signIn } = useSession();
   const [mode, setMode] = useState<'signup' | 'signin' | 'forgot'>('signin');
   const [name, setName] = useState('');
@@ -191,6 +192,9 @@ export function Auth({ navigate }: AuthProps) {
 
             {mode === 'signin' && <div className="text-right"><button type="button" className="text-sm font-semibold text-forest-700 underline" onClick={() => { setMode('forgot'); setError(''); setNotice(''); }}>{t('auth.forgotPassword')}</button></div>}
 
+            {mode === 'signup' && <div className="flex flex-wrap gap-x-4 text-sm text-forest-700">
+              {(['terms', 'privacy'] as const).map(key => <a className="underline" key={key} href={'#' + key} target="_blank" rel="noopener noreferrer">{titles[key][lang]} ↗</a>)}
+            </div>}
             {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
             {notice && <p role="status" className="text-sm text-forest-700 bg-forest-50 rounded-lg p-3">{notice}</p>}
 

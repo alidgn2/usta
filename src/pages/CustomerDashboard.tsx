@@ -1,3 +1,4 @@
+import { titles } from '@/help/topics';
 import { useEffect, useMemo, useState } from 'react';
 import {
   FilePlus2, Inbox, MessageSquare, ArrowRight,
@@ -49,10 +50,11 @@ function Overview({ onTab }: { onTab: (t: CustomerTab) => void }) {
   const [myRequests, setMyRequests] = useState<ServiceRequest[]>([]);
   const [totalOffers, setTotalOffers] = useState(0);
 
+  const userId = user?.id;
   useEffect(() => {
-    if (!user) return;
+    if (!userId) return;
     let active = true;
-    fetchMyRequests(user.id).then(async (rows) => {
+    fetchMyRequests(userId).then(async (rows) => {
       const counts = await Promise.all(rows.map((request) => fetchOffersForRequest(request.id).then((offers) => offers.length)));
       if (active) {
         setMyRequests(rows);
@@ -60,7 +62,7 @@ function Overview({ onTab }: { onTab: (t: CustomerTab) => void }) {
       }
     });
     return () => { active = false; };
-  }, [user?.id]);
+  }, [userId]);
 
   const openCount = myRequests.filter((r) => r.status === 'open').length;
   const completed = myRequests.filter((r) => r.status === 'completed').length;
@@ -95,7 +97,7 @@ function StatCard({ icon, label, value, sub }: { icon: React.ReactNode; label: s
 }
 
 function CreateRequest({ onDone }: { onDone: () => void }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const { user } = useSession();
   const [saving, setSaving] = useState(false);
   const { toast } = useToasts();
@@ -170,7 +172,7 @@ function CreateRequest({ onDone }: { onDone: () => void }) {
           <textarea className="input min-h-[120px] resize-y" value={description} onChange={(e) => setDescription(e.target.value)} placeholder={t('req.descriptionPlaceholder')} />
         </div>
         <div><label className="label" htmlFor="request-photos">{t('req.photos')}</label><input id="request-photos" className="input" type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={(event) => { const files = Array.from(event.target.files ?? []); if (files.length > 3 || files.some((file) => !validImage(file))) { setPhotos([]); setPhotoError(t('image.invalid')); event.target.value = ''; } else { setPhotos(files); setPhotoError(''); } }} /><p className="text-xs text-forest-500 mt-1">{t('image.requestHint')}</p>{photos.length > 0 && <p className="text-sm text-forest-600 mt-2">{photos.map((file) => file.name).join(', ')}</p>}{photoError && <p role="alert" className="text-sm text-red-600 mt-2">{photoError}</p>}</div>
-        <div className="rounded-xl border border-forest-100 bg-forest-50/50 p-4"><label className="flex items-start gap-3 cursor-pointer"><input type="checkbox" className="mt-1 h-4 w-4 accent-forest-700" checked={sharePhone} onChange={(event) => setSharePhone(event.target.checked)} /><span><span className="block text-sm font-semibold text-forest-900">{t('req.sharePhone')}</span><span className="block text-xs text-forest-600 mt-1">{t('req.sharePhoneHint')}</span></span></label>{sharePhone && <div className="mt-3"><label htmlFor="request-phone" className="label">{t('auth.phone')}</label><input id="request-phone" className="input" type="tel" value={contactPhone} onChange={(event) => setContactPhone(event.target.value)} autoComplete="tel" maxLength={30} placeholder="+382 6X XXX XXX" /><p className="mt-1 text-xs text-forest-500">{t('req.sharePhoneRequired')}</p></div>}</div>
+        <div className="rounded-xl border border-forest-100 bg-forest-50/50 p-4"><label className="flex items-start gap-3 cursor-pointer"><input type="checkbox" className="mt-1 h-4 w-4 accent-forest-700" checked={sharePhone} onChange={(event) => setSharePhone(event.target.checked)} /><span><span className="block text-sm font-semibold text-forest-900">{t('req.sharePhone')}</span><span className="block text-xs text-forest-600 mt-1">{t('req.sharePhoneHint')}</span></span></label><a href="#communication" target="_blank" rel="noopener noreferrer" className="inline-block mt-2 text-sm underline text-forest-700">{titles.communication[lang]} ↗</a>{sharePhone && <div className="mt-3"><label htmlFor="request-phone" className="label">{t('auth.phone')}</label><input id="request-phone" className="input" type="tel" value={contactPhone} onChange={(event) => setContactPhone(event.target.value)} autoComplete="tel" maxLength={30} placeholder="+382 6X XXX XXX" /><p className="mt-1 text-xs text-forest-500">{t('req.sharePhoneRequired')}</p></div>}</div>
         <div className="grid sm:grid-cols-2 gap-4">
           <div>
             <label className="label">{t('req.preferredDate')}</label>
@@ -197,17 +199,18 @@ function MyRequests() {
   const [offerCounts, setOfferCounts] = useState<Record<string, number>>({});
   const [selected, setSelected] = useState<ServiceRequest | null>(null);
 
+  const userId = user?.id;
   useEffect(() => {
-    if (!user) return;
+    if (!userId) return;
     let active = true;
-    fetchMyRequests(user.id).then(async (rows) => {
+    fetchMyRequests(userId).then(async (rows) => {
       if (!active) return;
       setRequests(rows);
       const pairs = await Promise.all(rows.map(async (r) => [r.id, (await fetchOffersForRequest(r.id)).length] as const));
       if (active) setOfferCounts(Object.fromEntries(pairs));
     });
     return () => { active = false; };
-  }, [user?.id]);
+  }, [userId]);
 
   const myRequests = useMemo(() => [...requests].sort((a, b) => b.createdAt.localeCompare(a.createdAt)), [requests]);
 
