@@ -2,67 +2,192 @@ import { PGlite } from '@electric-sql/pglite';
 import { readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 
-const db=new PGlite();
+const db = new PGlite();
+const sql = (s) => db.exec(s);
+const query = async (s, args = []) => (await db.query(s, args)).rows;
+const first = async (s, args) => (await query(s, args))[0];
+const migration = async (file) =>
+  sql(await readFile(new URL('../../supabase/migrations/' + file + '.sql', import.meta.url), 'utf8'));
+const customer = '11111111-1111-4111-8111-111111111111',
+  provider = '22222222-2222-4222-8222-222222222222';
+const request = '33333333-3333-4333-8333-333333333333',
+  offer = '44444444-4444-4444-8444-444444444444';
+const simple = '55555555-5555-4555-8555-555555555555',
+  withFile = '66666666-6666-4666-8666-666666666666';
+const admin = '77777777-7777-4777-8777-777777777777';
+const token = 'ExpoPushToken[abcdefghijklmnopqrstuvwxyz]',
+  token2 = 'ExpoPushToken[ABCDEFGHIJKLMNOPQRSTUVWXYZ]';
+async function login(id, age = 0) {
+  await sql('reset role');
+  const { session } = await first('select id as session from auth.sessions where user_id=$1', [id]);
+  const jwt = {
+    sub: id,
+    session_id: session,
+    amr: [{ method: 'password', timestamp: Math.floor(Date.now() / 1000) - age }],
+  };
+  await query("select set_config('request.jwt.claims',$1,false)", [JSON.stringify(jwt)]);
+  await sql('set role authenticated');
+}
+const erase = async (action = 'delete_both_roles') =>
+  (await first('select public.priskoci_account_erasure($1) as state', [action])).state;
+const register = async (t) =>
+  (await first("select public.priskoci_register_push($1,'android','tr') as id", [t])).id;
+const claim = () => first('select * from public.priskoci_claim_push(1)');
+const finish = async (job, state, ticket = null) =>
+  (
+    await first('select public.priskoci_finish_push($1) as n', [
+      JSON.stringify([{ id: job.id, claim: job.claim_token, state, token: job.token, ticket }]),
+    ])
+  ).n;
 try {
-  await db.exec(`
-    CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role;
-    CREATE SCHEMA auth;
-    CREATE TABLE auth.users(id uuid PRIMARY KEY,email text,raw_user_meta_data jsonb);
-    CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$ SELECT nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
-    CREATE TABLE public.user_profiles(id uuid PRIMARY KEY REFERENCES auth.users(id),role text,name text,phone text,email text,city text,avatar_color text,is_demo boolean);
-    CREATE TABLE public.provider_profiles(user_id uuid PRIMARY KEY REFERENCES public.user_profiles(id) ON DELETE CASCADE);
-    CREATE TABLE public.service_requests(id uuid PRIMARY KEY,customer_id uuid REFERENCES public.user_profiles(id));
-    CREATE TABLE public.offers(id uuid PRIMARY KEY,request_id uuid REFERENCES public.service_requests(id),provider_id uuid REFERENCES public.user_profiles(id),status text);
-    CREATE TABLE public.messages(id uuid PRIMARY KEY,thread_id text,sender_id uuid REFERENCES public.user_profiles(id),text text);
-    CREATE TABLE public.reviews(id uuid PRIMARY KEY,customer_id uuid,provider_id uuid);
-    CREATE TABLE public.payment_records(id uuid PRIMARY KEY,provider_id uuid);
-    CREATE TABLE public.complaints(id uuid PRIMARY KEY,filed_by uuid,against_user_id uuid);
-  `);
-  const sql=await readFile(new URL('../../supabase/migrations/20261212050000_mobile_push_foundation.sql',import.meta.url),'utf8');
-  const guard=await readFile(new URL('../../supabase/migrations/20261212051000_protect_account_history.sql',import.meta.url),'utf8');
-  await db.exec(sql);await db.exec(guard);
-  const customer='11111111-1111-4111-8111-111111111111', provider='22222222-2222-4222-8222-222222222222';
-  const request='33333333-3333-4333-8333-333333333333',offer='44444444-4444-4444-8444-444444444444';
-  const signup=await readFile(new URL('../../supabase/migrations/20261206215922_auth_profile_trigger.sql',import.meta.url),'utf8');
-  await db.exec(signup);
-  for (const [id,role] of [[customer,'customer'],[provider,'provider']]) {
-    await db.query('INSERT INTO auth.users VALUES ($1,$2,$3)',[
-      id,role+'@example.test',JSON.stringify({name:role,role,city:'podgorica',phone:''}),
+  await sql(`
+ create role anon;create role authenticated;create role service_role;
+ create schema auth;create schema storage;
+ create table auth.users(id uuid primary key,email text,raw_user_meta_data jsonb,email_confirmed_at timestamptz default now());
+ create table auth.sessions(id uuid primary key default gen_random_uuid(),user_id uuid references auth.users(id) on delete cascade,created_at timestamptz default now(),not_after timestamptz);
+ create table auth.mfa_factors(user_id uuid references auth.users(id) on delete cascade,status text);
+ create function auth.jwt() returns jsonb language sql stable as $$select current_setting('request.jwt.claims',true)::jsonb$$;
+ create function auth.uid() returns uuid language sql stable as $$select (auth.jwt()->>'sub')::uuid$$;
+ create table storage.objects(owner_id text,owner uuid,name text,bucket_id text);
+ create table public.user_profiles(id uuid primary key references auth.users(id) on delete cascade,role text,name text,phone text,email text,city text,avatar_color text,is_demo boolean);
+ create function public.current_user_is_admin() returns boolean language sql security definer as $$select exists(select 1 from public.user_profiles where id=auth.uid() and role='admin')$$;
+ create table public.provider_profiles(user_id uuid primary key references public.user_profiles(id) on delete cascade,logo_path text);
+ create table public.provider_verification_documents(provider_id uuid references public.user_profiles(id) on delete cascade);
+ create table public.service_requests(id uuid primary key,customer_id uuid references public.user_profiles(id) on delete cascade);
+ create table public.offers(id uuid primary key,request_id uuid references public.service_requests(id),provider_id uuid references public.user_profiles(id) on delete cascade,status text);
+ create table public.messages(id uuid primary key default gen_random_uuid(),thread_id text,sender_id uuid references public.user_profiles(id) on delete cascade,text text);
+ create table public.reviews(id uuid primary key,customer_id uuid,provider_id uuid);
+ create table public.payment_records(id uuid primary key,provider_id uuid);
+ create table public.complaints(id uuid primary key,filed_by uuid,against_user_id uuid);
+ `);
+  await migration('20261206215922_auth_profile_trigger');
+  await migration('20261212050000_mobile_push_foundation');
+  await migration('20261212051000_protect_account_history');
+  await migration('20261213010000_account_erasure');
+  for (const [id, role] of [
+    [customer, 'customer'],
+    [provider, 'provider'],
+    [simple, 'provider'],
+    [withFile, 'customer'],
+    [admin, 'customer'],
+  ]) {
+    await query('insert into auth.users(id,email,raw_user_meta_data) values ($1,$2,$3)', [
+      id,
+      id + '@example.test',
+      JSON.stringify({ name: role, role, city: 'podgorica', phone: '' }),
     ]);
+    await query('insert into auth.sessions(user_id) values ($1)', [id]);
   }
-  const profiles=await db.query('SELECT u.role,u.city,p.user_id IS NOT NULL AS professional FROM public.user_profiles u LEFT JOIN public.provider_profiles p ON u.id=p.user_id ORDER BY u.role');
-  assert.deepEqual(profiles.rows,[
-    {role:'customer',city:'podgorica',professional:false},
-    {role:'provider',city:'podgorica',professional:true},
+  await query("update public.user_profiles set role='admin' where id=$1", [admin]);
+  assert.deepEqual(
+    await query(
+      'select u.role,u.city,p.user_id is not null as professional from public.user_profiles u left join public.provider_profiles p on u.id=p.user_id where u.id in ($1,$2) order by u.role',
+      [customer, provider],
+    ),
+    [
+      { role: 'customer', city: 'podgorica', professional: false },
+      { role: 'provider', city: 'podgorica', professional: true },
+    ],
+  );
+  await login(customer);
+  await assert.rejects(register('invalid'));
+  const receiver = await register(token);
+  assert.equal(await register(token), receiver);
+  await assert.rejects(query('select * from public.mobile_push_devices'));
+  await assert.rejects(claim());
+  await login(provider);
+  await query('select public.priskoci_disable_push()');
+  const sender = await register(token2);
+  await sql(`reset role;insert into public.service_requests values('${request}','${customer}');
+ insert into public.offers values('${offer}','${request}','${provider}','pending');
+ insert into public.messages(thread_id,sender_id,text) values('${offer}','${customer}','private text');`);
+  assert.deepEqual(await query('select device_id,kind,panel from public.mobile_push_queue order by id'), [
+    { device_id: receiver, kind: 'offer', panel: 'customer' },
+    { device_id: sender, kind: 'message', panel: 'provider' },
   ]);
-  await db.exec(`INSERT INTO public.service_requests VALUES('${request}','${customer}'); INSERT INTO public.offers VALUES('${offer}','${request}','${provider}','pending');`);
-  let result=await db.query('SELECT recipient_id,kind FROM public.mobile_push_queue');
-  assert.deepEqual(result.rows,[{recipient_id:customer,kind:'offer'}]);
-  await db.exec(`INSERT INTO public.messages VALUES('55555555-5555-4555-8555-555555555555','${offer}','${customer}','private message text');`);
-  result=await db.query("SELECT recipient_id,kind FROM public.mobile_push_queue WHERE kind='message'");
-  assert.deepEqual(result.rows,[{recipient_id:provider,kind:'message'}]);
-  result=await db.query("SELECT column_name FROM information_schema.columns WHERE table_schema='public' AND table_name='mobile_push_queue'");
-  assert(!result.rows.some(row=>['text','message','body'].includes(row.column_name)));
-  await db.exec(`SELECT set_config('request.jwt.claim.sub','${customer}',false); SET ROLE authenticated;`);
-  await assert.rejects(db.exec("SELECT public.priskoci_register_push('bad','ios','tr')"));
-  await db.exec("SELECT public.priskoci_register_push('ExpoPushToken[abcdefghijklmnopqrstuvwxyz]','ios','tr')");
-  await assert.rejects(db.query('SELECT * FROM public.mobile_push_devices'));
-  await assert.rejects(db.query('SELECT * FROM public.priskoci_claim_push(25)'));
-  await db.exec('RESET ROLE');
-  result=await db.query('SELECT user_id,platform,language FROM public.mobile_push_devices');
-  assert.deepEqual(result.rows,[{user_id:customer,platform:'ios',language:'tr'}]);
-  await db.exec(`SELECT set_config('request.jwt.claim.sub','${provider}',false); SET ROLE authenticated; SELECT public.priskoci_unregister_push('ExpoPushToken[abcdefghijklmnopqrstuvwxyz]'); RESET ROLE;`);
-  result=await db.query('SELECT count(*)::integer AS n FROM public.mobile_push_devices');assert.equal(result.rows[0].n,1);
-  result=await db.query('SELECT * FROM public.priskoci_claim_push(1)');assert.equal(result.rows.length,1);
-  const first=result.rows[0];
-  await db.query('SELECT public.priskoci_finish_push($1,$2,true)',[first.id,'00000000-0000-0000-0000-000000000000']);
-  result=await db.query('SELECT processed_at FROM public.mobile_push_queue WHERE id=$1',[first.id]);assert.equal(result.rows[0].processed_at,null);
-  await db.query('SELECT public.priskoci_finish_push($1,$2,true)',[first.id,first.claim_token]);
-  result=await db.query('SELECT processed_at FROM public.mobile_push_queue WHERE id=$1',[first.id]);assert(result.rows[0].processed_at);
-  await assert.rejects(db.exec(`DELETE FROM public.user_profiles WHERE id='${customer}'`),/Account has marketplace history/);
-  await assert.rejects(db.exec(`DELETE FROM public.user_profiles WHERE id='${provider}'`),/Account has marketplace history/);
-  result=await db.query('SELECT count(*)::integer AS n FROM public.service_requests');assert.equal(result.rows[0].n,1);
-  result=await db.query('SELECT count(*)::integer AS n FROM public.offers');assert.equal(result.rows[0].n,1);
-  result=await db.query('SELECT count(*)::integer AS n FROM public.messages');assert.equal(result.rows[0].n,1);
-  console.log('Database checks passed: both signup roles, private push routing, token ownership and account history protection.');
-} finally { await db.close(); }
+  assert(
+    !(
+      await query("select column_name from information_schema.columns where table_name='mobile_push_queue'")
+    ).some((r) => ['text', 'body', 'phone', 'message', 'token'].includes(r.column_name)),
+  );
+  const job = await claim();
+  assert.equal(await finish({ ...job, claim_token: admin }, 'ok'), 0);
+  assert.equal(await finish(job, 'ticket', 'test-ticket'), 1);
+  const next = await claim();
+  assert.equal(next.kind, 'message');
+  assert.equal(await claim(), undefined);
+  await finish(next, 'gone');
+  assert.equal((await query('select * from public.mobile_push_devices')).length, 1);
+  await sql('update public.mobile_push_queue set available_at=now()');
+  const receipt = await claim();
+  assert.equal(receipt.ticket, 'test-ticket');
+  await finish(receipt, 'ok');
+  assert.equal(await claim(), undefined);
+
+  await login(customer);
+  await query('select public.priskoci_disable_push()');
+  await sql(
+    `reset role;insert into public.messages(thread_id,sender_id,text) values('${offer}','${provider}','silent');`,
+  );
+  assert.equal(await claim(), undefined);
+  await login(simple, 1800);
+  await assert.rejects(erase(), /Fresh password/);
+  await login(simple);
+  await assert.rejects(erase('bad'), /Fresh password/);
+  await sql(`reset role;insert into auth.mfa_factors values('${simple}','verified');`);
+  await login(simple);
+  await assert.rejects(erase(), /Fresh password/);
+  await sql('reset role;delete from auth.mfa_factors');
+  await login(simple);
+  await register(token);
+  assert.equal(await erase(), 'deleted');
+  await assert.rejects(register(token), /Sign in again/);
+  assert.equal((await first('select public.priskoci_upload_owner_exists() as allowed')).allowed, false);
+  await sql('reset role');
+  for (const [table, field] of [
+    ['auth.users', 'id'],
+    ['auth.sessions', 'user_id'],
+    ['public.user_profiles', 'id'],
+    ['public.provider_profiles', 'user_id'],
+    ['public.mobile_push_devices', 'user_id'],
+  ]) {
+    assert.equal((await query('select * from ' + table + ' where ' + field + '=$1', [simple])).length, 0);
+  }
+  await sql(
+    `insert into storage.objects(owner_id,bucket_id,name) values('${withFile}','request-photos','${withFile}/a.jpg');`,
+  );
+  for (const id of [customer, provider, withFile]) {
+    await login(id);
+    assert.equal(await erase('status'), 'ready');
+    assert.equal(await erase(), 'pending');
+    assert.equal(await erase(), 'pending');
+    assert.deepEqual(await query('select * from public.account_erasure_requests'), []);
+  }
+  await login(admin);
+  assert.equal((await query('select * from public.account_erasure_requests')).length, 3);
+  await assert.rejects(erase(), /Protected account/);
+  await login(customer);
+  assert.equal(await erase('cancel'), 'ready');
+  await login(provider);
+  assert.equal(await erase('status'), 'pending');
+  await sql('reset role');
+  await assert.rejects(
+    query('delete from public.user_profiles where id=$1', [customer]),
+    /Account has marketplace history/,
+  );
+  await assert.rejects(
+    query('delete from public.user_profiles where id=$1', [provider]),
+    /Account has marketplace history/,
+  );
+  assert.equal((await query('select * from public.service_requests')).length, 1);
+  assert.equal((await query('select * from public.offers')).length, 1);
+  assert.equal((await query('select * from public.messages')).length, 2);
+  await sql('set role anon');
+  await assert.rejects(erase('status'));
+  await assert.rejects(claim());
+  console.log(
+    'Passed: role signup, opt-in, private routing, receipts, logout, isolated deletion, MFA, review, protected history.',
+  );
+} finally {
+  await db.close();
+}

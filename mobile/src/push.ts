@@ -1,28 +1,132 @@
-// Device registration is deliberately not invoked until the server dispatcher and
-// platform credentials have been configured and tested on development builds.
-import Constants from 'expo-constants';
-import * as Device from 'expo-device';
-import { Platform } from 'react-native';
+import Constants, { ExecutionEnvironment } from 'expo-constants';
+import { useEffect, useRef, useState } from 'react';
+import { AppState, Platform } from 'react-native';
 import { supabase } from './supabase';
 import type { Language } from './translations';
+import type { Role } from './Kit';
 
-export async function registerPushDevice(language:Language):Promise<string> {
-  if (!supabase || !Device.isDevice || Constants.appOwnership === 'expo') throw new Error('Push requires a device development build');
-  const projectId=Constants.expoConfig?.extra?.eas?.projectId;
-  if (typeof projectId!=='string' || (Platform.OS!=='ios' && Platform.OS!=='android')) throw new Error('Push configuration unavailable');
-  const Notifications=await import('expo-notifications');
-  const current=await Notifications.getPermissionsAsync();
-  const permission=current.granted?current:await Notifications.requestPermissionsAsync();
-  if (!permission.granted) throw new Error('Notification permission not granted');
-  if (Platform.OS==='android') await Notifications.setNotificationChannelAsync('default',{name:'PRISKOČI',importance:Notifications.AndroidImportance.DEFAULT});
-  const token=(await Notifications.getExpoPushTokenAsync({projectId})).data;
-  const {error}=await supabase.rpc('priskoci_register_push',{p_token:token,p_platform:Platform.OS,p_language:language});
-  if(error)throw error;
-  return token;
+export type Notice = { kind: 'message' | 'offer'; role: Role };
+const projectId = Constants.easConfig?.projectId ?? Constants.expoConfig?.extra?.eas?.projectId;
+const supported =
+  Constants.executionEnvironment !== ExecutionEnvironment.StoreClient &&
+  !!projectId &&
+  (Platform.OS === 'android' || (Platform.OS === 'ios' && Constants.expoConfig?.extra?.apnsReady === true));
+type State = 'off' | 'on' | 'denied' | 'problem' | 'setup';
+let queue = Promise.resolve();
+function serial(task: () => Promise<void>) {
+  const result = queue.then(task);
+  queue = result.catch(() => {});
+  return result;
+}
+export async function logout() {
+  await serial(async () => {
+    if (!supabase) return;
+    if (supported) await supabase.rpc('priskoci_disable_push');
+    const { error } = await supabase.auth.signOut({ scope: 'local' });
+    if (error) throw error;
+  });
 }
 
-export async function unregisterPushDevice(token:string):Promise<void> {
-  if(!supabase)return;
-  const {error}=await supabase.rpc('priskoci_unregister_push',{p_token:token});
-  if(error)throw error;
+export function usePush(user: string | undefined, lang: Language, open: (notice: Notice) => void) {
+  const [state, setState] = useState<State>(supported ? 'off' : 'setup');
+  const [busy, setBusy] = useState(false);
+  const openRef = useRef(open);
+  openRef.current = open;
+  const run = useRef<(enabled?: boolean) => void>(() => {});
+  useEffect(() => {
+    const db = supabase;
+    if (!db || !user || !supported) {
+      setState(supported ? 'off' : 'setup');
+      return;
+    }
+    let live = true;
+    let subscription: { remove(): void } | undefined, response: { remove(): void } | undefined;
+    let installation: string | null = null;
+    let seen = '';
+    const apply = (enabled?: boolean) => {
+      if (!live) return;
+      setBusy(true);
+      void serial(async () => {
+        if (!live || (await db.auth.getSession()).data.session?.user.id !== user) return;
+        const disable = async () => {
+          const result = await db.rpc('priskoci_disable_push');
+          if (result.error) throw result.error;
+          installation = null;
+        };
+        if (enabled === false) {
+          await disable();
+          if (live) setState('off');
+          return;
+        }
+        const status = await db.rpc('priskoci_push_status');
+        if (status.error) throw status.error;
+        installation = status.data;
+        if (!installation && !enabled) {
+          if (live) setState('off');
+          return;
+        }
+        const api = await import('expo-notifications');
+        if (Platform.OS === 'android')
+          await api.setNotificationChannelAsync('default', {
+            name: 'PRISKOČI',
+            importance: api.AndroidImportance.DEFAULT,
+          });
+        let permission = await api.getPermissionsAsync();
+        if (enabled && permission.canAskAgain && !permission.granted)
+          permission = await api.requestPermissionsAsync();
+        if (!permission.granted) {
+          if (installation) await disable();
+          if (live) setState('denied');
+          return;
+        }
+        const token = (await api.getExpoPushTokenAsync({ projectId })).data;
+        if (!live || (await db.auth.getSession()).data.session?.user.id !== user) return;
+        const reg = await db.rpc('priskoci_register_push', {
+          p_token: token,
+          p_platform: Platform.OS,
+          p_language: lang,
+        });
+        if (reg.error || !reg.data) throw new Error('Registration failed');
+        installation = reg.data;
+        if (live) setState('on');
+        const handle = (event: import('expo-notifications').NotificationResponse | null) => {
+          if (!live || !event || !installation) return;
+          const { content, identifier } = event.notification.request;
+          const { device, kind, role } = content.data ?? {};
+          if (
+            device !== installation ||
+            identifier === seen ||
+            (kind !== 'offer' && kind !== 'message') ||
+            (role !== 'customer' && role !== 'provider')
+          )
+            return;
+          seen = identifier;
+          api.clearLastNotificationResponse();
+          openRef.current({ kind, role });
+        };
+        if (!response) response = api.addNotificationResponseReceivedListener(handle);
+        handle(api.getLastNotificationResponse());
+        if (!subscription) subscription = api.addPushTokenListener(() => apply());
+      })
+        .catch(() => {
+          if (live) setState('problem');
+        })
+        .finally(() => {
+          if (live) setBusy(false);
+        });
+    };
+    run.current = apply;
+    apply();
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s === 'active') apply();
+    });
+    return () => {
+      live = false;
+      run.current = () => {};
+      sub.remove();
+      subscription?.remove();
+      response?.remove();
+    };
+  }, [user, lang]);
+  return { state, busy, change: (enabled?: boolean) => run.current(enabled) };
 }

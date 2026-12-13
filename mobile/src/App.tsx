@@ -1,3 +1,5 @@
+import { PushControl, EraseControl } from './AccountControls';
+import { logout, usePush, type Notice } from './push';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { TopBar, Tabs, Scene, Welcome, k, type Tab, type Role } from './Kit';
 import { HelpSheet } from './HelpSheet';
@@ -351,6 +353,16 @@ function Main() {
     };
   }, [profile?.id, role, profileRevision]);
 
+  const openNotice = (notice: Notice) => {
+    setRole(notice.role);
+    setCategory(undefined);
+    setEditingProfile(false);
+    setTopic(null);
+    go(notice.kind === 'message' ? 'messages' : notice.role === 'provider' ? 'offers' : 'requests');
+    setNotification(null);
+  };
+  const push = usePush(profile?.id === session?.user.id ? profile?.id : undefined, language, openNotice);
+  const signOut = () => void logout().catch(() => Alert.alert(t.error));
   const login = async () => {
     if (!supabase || busy) return;
     if (!email.trim() || !password) {
@@ -442,7 +454,7 @@ function Main() {
             <>
               <Text style={styles.body}>{t.error}</Text>
               <Button label={t.retry} onPress={() => void loadProfile(session.user.id)} />
-              <Button label={t.signOut} onPress={() => void supabase?.auth.signOut()} />
+              <Button label={t.signOut} onPress={signOut} />
             </>
           ) : (
             <ActivityIndicator color="#2e6150" />
@@ -454,19 +466,7 @@ function Main() {
             <Pressable
               accessibilityRole="button"
               style={styles.notice}
-              onPress={() => {
-                setRole(notification.role);
-                setCategory(undefined);
-                setEditingProfile(false);
-                go(
-                  notification.kind === 'message'
-                    ? 'messages'
-                    : notification.role === 'provider'
-                      ? 'offers'
-                      : 'requests',
-                );
-                setNotification(null);
-              }}
+              onPress={() => openNotice(notification)}
             >
               <Text style={styles.noticeText}>{notificationText[language][notification.kind]}</Text>
             </Pressable>
@@ -536,6 +536,7 @@ function Main() {
                         {t.role}: {role === 'provider' ? t.provider : t.customer}
                       </Text>
                     </View>
+                    <PushControl lang={language} push={push} />
                     <Button label={text(language).profile} onPress={() => setEditingProfile(true)} />
                     <Pressable
                       style={styles.secondary}
@@ -567,9 +568,16 @@ function Main() {
                     >
                       <Text style={styles.secondaryText}>{ui.center[language]}</Text>
                     </Pressable>
-                    <Pressable style={styles.secondary} onPress={() => void supabase?.auth.signOut()}>
+                    <Pressable style={styles.secondary} onPress={signOut}>
                       <Text style={styles.secondaryText}>{t.signOut}</Text>
                     </Pressable>
+                    <EraseControl
+                      key={profile.id}
+                      lang={language}
+                      user={profile.id}
+                      email={session.user.email}
+                      admin={profile.role === 'admin'}
+                    />
                   </ScrollView>
                 ))}
             </View>
