@@ -17,7 +17,7 @@ export const faq: Question[] = [
     body: local(
       "Da. Ostavite dijeljenje broja isključeno i nemojte unositi broj u opis ili fotografije. Nakon ponude možete pisati majstoru.",
       "Evet. İlanda telefon paylaşımını kapalı bırakın. Açıklamaya ve fotoğraflara numaranızı eklemeyin. Teklif geldiğinde uygulamadan yazabilirsiniz.",
-      "Yes. Leave phone sharing off and keep the number out of photos and descriptions. You can chat once an offer arrives.",
+      "Yes. Leave the option to share your phone number off. Keep it out of photos and descriptions. You can chat once an offer arrives.",
       "Да. Оставьте показ номера выключенным и не указывайте его в описании или на фото. После предложения можно общаться в чате."),
   },
   { group: 'customer',
@@ -292,7 +292,7 @@ export const documents: Record<Exclude<Topic, 'help'>, Entry[]> = {
       title: local("Prigovor na radove", "Hizmetle ilgili şikâyet", "Work complaints", "Претензии по работе"),
       body: local(
         "Pošaljite trgovcu pisani prigovor sa datumom, opisom posla, dokazom i traženim rješenjem. Sačuvajte kopiju. Za potrošačke prigovore iz člana 29 Zakona o zaštiti potrošača trgovac odgovara pisano bez odlaganja, najkasnije osam dana od prijema. Ne čekajte otvaranje podrške platforme.",
-        "Ticari sağlayıcıya tarih, iş tanımı, kanıt ve istediğiniz çözümü içeren yazılı itiraz iletin. Kopyasını saklayın. Karadağ Tüketicinin Korunması Kanunu’nun 29. maddesi kapsamındaki itirazlara satıcı gecikmeden, en geç teslimden itibaren sekiz gün içinde yazılı yanıt verir. Platform desteğinin açılmasını beklemeyin.",
+        "Ticari sağlayıcıya tarih, iş tanımı, kanıt ve istediğiniz çözümü içeren yazılı itiraz iletin. Kopyasını saklayın. Karadağ Tüketicinin Korunması Kanunu’nun 29. maddesi kapsamındaki itirazlara satıcı gecikmeden, en geç itirazın kendisine ulaşmasından itibaren sekiz gün içinde yazılı yanıt verir. Platform desteğinin açılmasını beklemeyin.",
         "Give the trader a written complaint with the date, job, evidence and remedy sought. Keep a copy. For complaints under Article 29 of Montenegro’s Consumer Protection Law, the trader must answer in writing without delay and within eight days of receipt. Do not wait for platform support to open.",
         "Направьте предпринимателю письменную претензию с датой, описанием работ, доказательствами и требованием. Сохраните копию. По статье 29 Закона Черногории о защите потребителей ответ на такие претензии даётся письменно без промедления, не позднее восьми дней после получения. Не ждите запуска поддержки."),
     },
