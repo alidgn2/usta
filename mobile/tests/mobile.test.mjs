@@ -1,3 +1,4 @@
+import { pushDecision } from '../src/pushPolicy.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { localDay, preferredDate } from '../src/dates.ts';
@@ -51,4 +52,13 @@ test('FAQ search handles accents, multiple words and role scope', () => {
   assert.ok(matches('Zasto', 'provider', 'cnr').length);
   assert.ok(matches('предложение', 'provider', 'ru').length);
   assert.ok(matches('share phone', 'all', 'en').length);
+});
+
+test('first sign in requests push access and later respects device or user choices', () => {
+  assert.equal(pushDecision(null, undefined, false, true), 'ask');
+  assert.equal(pushDecision('off', undefined, true, true), 'off');
+  assert.equal(pushDecision('denied', undefined, false, true), 'settings');
+  assert.equal(pushDecision('denied', true, false, true), 'ask');
+  assert.equal(pushDecision('denied', true, false, false), 'settings');
+  assert.equal(pushDecision('on', undefined, true, true), 'register');
 });

@@ -55,7 +55,7 @@ try {
  create table public.provider_verification_documents(provider_id uuid references public.user_profiles(id) on delete cascade);
  create table public.service_requests(id uuid primary key,customer_id uuid references public.user_profiles(id) on delete cascade);
  create table public.offers(id uuid primary key,request_id uuid references public.service_requests(id),provider_id uuid references public.user_profiles(id) on delete cascade,status text);
- create table public.messages(id uuid primary key default gen_random_uuid(),thread_id text,sender_id uuid references public.user_profiles(id) on delete cascade,text text);
+ create table public.messages(id uuid primary key default gen_random_uuid(),thread_id text,sender_id uuid references public.user_profiles(id) on delete cascade,text text,created_at timestamptz not null default now());
  create table public.reviews(id uuid primary key,customer_id uuid,provider_id uuid);
  create table public.payment_records(id uuid primary key,provider_id uuid);
  create table public.complaints(id uuid primary key,filed_by uuid,against_user_id uuid);
@@ -185,6 +185,47 @@ try {
   await sql('set role anon');
   await assert.rejects(erase('status'));
   await assert.rejects(claim());
+  await sql('reset role');
+  await migration('20261214010000_mobile_message_receipts');
+  await migration('20261214011000_test_own_push');
+  await sql('set role anon');
+  const inbox = () => query('select * from public.priskoci_mobile_inbox()');
+  const probe = () => first('select public.priskoci_test_push() as ok');
+  const read = (id) => query('select public.priskoci_read_through($1,$2)', [offer, id]);
+  await assert.rejects(inbox());
+  await assert.rejects(probe());
+  await login(customer);
+  assert.equal((await inbox())[0].unread, 0);
+  await assert.rejects(probe(), /Enable notifications first/);
+  await sql('reset role');
+  const send = () =>
+    first("insert into public.messages(thread_id,sender_id,text) values($1,$2,'fresh') returning id", [
+      offer, provider,
+    ]);
+  const a = await send();
+  await sql('select pg_sleep(0.005)');
+  const b = await send();
+  await login(provider);
+  assert.equal((await inbox())[0].unread, 0);
+  await login(admin);
+  assert.deepEqual(await inbox(), []);
+  await read(b.id);
+  await assert.rejects(query('select * from public.priskoci_read_cursors'));
+  await login(customer);
+  const [row] = await inbox();
+  assert.equal(row.unread, 2);
+  assert.equal(row.preview, 'fresh');
+  await read(a.id);
+  assert.equal((await inbox())[0].unread, 1);
+  await read(b.id);
+  await read(a.id);
+  assert.equal((await inbox())[0].unread, 0);
+  const target = await register(token);
+  assert.equal((await probe()).ok, true);
+  assert.equal((await probe()).ok, false);
+  await sql('reset role');
+  assert.equal((await claim()).device_id, target);
+  console.log('Passed: private read cursors, historical messages, personal push and rate limit.');
   console.log(
     'Passed: role signup, opt-in, private routing, receipts, logout, isolated deletion, MFA, review, protected history.',
   );

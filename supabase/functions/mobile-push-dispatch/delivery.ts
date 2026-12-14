@@ -4,16 +4,32 @@ export type Job = {
   token: string;
   claim_token: string;
   language: string;
-  kind: 'offer' | 'message';
+  kind: 'offer' | 'message' | 'test';
   panel: 'customer' | 'provider';
   ticket: string | null;
 };
 type Result = { status?: string; id?: string; details?: { error?: string } };
 const labels: Record<string, Record<Job['kind'], string>> = {
-  tr: { message: 'Yeni bir mesajınız var.', offer: 'Tekliflerinizde güncelleme var.' },
-  en: { message: 'You have a new message.', offer: 'There is an update to your offers.' },
-  cnr: { message: 'Imate novu poruku.', offer: 'Imate novosti o ponudama.' },
-  ru: { message: 'У вас новое сообщение.', offer: 'Есть обновления предложений.' },
+  tr: {
+    test: 'Bildirimler çalışıyor. Bu bir test bildirimidir.',
+    message: 'Yeni bir mesajınız var.',
+    offer: 'Tekliflerinizde güncelleme var.',
+  },
+  en: {
+    test: 'Notifications are working. This is a test.',
+    message: 'You have a new message.',
+    offer: 'There is an update to your offers.',
+  },
+  cnr: {
+    test: 'Obavještenja rade. Ovo je probno obavještenje.',
+    message: 'Imate novu poruku.',
+    offer: 'Imate novosti o ponudama.',
+  },
+  ru: {
+    test: 'Уведомления работают. Это тест.',
+    message: 'У вас новое сообщение.',
+    offer: 'Есть обновления предложений.',
+  },
 };
 export function payload(j: Job) {
   return {
@@ -21,6 +37,7 @@ export function payload(j: Job) {
     title: 'PRISKOČI',
     body: (labels[j.language] ?? labels.cnr)[j.kind],
     channelId: 'default',
+    priority: 'high',
     sound: 'default',
     ttl: 3600,
     data: { kind: j.kind, role: j.panel, device: j.device_id },

@@ -8,7 +8,7 @@ This is an initial development version, not a production or store release. It in
 
 The customer dashboard opens the request form with the selected service. Professionals start on matching jobs. The app and the website use the same four-language FAQ and provisional notices in ../src/help. Metro also reads the site's service images from ../public/services. Keep those two directories when building. The PNG navigation icons are rendered from Lucide. Their licence is in assets/LICENCE-lucide.txt.
 
-Run npm test for the date, help, device registration, push queue and account history checks. Run npm run typecheck separately. Test both roles with two consenting test accounts before release. Check switching threads on a slow connection, denied photo access, duplicate offers, withdrawal, completed chats, keyboard resizing and non-Latin labels.
+Run npm test for date, help, notification permissions, device registration, push delivery, private unread counts and account history checks. Run npm run typecheck separately. Test both roles with two consenting test accounts before release. Check switching threads on a slow connection, denied photo access, duplicate offers, withdrawal, completed chats, keyboard resizing and non-Latin labels.
 
 Android and iOS use me.priskoci.app. Firebase Android registration is in priskoci-3c800. For local Android builds use the ignored mobile/google-services.json, or provide the file path as GOOGLE_SERVICES_JSON in the build environment. This is client configuration only. Keep Firebase service account credentials outside the app, repository and client environment. The preview uses Expo FCM v1 with a messaging-only Google service account. Analytics was not enabled during setup.
 
@@ -20,7 +20,9 @@ The app defaults to the same public Supabase client settings used by the web app
 
 Run `npm start`, then launch a compatible Android emulator or scan the Expo QR code with a physical device. An Expo account may be required in both Expo Go and the CLI for iOS previews. The Android SDK and emulator must be installed. iOS simulator builds require macOS and Xcode; an iPhone or a remote macOS build service can be used for later device testing.
 
-Email confirmation and password recovery currently return to the website; mobile deep links require explicit configuration. Android preview builds allow opt-in push under Profile. Expo Go does not support this workflow. The app registers only on opt-in and refreshes an active installation when returning to the foreground. Signing out deactivates this session. iOS stays unavailable until the Apple team, APNs credentials and entitlements are configured and extra.apnsReady is enabled for an iOS build.
+Email confirmation and password recovery currently return to the website; mobile deep links require explicit configuration. Android preview builds request notification permission after sign-in. Profile lets users retry, opt out or queue one test per minute on the current device. Expo Go does not support this workflow. The app registers only on opt-in and refreshes an active installation when returning to the foreground. Signing out deactivates this session. iOS stays unavailable until the Apple team, APNs credentials and entitlements are configured and extra.apnsReady is enabled for an iOS build.
+
+Mobile conversations store a participant-specific read position per offer. The initial migration starts existing history as read. Opening a chat near the newest message advances only that participant’s position.
 
 The deployed Supabase push workflow uses a session-scoped device table, per-device queue, a 15-second wake schedule and an Edge Function. The endpoint verifies a short-lived HMAC through Vault instead of accepting client JWTs. Deploy only mobile-push-dispatch with --no-verify-jwt. The scheduler SQL targets the PRISKOCI project endpoint explicitly. Check it before installing on another project. No worker credentials belong in the app.
 

@@ -290,12 +290,14 @@ export function TopBar({
 }
 
 export function Tabs({
+  unread,
   role,
   tab,
   lang,
   go,
 }: {
   role: Role;
+  unread: number;
   tab: Tab;
   lang: Language;
   go: (tab: Tab) => void;
@@ -317,10 +319,23 @@ export function Tabs({
             accessibilityRole="tab"
             accessibilityState={{ selected }}
             onPress={() => go(key)}
-            style={({ pressed }) => [k.tab, selected && k.active, pressed && k.pressed]}
+            style={({ pressed }) => [k.tab, selected && { backgroundColor: '#e0efe6' }, pressed && k.pressed]}
           >
-            <Icon name={key} color={selected ? '#fff' : '#486a5e'} size={20} />
-            <Text style={[k.tabText, selected && { color: '#fff' }]} numberOfLines={1} adjustsFontSizeToFit>
+            <View>
+              <Icon name={key} color={selected ? '#163d31' : '#cfdfd5'} size={20} />
+              {key === 'messages' && unread > 0 && (
+                <View style={k.count}>
+                  <Text style={{ fontSize: 10, fontWeight: '800', color: 'white' }}>
+                    {unread > 99 ? '99+' : unread}
+                  </Text>
+                </View>
+              )}
+            </View>
+            <Text
+              style={[k.tabText, selected && { color: '#183c30' }]}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+            >
               {label}
             </Text>
           </Pressable>
@@ -386,14 +401,34 @@ export const k = StyleSheet.create({
     gap: 9,
   },
   brand: { fontSize: 22, fontWeight: '900', letterSpacing: -0.9, flex: 1, color: '#16392f' },
+  count: {
+    position: 'absolute',
+    top: -7,
+    right: -14,
+    minWidth: 18,
+    height: 18,
+    borderRadius: 12,
+    paddingHorizontal: 4,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#ae4527',
+    borderColor: 'white',
+    borderWidth: 1,
+  },
   nav: {
     flexDirection: 'row',
-    backgroundColor: 'white',
-    borderTopWidth: 1,
-    borderColor: '#dbe8e2',
-    paddingHorizontal: 7,
-    paddingVertical: 7,
+    marginHorizontal: 10,
+    marginBottom: 7,
+    marginTop: 5,
+    padding: 6,
     gap: 2,
+    backgroundColor: '#163e33',
+    borderRadius: 30,
+    shadowColor: '#15382b',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.16,
+    shadowRadius: 10,
+    elevation: 5,
   },
   tab: {
     flex: 1,
@@ -402,10 +437,10 @@ export const k = StyleSheet.create({
     gap: 4,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 17,
+    borderRadius: 24,
   },
   active: { backgroundColor: '#245443' },
-  tabText: { fontSize: 12, fontWeight: '600', color: '#47665c' },
+  tabText: { fontSize: 11, fontWeight: '600', color: '#deede4' },
   backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(10,32,27,0.38)' },
   sheet: {
     backgroundColor: '#fff',
@@ -414,21 +449,25 @@ export const k = StyleSheet.create({
     maxHeight: '89%',
     overflow: 'hidden',
   },
-  welcome: { flexGrow: 1, backgroundColor: '#fff' },
-  cover: { width: '100%', aspectRatio: 1.45, maxHeight: 345 },
+  welcome: { flexGrow: 1, backgroundColor: '#f6f8f4', padding: 13 },
+  cover: { width: '100%', aspectRatio: 1.36, maxHeight: 345, borderRadius: 27 },
   panel: {
     backgroundColor: 'white',
     padding: 24,
-    borderTopLeftRadius: 30,
-    borderTopRightRadius: 30,
-    marginTop: -25,
+    borderRadius: 28,
+    marginTop: -22,
+    shadowColor: '#244d3d',
+    shadowOffset: { width: 0, height: 5 },
+    shadowOpacity: 0.08,
+    shadowRadius: 10,
+    elevation: 3,
     alignSelf: 'center',
     width: '100%',
     maxWidth: 620,
   },
   heroTitle: {
     color: '#15392d',
-    fontSize: 35,
+    fontSize: 32,
     lineHeight: 41,
     fontWeight: '800',
     letterSpacing: -1.1,
@@ -436,7 +475,7 @@ export const k = StyleSheet.create({
   },
   action: {
     minHeight: 54,
-    borderRadius: 16,
+    borderRadius: 26,
     backgroundColor: '#245443',
     flexDirection: 'row',
     alignItems: 'center',
@@ -448,7 +487,7 @@ export const k = StyleSheet.create({
     color: '#25533f',
     fontWeight: '800',
     fontSize: 13,
-    backgroundColor: '#e5f0ea',
+    backgroundColor: '#f6ead9',
     padding: 8,
     borderRadius: 11,
     overflow: 'hidden',

@@ -51,3 +51,11 @@ test('temporary errors and missing receipts are retried', async () => {
     ['retry', 'retry'],
   );
 });
+
+test('personal checks use the Android channel and localised test copy', () => {
+  const sample = payload({ ...base, kind: 'test' });
+  assert.equal(sample.data.kind, 'test');
+  assert.match(sample.body, /test bildirimi/);
+  assert.equal(sample.priority, 'high');
+  assert.equal(sample.channelId, 'default');
+});

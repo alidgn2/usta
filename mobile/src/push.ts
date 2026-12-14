@@ -1,3 +1,5 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { pushDecision } from './pushPolicy';
 import Constants, { ExecutionEnvironment } from 'expo-constants';
 import { useEffect, useRef, useState } from 'react';
 import { AppState, Platform } from 'react-native';
@@ -39,6 +41,7 @@ export function usePush(user: string | undefined, lang: Language, open: (notice:
       setState(supported ? 'off' : 'setup');
       return;
     }
+    const storageKey = 'priskoci:push:' + user;
     let live = true;
     let subscription: { remove(): void } | undefined, response: { remove(): void } | undefined;
     let installation: string | null = null;
@@ -53,33 +56,52 @@ export function usePush(user: string | undefined, lang: Language, open: (notice:
           if (result.error) throw result.error;
           installation = null;
         };
-        if (enabled === false) {
+        const choice = await AsyncStorage.getItem(storageKey);
+        if (enabled === false || (enabled === undefined && choice === 'off')) {
           await disable();
-          if (live) setState('off');
-          return;
-        }
-        const status = await db.rpc('priskoci_push_status');
-        if (status.error) throw status.error;
-        installation = status.data;
-        if (!installation && !enabled) {
+          await AsyncStorage.setItem(storageKey, 'off');
           if (live) setState('off');
           return;
         }
         const api = await import('expo-notifications');
-        if (Platform.OS === 'android')
+        if (!live) return;
+        if (Platform.OS === 'android') {
           await api.setNotificationChannelAsync('default', {
             name: 'PRISKOČI',
-            importance: api.AndroidImportance.DEFAULT,
+            importance: api.AndroidImportance.HIGH,
+            sound: 'default',
+            vibrationPattern: [0, 200, 100, 200],
           });
+        }
+        api.setNotificationHandler({
+          handleNotification: async (notification) => ({
+            shouldPlaySound: notification.request.content.data?.kind === 'test',
+            shouldShowBanner: notification.request.content.data?.kind === 'test',
+            shouldShowList: true,
+            shouldSetBadge: false,
+          }),
+        });
         let permission = await api.getPermissionsAsync();
-        if (enabled && permission.canAskAgain && !permission.granted)
+        const decision = pushDecision(choice, enabled, permission.granted, permission.canAskAgain);
+        if (live && decision === 'ask' && AppState.currentState === 'active') {
           permission = await api.requestPermissionsAsync();
+        }
         if (!permission.granted) {
-          if (installation) await disable();
-          if (live) setState('denied');
+          if (!live) return;
+          if (decision === 'ask' && permission.status === 'undetermined') return;
+          await AsyncStorage.setItem(storageKey, 'denied');
+          setState('denied');
+          await disable();
           return;
         }
-        const token = (await api.getExpoPushTokenAsync({ projectId })).data;
+        await AsyncStorage.setItem(storageKey, 'on');
+        let timeout: ReturnType<typeof setTimeout> | undefined;
+        const token = await Promise.race([
+          api.getExpoPushTokenAsync({ projectId }).then((value) => value.data),
+          new Promise<never>((_, reject) => {
+            timeout = setTimeout(() => reject(new Error('Registration timeout')), 18000);
+          }),
+        ]).finally(() => clearTimeout(timeout));
         if (!live || (await db.auth.getSession()).data.session?.user.id !== user) return;
         const reg = await db.rpc('priskoci_register_push', {
           p_token: token,

@@ -1,3 +1,4 @@
+import { useInbox, ChatRow, stamp, unreadText } from './Inbox';
 import { PushControl, EraseControl } from './AccountControls';
 import { logout, usePush, type Notice } from './push';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -8,6 +9,7 @@ import { ui, type Topic } from '../../src/help/topics';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  AppState,
   Alert,
   BackHandler,
   FlatList,
@@ -205,6 +207,8 @@ function Main() {
   const [authMode, setAuthMode] = useState<'welcome' | 'signin' | 'signup' | 'forgot'>('welcome');
   const [editingProfile, setEditingProfile] = useState(false);
   const [notification, setNotification] = useState<{ kind: 'message' | 'offer'; role: Role } | null>(null);
+  const inbox = useInbox(session?.user.id);
+  const refreshInbox = inbox.refresh;
   const [logoUrl, setLogoUrl] = useState<string | null>(null);
   const [profileRevision, setProfileRevision] = useState(0);
 
@@ -302,6 +306,7 @@ function Main() {
     const channel = client
       .channel(`mobile-notifications-${id}`)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, async (event) => {
+        void refreshInbox();
         if (event.new.sender_id === id) return;
         const seq = ++eventId;
         // A person may have two panels. Resolve offer and legacy request threads
@@ -327,7 +332,7 @@ function Main() {
       live = false;
       void client.removeChannel(channel);
     };
-  }, [session?.user.id]);
+  }, [session?.user.id, refreshInbox]);
   useEffect(() => {
     let active = true;
     if (!supabase || !profile || role !== 'provider') {
@@ -462,15 +467,17 @@ function Main() {
         </View>
       ) : (
         <>
-          {notification && (
-            <Pressable
-              accessibilityRole="button"
-              style={styles.notice}
-              onPress={() => openNotice(notification)}
-            >
-              <Text style={styles.noticeText}>{notificationText[language][notification.kind]}</Text>
-            </Pressable>
-          )}
+          {notification &&
+            (notification.kind === 'offer' ||
+              (notification.role !== role && inbox.total(notification.role) > 0)) && (
+              <Pressable
+                accessibilityRole="button"
+                style={styles.notice}
+                onPress={() => openNotice(notification)}
+              >
+                <Text style={styles.noticeText}>{notificationText[language][notification.kind]}</Text>
+              </Pressable>
+            )}
           <Scene page={role + tab}>
             <View style={styles.content}>
               {tab === 'home' && (
@@ -507,7 +514,14 @@ function Main() {
               {tab === 'offers' && role === 'provider' && <SentOffers userId={profile.id} lang={language} />}
               {tab === 'reviews' && role === 'customer' && <Reviews userId={profile.id} lang={language} />}
               {tab === 'messages' && (
-                <Conversations key={`${role}-${profile.id}`} role={role} userId={profile.id} t={t} />
+                <Conversations
+                  inbox={inbox}
+                  lang={language}
+                  key={`${role}-${profile.id}`}
+                  role={role}
+                  userId={profile.id}
+                  t={t}
+                />
               )}
               {tab === 'profile' &&
                 (editingProfile ? (
@@ -524,17 +538,47 @@ function Main() {
                 ) : (
                   <ScrollView contentContainerStyle={{ paddingBottom: 24 }}>
                     <Text style={styles.title}>{t.profile}</Text>
-                    <View style={styles.card}>
-                      {logoUrl && (
+                    <View
+                      style={[
+                        k.row,
+                        {
+                          backgroundColor: '#194637',
+                          borderRadius: 24,
+                          padding: 18,
+                          marginBottom: 10,
+                          gap: 15,
+                        },
+                      ]}
+                    >
+                      {logoUrl ? (
                         <Image
                           source={{ uri: logoUrl }}
-                          style={{ width: 64, height: 64, borderRadius: 32, marginBottom: 10 }}
+                          style={{ width: 64, height: 64, borderRadius: 32 }}
                         />
+                      ) : (
+                        <View
+                          style={{
+                            width: 60,
+                            height: 60,
+                            borderRadius: 30,
+                            backgroundColor: '#f6eadb',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                          }}
+                        >
+                          <Text style={{ fontWeight: '800', fontSize: 23, color: '#854527' }}>
+                            {profile.name.trim().slice(0, 1).toUpperCase()}
+                          </Text>
+                        </View>
                       )}
-                      <Text style={styles.cardTitle}>{profile.name}</Text>
-                      <Text style={styles.muted}>
-                        {t.role}: {role === 'provider' ? t.provider : t.customer}
-                      </Text>
+                      <View style={{ flex: 1, gap: 6 }}>
+                        <Text style={{ color: 'white', fontWeight: '800', fontSize: 20 }}>
+                          {profile.name}
+                        </Text>
+                        <Text style={{ fontSize: 14, color: '#c0dfd0' }}>
+                          {role === 'provider' ? t.provider : t.customer}
+                        </Text>
+                      </View>
                     </View>
                     <PushControl lang={language} push={push} />
                     <Button label={text(language).profile} onPress={() => setEditingProfile(true)} />
@@ -582,7 +626,7 @@ function Main() {
                 ))}
             </View>
           </Scene>
-          <Tabs lang={language} role={role} tab={tab} go={go} />
+          <Tabs unread={inbox.total(role)} lang={language} role={role} tab={tab} go={go} />
         </>
       )}
     </SafeAreaView>
@@ -590,7 +634,19 @@ function Main() {
 }
 
 type Translation = (typeof words)[Language];
-function Conversations({ role, userId, t }: { role: Role; userId: string; t: Translation }) {
+function Conversations({
+  role,
+  userId,
+  t,
+  inbox,
+  lang,
+}: {
+  inbox: ReturnType<typeof useInbox>;
+  lang: Language;
+  role: Role;
+  userId: string;
+  t: Translation;
+}) {
   const [threads, setThreads] = useState<Thread[]>([]);
   const [selected, setSelected] = useState<Thread | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
@@ -605,6 +661,27 @@ function Conversations({ role, userId, t }: { role: Role; userId: string; t: Tra
   const version = useRef(0);
   const chatId = useRef<string | null>(null);
   const activeThread = selected?.offer_id;
+  const last = messages[messages.length - 1]?.id;
+  const unread = activeThread ? inbox.rows[activeThread]?.unread : 0;
+  const mark = inbox.read;
+  const visible = useCallback(() => {
+    if (activeThread && chatId.current === activeThread && last && nearBottom.current && unread)
+      void mark(activeThread, last);
+  }, [activeThread, last, mark, unread]);
+  useEffect(() => {
+    const frame = requestAnimationFrame(visible);
+    const listener = AppState.addEventListener('change', (v) => {
+      if (v === 'active') visible();
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      listener.remove();
+    };
+  }, [visible]);
+  const sorted = [...threads].sort((a, b) =>
+    (inbox.rows[b.offer_id]?.sent_at ?? '').localeCompare(inbox.rows[a.offer_id]?.sent_at ?? ''),
+  );
+  const count = inbox.total(role);
   const openThread = useCallback((thread: Thread | null) => {
     version.current++;
     chatId.current = thread?.offer_id ?? null;
@@ -764,7 +841,9 @@ function Conversations({ role, userId, t }: { role: Role; userId: string; t: Tra
             contentContainerStyle={styles.chatContent}
             onScroll={(event) => {
               const { contentOffset, contentSize, layoutMeasurement } = event.nativeEvent;
+              const wasNear = nearBottom.current;
               nearBottom.current = contentSize.height - contentOffset.y - layoutMeasurement.height < 100;
+              if (!wasNear && nearBottom.current) visible();
             }}
             scrollEventThrottle={100}
             onLayout={() => {
@@ -794,6 +873,16 @@ function Conversations({ role, userId, t }: { role: Role; userId: string; t: Tra
                 <Text style={message.sender_id === userId ? styles.mineText : styles.body}>
                   {message.text}
                 </Text>
+                <Text
+                  style={{
+                    alignSelf: 'flex-end',
+                    marginTop: 4,
+                    fontSize: 11,
+                    color: message.sender_id === userId ? '#d2e9dd' : '#527362',
+                  }}
+                >
+                  {stamp(message.created_at, lang)}
+                </Text>
               </View>
             ))}
           </ScrollView>
@@ -822,7 +911,16 @@ function Conversations({ role, userId, t }: { role: Role; userId: string; t: Tra
         </>
       ) : (
         <>
-          <Text style={styles.title}>{t.messages}</Text>
+          <View style={[k.row, { justifyContent: 'space-between', marginBottom: 16 }]}>
+            <Text style={styles.title}>{t.messages}</Text>
+            {count > 0 && (
+              <View style={[k.chip, { minHeight: 32 }]}>
+                <Text style={k.label}>
+                  {unreadText[lang]} · {count}
+                </Text>
+              </View>
+            )}
+          </View>
           {failed ? (
             <>
               <Text style={styles.error}>{t.error}</Text>
@@ -830,20 +928,18 @@ function Conversations({ role, userId, t }: { role: Role; userId: string; t: Tra
             </>
           ) : (
             <FlatList
-              data={threads}
+              data={sorted}
               keyExtractor={(item) => item.offer_id}
               ListEmptyComponent={<Text style={styles.muted}>{t.noChats}</Text>}
               renderItem={({ item }) => (
-                <Pressable style={styles.card} accessibilityRole="button" onPress={() => openThread(item)}>
-                  {logos[item.offer_id] && (
-                    <Image
-                      source={{ uri: logos[item.offer_id] }}
-                      style={{ width: 44, height: 44, borderRadius: 22, marginBottom: 8 }}
-                    />
-                  )}
-                  <Text style={styles.cardTitle}>{item.other_name}</Text>
-                  <Text style={styles.muted}>{item.request_title}</Text>
-                </Pressable>
+                <ChatRow
+                  lang={lang}
+                  name={item.other_name}
+                  title={item.request_title}
+                  info={inbox.rows[item.offer_id]}
+                  logo={logos[item.offer_id]}
+                  open={() => openThread(item)}
+                />
               )}
             />
           )}
@@ -867,17 +963,17 @@ function Button({ label, onPress, disabled }: { label: string; onPress: () => vo
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#f7faf8' },
+  safe: { flex: 1, backgroundColor: '#f6f8f4' },
   fill: { flex: 1 },
   notice: { backgroundColor: '#d9ebe1', padding: 12 },
   noticeText: { color: '#173d31', fontWeight: '700', textAlign: 'center' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
   auth: { padding: 24, flexGrow: 1, justifyContent: 'center' },
-  content: { flex: 1, padding: 20 },
+  content: { flex: 1, paddingHorizontal: 17, paddingTop: 19, paddingBottom: 4 },
   kicker: { color: '#568c74', fontSize: 12, fontWeight: '700', letterSpacing: 2, marginBottom: 8 },
-  title: { color: '#173d31', fontSize: 28, fontWeight: '800', marginBottom: 12 },
+  title: { color: '#173d31', letterSpacing: -0.9, fontSize: 28, fontWeight: '800', marginBottom: 12 },
   muted: { color: '#466658', fontSize: 14, lineHeight: 21 },
-  body: { color: '#234b3e', fontSize: 15, lineHeight: 22, marginTop: 8 },
+  body: { color: '#234b3e', fontSize: 15, lineHeight: 22 },
   label: { color: '#234b3e', fontWeight: '600', marginTop: 18, marginBottom: 7 },
   input: {
     backgroundColor: '#fff',
@@ -891,8 +987,8 @@ const styles = StyleSheet.create({
   button: {
     marginTop: 20,
     minHeight: 50,
-    borderRadius: 12,
-    backgroundColor: '#2e6150',
+    borderRadius: 18,
+    backgroundColor: '#245443',
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: 16,
@@ -922,11 +1018,11 @@ const styles = StyleSheet.create({
   error: { color: '#a33131', marginVertical: 8 },
   chat: { flex: 1, marginTop: 14 },
   chatContent: { gap: 8, paddingVertical: 8 },
-  bubble: { borderRadius: 14, padding: 12, maxWidth: '85%' },
-  mine: { backgroundColor: '#2e6150', alignSelf: 'flex-end' },
-  theirs: { backgroundColor: '#e5f0ea', alignSelf: 'flex-start' },
+  bubble: { borderRadius: 19, paddingHorizontal: 15, paddingVertical: 10, maxWidth: '85%' },
+  mine: { backgroundColor: '#245443', borderBottomRightRadius: 5, alignSelf: 'flex-end' },
+  theirs: { backgroundColor: '#e2f0e8', borderBottomLeftRadius: 5, alignSelf: 'flex-start' },
   mineText: { color: '#fff', fontSize: 15 },
   composer: { flexDirection: 'row', gap: 8, marginTop: 8 },
-  messageInput: { flex: 1 },
-  send: { backgroundColor: '#2e6150', paddingHorizontal: 15, borderRadius: 12, justifyContent: 'center' },
+  messageInput: { flex: 1, borderRadius: 24 },
+  send: { backgroundColor: '#2e6150', paddingHorizontal: 18, borderRadius: 24, justifyContent: 'center' },
 });

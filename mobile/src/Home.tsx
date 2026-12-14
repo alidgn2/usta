@@ -38,7 +38,11 @@ export function Overview({
       return;
     }
     setFailed(false);
-    setTotal(data.length);
+    setTotal(
+      role === 'customer'
+        ? data.filter((row) => row.status === 'open' || row.status === 'in_progress').length
+        : data.length,
+    );
     setAccepted(data.filter((row) => row.status === (role === 'customer' ? 'completed' : 'accepted')).length);
   }, [role, userId]);
   useEffect(() => {
@@ -53,8 +57,21 @@ export function Overview({
       {customer ? (
         <View style={s.feature}>
           <Image style={s.featurePhoto} source={serviceImages.painting} />
-          <View style={{ padding: 18, gap: 12 }}>
-            <Text style={[k.heading, { color: 'white', fontSize: 23 }]}>{copy[lang].choose}</Text>
+          <View
+            style={{
+              flex: 1,
+              paddingLeft: 18,
+              paddingRight: 8,
+              paddingVertical: 22,
+              gap: 18,
+              justifyContent: 'center',
+            }}
+          >
+            <Text
+              style={[k.heading, { color: '#fbfcf6', fontSize: 22, letterSpacing: -0.65, lineHeight: 27 }]}
+            >
+              {copy[lang].choose}
+            </Text>
             <Pressable
               accessibilityRole="button"
               onPress={() => create('plumbing')}
@@ -69,9 +86,22 @@ export function Overview({
         <Pressable
           accessibilityRole="button"
           onPress={() => navigate('requests')}
-          style={[k.action, { marginTop: 8 }]}
+          style={[
+            k.action,
+            {
+              marginTop: 8,
+              borderRadius: 22,
+              overflow: 'hidden',
+              justifyContent: 'space-between',
+              paddingRight: 18,
+            },
+          ]}
         >
-          <Text style={k.actionText}>{t.viewRequests}</Text>
+          <Image
+            source={serviceImages.carpentry}
+            style={{ width: 98, height: 105, borderTopRightRadius: 50, borderBottomRightRadius: 50 }}
+          />
+          <Text style={[k.actionText, { flex: 1 }]}>{t.viewRequests}</Text>
           <Icon name="arrow" color="white" />
         </Pressable>
       )}
@@ -84,10 +114,23 @@ export function Overview({
                 key={key}
                 accessibilityRole="button"
                 onPress={() => create(key)}
-                style={({ pressed }) => [{ width: 114 }, pressed && k.pressed]}
+                style={({ pressed }) => [
+                  {
+                    width: 116,
+                    padding: 5,
+                    paddingBottom: 12,
+                    backgroundColor: 'white',
+                    borderWidth: 1,
+                    borderColor: '#e2eae4',
+                    borderRadius: 21,
+                  },
+                  pressed && k.pressed,
+                ]}
               >
-                <Image source={serviceImages[key]} style={{ width: 114, height: 86, borderRadius: 16 }} />
-                <Text style={[k.label, { fontSize: 13, marginTop: 8 }]}>{categoryLabel(lang, key)}</Text>
+                <Image source={serviceImages[key]} style={{ width: 104, height: 90, borderRadius: 16 }} />
+                <Text style={[k.label, { fontSize: 13, marginTop: 9, textAlign: 'center' }]}>
+                  {categoryLabel(lang, key)}
+                </Text>
               </Pressable>
             ))}
           </ScrollView>
@@ -104,11 +147,13 @@ export function Overview({
           style={({ pressed }) => [s.stats, pressed && k.pressed]}
         >
           <View style={s.stat}>
+            <Icon name={customer ? 'requests' : 'offers'} size={19} />
             <Text style={s.number}>{total ?? '…'}</Text>
             <Text style={s.subtitle}>{customer ? t.activeRequests : t.sentOffers}</Text>
           </View>
-          <View style={s.stat}>
-            <Text style={s.number}>{accepted ?? '…'}</Text>
+          <View style={[s.stat, { backgroundColor: '#f5e9d9' }]}>
+            <Icon name="check" size={19} color="#99512b" />
+            <Text style={[s.number, { color: '#784526' }]}>{accepted ?? '…'}</Text>
             <Text style={s.subtitle}>{customer ? t.completed : t.acceptedOffers}</Text>
           </View>
         </Pressable>
@@ -187,20 +232,32 @@ export function SentOffers({ userId, lang }: { userId: string; lang: Language })
 
 const s = StyleSheet.create({
   container: { paddingBottom: 24 },
-  feature: { backgroundColor: '#214d3e', borderRadius: 22, overflow: 'hidden', marginTop: 6 },
-  featurePhoto: { width: '100%', height: 140 },
+  feature: {
+    flexDirection: 'row-reverse',
+    backgroundColor: '#1b493b',
+    borderRadius: 26,
+    overflow: 'hidden',
+    marginTop: 6,
+  },
+  featurePhoto: {
+    width: '37%',
+    minHeight: 174,
+    height: '100%',
+    borderTopLeftRadius: 88,
+    borderBottomLeftRadius: 88,
+  },
   cta: {
     alignSelf: 'flex-start',
-    backgroundColor: 'white',
-    borderRadius: 14,
-    paddingHorizontal: 16,
+    backgroundColor: '#f8eddd',
+    borderRadius: 24,
+    paddingHorizontal: 13,
     minHeight: 46,
   },
   kicker: { color: '#568c74', fontSize: 12, fontWeight: '700', letterSpacing: 2, marginBottom: 8 },
   title: { color: '#173d31', fontSize: 27, fontWeight: '800', marginBottom: 10 },
   subtitle: { color: '#456557', fontSize: 14, lineHeight: 21 },
   stats: { flexDirection: 'row', gap: 10, marginTop: 20, marginBottom: 12 },
-  stat: { flex: 1, backgroundColor: '#e5f0ea', borderRadius: 16, padding: 16, minHeight: 100 },
+  stat: { gap: 4, flex: 1, backgroundColor: '#dfefe5', borderRadius: 22, padding: 16, minHeight: 100 },
   number: { fontSize: 28, fontWeight: '800', color: '#173d31' },
   card: {
     padding: 16,

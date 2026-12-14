@@ -1,3 +1,4 @@
+import { local } from '../../src/help/topics';
 import React, { useState, useEffect } from 'react';
 import { Alert, Linking, Pressable, Text, TextInput, Switch, View, ScrollView } from 'react-native';
 import { preferences as c } from './preferences';
@@ -7,6 +8,15 @@ import type { Language } from './translations';
 import type { usePush } from './push';
 
 export function PushControl({ push, lang }: { push: ReturnType<typeof usePush>; lang: Language }) {
+  const [testing, setTesting] = useState(false);
+  const [report, setReport] = useState<'queued' | 'slow' | 'failed'>();
+  const test = async () => {
+    if (!supabase || testing) return;
+    setTesting(true);
+    const { data, error } = await supabase.rpc('priskoci_test_push');
+    setReport(error ? 'failed' : data ? 'queued' : 'slow');
+    setTesting(false);
+  };
   return (
     <View style={{ marginVertical: 14 }}>
       <View style={[k.row, { justifyContent: 'space-between' }]}>
@@ -19,6 +29,47 @@ export function PushControl({ push, lang }: { push: ReturnType<typeof usePush>; 
         />
       </View>
       <Text style={k.body}>{(push.state === 'setup' ? c.setup : c.notes)[lang]}</Text>
+
+      {push.state === 'on' && (
+        <>
+          <Pressable
+            style={[k.touch, { alignSelf: 'flex-start' }]}
+            accessibilityRole="button"
+            onPress={() => void test()}
+            disabled={testing || push.busy}
+          >
+            <Text style={[k.label, { textDecorationLine: 'underline' }]}>
+              {testing
+                ? '…'
+                : local(
+                    'Pošalji test obavještenje',
+                    'Test bildirimi gönder',
+                    'Send a test notification',
+                    'Отправить тестовое уведомление',
+                  )[lang]}
+            </Text>
+          </Pressable>
+          {!!report && (
+            <Text style={k.body}>
+              {report === 'failed'
+                ? c.problem[lang]
+                : report === 'slow'
+                  ? local(
+                      'Sačekajte jedan minut.',
+                      'Bir dakika bekleyin.',
+                      'Please wait a minute.',
+                      'Подождите минуту.',
+                    )[lang]
+                  : local(
+                      'Test je u redu za slanje.',
+                      'Bildirim gönderim sırasına alındı.',
+                      'Test notification queued.',
+                      'Уведомление поставлено в очередь.',
+                    )[lang]}
+            </Text>
+          )}
+        </>
+      )}
       {push.state === 'denied' && (
         <Pressable style={k.touch} accessibilityRole="button" onPress={() => void Linking.openSettings()}>
           <Text style={k.label}>
@@ -27,7 +78,7 @@ export function PushControl({ push, lang }: { push: ReturnType<typeof usePush>; 
         </Pressable>
       )}
       {push.state === 'problem' && (
-        <Pressable style={k.touch} accessibilityRole="button" onPress={() => push.change()}>
+        <Pressable style={k.touch} accessibilityRole="button" onPress={() => push.change(true)}>
           <Text style={k.label}>{c.problem[lang]}</Text>
         </Pressable>
       )}

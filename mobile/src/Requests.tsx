@@ -347,13 +347,28 @@ function JobCard({
   return (
     <View style={s.card}>
       <View style={k.row}>
-        <Image source={serviceImages[item.category]} style={{ width: 54, height: 54, borderRadius: 14 }} />
+        <Image source={serviceImages[item.category]} style={{ width: 62, height: 68, borderRadius: 18 }} />
         <View style={{ flex: 1 }}>
           <Text style={[k.label, { fontSize: 13 }]}>{categoryLabel(lang, item.category)}</Text>
           <Text style={k.heading}>{item.title}</Text>
         </View>
         {item.budget != null && (
-          <Text style={[k.label, { maxWidth: '34%' }]}>€{Number(item.budget).toFixed(2)}</Text>
+          <Text
+            style={[
+              k.label,
+              {
+                maxWidth: '34%',
+                backgroundColor: '#f5e8d8',
+                color: '#854827',
+                paddingVertical: 6,
+                paddingHorizontal: 9,
+                borderRadius: 12,
+                overflow: 'hidden',
+              },
+            ]}
+          >
+            €{Number(item.budget).toFixed(2)}
+          </Text>
         )}
       </View>
       <View style={[k.row, { gap: 5, marginTop: 12 }]}>
@@ -406,10 +421,17 @@ const s = StyleSheet.create({
   title: { fontSize: 26, fontWeight: '800', letterSpacing: -0.8, color: '#173d31' },
   card: {
     padding: 17,
-    borderRadius: 20,
+    borderRadius: 24,
+    shadowColor: '#1e4d3e',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.06,
+    shadowRadius: 7,
+    elevation: 2,
     borderWidth: 1,
     borderColor: '#dceae3',
     backgroundColor: 'white',
-    marginBottom: 12,
+    marginHorizontal: 2,
+    marginTop: 3,
+    marginBottom: 14,
   },
 });
