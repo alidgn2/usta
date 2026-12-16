@@ -200,7 +200,8 @@ try {
   await sql('reset role');
   const send = () =>
     first("insert into public.messages(thread_id,sender_id,text) values($1,$2,'fresh') returning id", [
-      offer, provider,
+      offer,
+      provider,
     ]);
   const a = await send();
   await sql('select pg_sleep(0.005)');
@@ -225,6 +226,33 @@ try {
   assert.equal((await probe()).ok, false);
   await sql('reset role');
   assert.equal((await claim()).device_id, target);
+  await sql(`
+    alter table public.offers add column fee_amount numeric not null default 1.50,
+      add column fee_paid boolean not null default false, add column is_demo boolean not null default false;
+    alter table public.offers alter column id set default gen_random_uuid();
+  `);
+  await migration('20261217000000_free_offers');
+  await sql(`
+    create trigger protect_offer_fields before insert on public.offers for each row execute function public.protect_marketplace_fields();
+    grant usage on schema auth to authenticated;
+    grant insert, select on public.offers to authenticated;
+  `);
+  await login(provider);
+  const freeOffer = (fee) =>
+    first(
+      "insert into public.offers(provider_id,status,fee_amount) values($1,'pending',$2) returning fee_amount::int as amount",
+      [provider, fee],
+    );
+  assert.equal((await freeOffer(1.5)).amount, 0);
+  assert.equal((await freeOffer(0)).amount, 0);
+  await assert.rejects(freeOffer(12), /Protected offer fields/);
+  assert.equal((await first('select public.record_offer_fee_demo($1) as demo', [request])).demo, null);
+  await sql('reset role');
+  assert.equal(
+    (await first('select fee_amount::float as old from public.offers where id=$1', [offer])).old,
+    1.5,
+  );
+  console.log('Passed: no fee on new or legacy clients, historical offers unchanged.');
   console.log('Passed: private read cursors, historical messages, personal push and rate limit.');
   console.log(
     'Passed: role signup, opt-in, private routing, receipts, logout, isolated deletion, MFA, review, protected history.',

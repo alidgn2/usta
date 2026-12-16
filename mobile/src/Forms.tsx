@@ -1,3 +1,7 @@
+import { callbackUrl } from '../../src/help/mailLinks';
+import { adoptSignup, rememberFlow, sendRecovery } from './mail';
+import { signupClient } from './supabase';
+import { useOfferTerms } from '../../src/help/useOfferTerms';
 import { localDay, preferredDate } from './dates';
 import { copy, Icon, k, type Role } from './Kit';
 import { titles, ui, type Topic } from '../../src/help/topics';
@@ -29,7 +33,6 @@ import {
   type Language,
 } from './translations';
 
-const web = 'https://usta-navy.vercel.app/';
 const field = (
   label: string,
   value: string,
@@ -120,27 +123,34 @@ export function AccountForm({
       return;
     }
     setBusy(true);
-    const result =
-      mode === 'signup'
-        ? await supabase.auth.signUp({
-            email: email.trim().toLowerCase(),
-            password,
-            options: {
-              emailRedirectTo: `${web}?auth_callback=signup`,
-              data: { name: name.trim(), role, city, phone: '' },
-            },
-          })
-        : await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(), {
-            redirectTo: `${web}?auth_callback=recovery`,
-          });
-    setBusy(false);
-    if (result.error) {
+    try {
+      const result =
+        mode === 'signup'
+          ? await signupClient.auth.signUp({
+              email: email.trim().toLowerCase(),
+              password,
+              options: {
+                emailRedirectTo: callbackUrl('signup', lang),
+                data: { name: name.trim(), role, city, phone: '' },
+              },
+            })
+          : await sendRecovery(email.trim().toLowerCase(), lang);
+      if (result.error) {
+        Alert.alert(t.error);
+        return;
+      }
+      if (result.data?.session) {
+        await adoptSignup(result.data.session);
+        return;
+      }
+      if (mode === 'signup') await rememberFlow('signup');
+      Alert.alert(t.sent);
+      onBack();
+    } catch {
       Alert.alert(t.error);
-      return;
+    } finally {
+      setBusy(false);
     }
-    if ('session' in result.data && result.data.session) return;
-    Alert.alert(t.sent);
-    onBack();
   };
   return (
     <ScrollView
@@ -363,6 +373,7 @@ export function OfferForm({
   onBack: () => void;
 }) {
   const t = text(lang);
+  const terms = useOfferTerms();
   const [price, setPrice] = useState('');
   const [days, setDays] = useState('1');
   const [message, setMessage] = useState('');
@@ -389,7 +400,7 @@ export function OfferForm({
       estimated_days: duration,
       message: message.trim() || '—',
       fee_paid: false,
-      fee_amount: 1.5,
+      fee_amount: 0,
       is_demo: false,
     });
     setBusy(false);
@@ -408,6 +419,11 @@ export function OfferForm({
         {field(t.price, price, setPrice, { numeric: true })}
         {field(t.days, days, setDays, { numeric: true })}
         {field(t.message, message, setMessage, { multi: true })}
+        <Text
+          style={[k.body, { backgroundColor: '#e6f2eb', color: '#194637', borderRadius: 14, padding: 12 }]}
+        >
+          {terms.detail[lang]}
+        </Text>
         {action(t.send, () => void submit(), busy)}
         {action(t.back, onBack)}
       </ScrollView>
@@ -570,13 +586,14 @@ export function ProfileForm({
     setBusy(true);
     const { error } = await supabase.auth.updateUser(
       { email: email.trim().toLowerCase() },
-      { emailRedirectTo: `${web}?auth_callback=email_change` },
+      { emailRedirectTo: callbackUrl('email_change', lang) },
     );
     setBusy(false);
     if (error) {
       Alert.alert(t.error);
       return;
     }
+    await rememberFlow('email_change');
     setEmail('');
     Alert.alert(t.sent);
   };

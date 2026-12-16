@@ -2,7 +2,7 @@
 
 Separate Expo/React Native application for Android and iOS. It uses the same Supabase project as the web app; it does not embed the website.
 
-This is an initial development version, not a production or store release. It includes customer/provider navigation, account sign-in and sign-up, request creation with images, offers, reviews, provider logo editing and role-specific conversations. It still needs end-to-end testing on actual devices, protected deletion reviews, mobile deep links, end-to-end background notification tests and store policy review.
+This is an initial development version, not a production or store release. It includes customer/provider navigation, account sign-in and sign-up, request creation with images, offers, reviews, provider logo editing and role-specific conversations. It still needs end-to-end testing on actual devices, protected deletion reviews, end-to-end background notification tests and store policy review.
 
 ## Help and mobile configuration
 
@@ -20,7 +20,7 @@ The app defaults to the same public Supabase client settings used by the web app
 
 Run `npm start`, then launch a compatible Android emulator or scan the Expo QR code with a physical device. An Expo account may be required in both Expo Go and the CLI for iOS previews. The Android SDK and emulator must be installed. iOS simulator builds require macOS and Xcode; an iPhone or a remote macOS build service can be used for later device testing.
 
-Email confirmation and password recovery currently return to the website; mobile deep links require explicit configuration. Android preview builds request notification permission after sign-in. Profile lets users retry, opt out or queue one test per minute on the current device. Expo Go does not support this workflow. The app registers only on opt-in and refreshes an active installation when returning to the foreground. Signing out deactivates this session. iOS stays unavailable until the Apple team, APNs credentials and entitlements are configured and extra.apnsReady is enabled for an iOS build.
+Signup, email changes and password recovery use PKCE in the initiating installation. Android App Links target https://usta-navy.vercel.app/mobile-auth. The website also offers priskoci://auth/return and a copyable code for Expo Go or another device. If the hosting domain or signing key changes, update Supabase redirect settings, the shared callback, the Android intent filter and public/.well-known/assetlinks.json. Web requests still use the browser session. Android preview builds request notification permission after sign-in. Profile lets users retry, opt out or queue one test per minute on the current device. Expo Go does not support this workflow. The app registers only on opt-in and refreshes an active installation when returning to the foreground. Signing out deactivates this session. iOS stays unavailable until the Apple team, APNs credentials and entitlements are configured and extra.apnsReady is enabled for an iOS build.
 
 Mobile conversations store a participant-specific read position per offer. The initial migration starts existing history as read. Opening a chat near the newest message advances only that participant’s position.
 

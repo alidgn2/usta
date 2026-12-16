@@ -1,3 +1,4 @@
+import { useOfferTerms } from '../../src/help/useOfferTerms';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   AccessibilityInfo,
@@ -346,12 +347,28 @@ export function Tabs({
 }
 
 export function Welcome({ lang, login, signup }: { lang: Language; login: () => void; signup: () => void }) {
+  const terms = useOfferTerms();
   const m = menuText[lang];
   return (
     <ScrollView contentContainerStyle={k.welcome} showsVerticalScrollIndicator={false}>
       <Image source={serviceImages.carpentry} style={k.cover} resizeMode="cover" />
       <View style={k.panel}>
         <Text style={k.heroTitle}>{m.intro}</Text>
+        {terms.launch && (
+          <Text
+            style={{
+              color: '#285848',
+              fontSize: 14,
+              fontWeight: '600',
+              textAlign: 'center',
+              marginBottom: 8,
+            }}
+          >
+            {terms.title[lang]}
+            {'\n'}
+            {terms.period[lang]}
+          </Text>
+        )}
         <Pressable
           accessibilityRole="button"
           onPress={login}

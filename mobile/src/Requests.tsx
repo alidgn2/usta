@@ -1,3 +1,5 @@
+import { OfferPlans } from './OfferPlans';
+import { useOfferTerms } from '../../src/help/useOfferTerms';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -57,6 +59,7 @@ export function Requests({
 }: Props) {
   const t = text(lang),
     labels = copy[lang];
+  const terms = useOfferTerms();
   const [rows, setRows] = useState<Job[]>([]);
   const [offered, setOffered] = useState(new Set<string>());
   const [selected, setSelected] = useState<Job | null>(null);
@@ -218,16 +221,19 @@ export function Requests({
       {loading && !rows.length ? (
         <ActivityIndicator color="#285647" />
       ) : error || incomplete ? (
-        <View style={s.card}>
-          <Text style={k.body}>{error ? t.error : t.fullProfile}</Text>
-          <Pressable
-            accessibilityRole="button"
-            onPress={error ? () => void load() : onProfile}
-            style={[k.action, { marginTop: 16 }]}
-          >
-            <Text style={k.actionText}>{error ? retry : t.profile}</Text>
-          </Pressable>
-        </View>
+        <ScrollView>
+          {byCategory && <OfferPlans lang={lang} compact />}
+          <View style={s.card}>
+            <Text style={k.body}>{error ? t.error : t.fullProfile}</Text>
+            <Pressable
+              accessibilityRole="button"
+              onPress={error ? () => void load() : onProfile}
+              style={[k.action, { marginTop: 16 }]}
+            >
+              <Text style={k.actionText}>{error ? retry : t.profile}</Text>
+            </Pressable>
+          </View>
+        </ScrollView>
       ) : (
         <>
           {!!rows.length && (
@@ -277,6 +283,7 @@ export function Requests({
           )}
           <FlatList
             data={visible}
+            ListHeaderComponent={byCategory && terms.launch ? <OfferPlans lang={lang} compact /> : undefined}
             refreshing={loading}
             onRefresh={() => void load()}
             keyExtractor={(item) => item.id}

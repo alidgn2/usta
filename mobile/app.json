@@ -2,7 +2,7 @@
   "expo": {
     "name": "PRISKOČI",
     "slug": "priskoci",
-    "version": "0.2.0",
+    "version": "0.3.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "plugins": [
@@ -14,21 +14,46 @@
           "microphonePermission": false
         }
       ],
-      ["expo-notifications", {"defaultChannel": "default", "color": "#245443"}]
+      [
+        "expo-notifications",
+        {
+          "defaultChannel": "default",
+          "color": "#245443"
+        }
+      ]
     ],
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "me.priskoci.app"
     },
     "android": {
-      "versionCode": 2,
-      "permissions": ["android.permission.POST_NOTIFICATIONS"],
+      "versionCode": 3,
+      "permissions": [
+        "android.permission.POST_NOTIFICATIONS"
+      ],
       "edgeToEdgeEnabled": true,
       "blockedPermissions": [
         "android.permission.RECORD_AUDIO"
       ],
       "package": "me.priskoci.app",
-      "softwareKeyboardLayoutMode": "resize"
+      "softwareKeyboardLayoutMode": "resize",
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            {
+              "scheme": "https",
+              "host": "usta-navy.vercel.app",
+              "path": "/mobile-auth"
+            }
+          ],
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ]
+        }
+      ]
     },
     "extra": {
       "eas": {
@@ -36,6 +61,7 @@
       }
     },
     "owner": "alidgn",
-    "icon": "./assets/mark.png"
+    "icon": "./assets/mark.png",
+    "scheme": "priskoci"
   }
 }

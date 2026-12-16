@@ -11,6 +11,7 @@ export const configured = Boolean(url && key);
 export const supabase = configured
   ? createClient(url!, key!, {
       auth: {
+        flowType: 'pkce',
         storage: AsyncStorage,
         autoRefreshToken: true,
         persistSession: true,
@@ -35,3 +36,32 @@ export const createConfirmationClient = () =>
       storageKey: 'priskoci-erase-verification',
     },
   });
+
+// Keep the PKCE verifier across restarts. A reset session stays in memory and
+// cannot replace the normal login or be restored by the app on the next launch.
+function createMailClient(flow: 'signup' | 'recovery') {
+  const memory = new Map<string, string>();
+  return createClient(url, key, {
+    auth: {
+      flowType: 'pkce',
+      storageKey: 'priskoci-link-' + flow,
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
+      persistSession: true,
+      storage: {
+        getItem: async (k) =>
+          k.endsWith('-code-verifier') ? AsyncStorage.getItem(k) : (memory.get(k) ?? null),
+        setItem: async (k, v) => {
+          if (k.endsWith('-code-verifier')) await AsyncStorage.setItem(k, v);
+          else memory.set(k, v);
+        },
+        removeItem: async (k) => {
+          if (k.endsWith('-code-verifier')) await AsyncStorage.removeItem(k);
+          else memory.delete(k);
+        },
+      },
+    },
+  });
+}
+export const signupClient = createMailClient('signup');
+export const recoveryClient = createMailClient('recovery');

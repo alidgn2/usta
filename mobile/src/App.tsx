@@ -1,3 +1,6 @@
+import { CodeButton, MailReturn } from './MailReturn';
+import { sendRecovery } from './mail';
+import { OfferPlans } from './OfferPlans';
 import { useInbox, ChatRow, stamp, unreadText } from './Inbox';
 import { PushControl, EraseControl } from './AccountControls';
 import { logout, usePush, type Notice } from './push';
@@ -195,6 +198,7 @@ function Main() {
     setLanguage(next);
     void AsyncStorage.setItem('priskoci-language', next).catch(() => {});
   };
+  const [manualMail, setManualMail] = useState(false);
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [role, setRole] = useState<Role>('customer');
@@ -383,6 +387,17 @@ function Main() {
   return (
     <SafeAreaView style={styles.safe}>
       <TopBar lang={language} change={changeLanguage} help={() => setTopic('help')} />
+      <MailReturn
+        lang={language}
+        manual={manualMail}
+        closeManual={() => setManualMail(false)}
+        done={() => {
+          setAuthMode('signin');
+          setPassword('');
+          setEditingProfile(false);
+          setTopic(null);
+        }}
+      />
       {topic && <HelpSheet lang={language} initial={topic} close={() => setTopic(null)} />}
       {!configured ? (
         <View style={styles.center}>
@@ -451,6 +466,7 @@ function Main() {
             >
               <Text style={styles.secondaryText}>{text(language).createAccount}</Text>
             </Pressable>
+            <CodeButton lang={language} onPress={() => setManualMail(true)} />
           </ScrollView>
         </KeyboardAvoidingView>
       ) : !profile || profile.id !== session.user.id ? (
@@ -580,6 +596,7 @@ function Main() {
                         </Text>
                       </View>
                     </View>
+                    {role === 'provider' && <OfferPlans lang={language} />}
                     <PushControl lang={language} push={push} />
                     <Button label={text(language).profile} onPress={() => setEditingProfile(true)} />
                     <Pressable
@@ -587,17 +604,14 @@ function Main() {
                       onPress={() => {
                         const address = session.user.email;
                         if (!address || !supabase) return;
-                        void supabase.auth
-                          .resetPasswordForEmail(address, {
-                            redirectTo: 'https://usta-navy.vercel.app/?auth_callback=recovery',
-                          })
-                          .then(({ error }) =>
-                            Alert.alert(error ? text(language).error : text(language).sent),
-                          );
+                        void sendRecovery(address, language).then(({ error }) =>
+                          Alert.alert(error ? text(language).error : text(language).sent),
+                        );
                       }}
                     >
                       <Text style={styles.secondaryText}>{text(language).changePassword}</Text>
                     </Pressable>
+                    <CodeButton lang={language} onPress={() => setManualMail(true)} />
                     <Button
                       label={role === 'customer' ? t.switchProvider : t.switchCustomer}
                       onPress={() => {

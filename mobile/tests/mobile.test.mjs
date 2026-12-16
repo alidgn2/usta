@@ -1,3 +1,5 @@
+import { appLink, mailCode, parseMailLink, siteCallback, callbackUrl } from '../../src/help/mailLinks.ts';
+import { offerTerms, offerPackages, packagePrice } from '../../src/help/topics.ts';
 import { pushDecision } from '../src/pushPolicy.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -61,4 +63,32 @@ test('first sign in requests push access and later respects device or user choic
   assert.equal(pushDecision('denied', true, false, true), 'ask');
   assert.equal(pushDecision('denied', true, false, false), 'settings');
   assert.equal(pushDecision('on', undefined, true, true), 'register');
+});
+
+test('one shared launch month ends at Montenegro midnight and does not start billing', () => {
+  const terms = (iso) => offerTerms(Date.parse(iso));
+  assert.equal(terms('2026-12-16T20:59:59Z').launch, false);
+  assert.equal(terms('2026-12-16T21:00:00Z').launch, true);
+  assert.equal(terms('2027-01-16T22:59:59Z').launch, true);
+  assert.equal(terms('2027-01-16T23:00:00Z').launch, false);
+  assert.match(terms('2027-01-17T00:00:00Z').detail.tr, /ücretsiz/);
+  assert.deepEqual(
+    offerPackages.map((p) => packagePrice(p.price, 'tr')),
+    ['7,50 €', '20 €', '36 €'],
+  );
+});
+test('approved callback locations only accept one PKCE code and never session tokens', () => {
+  const code = '11111111-2222-3333-4444-555555555555';
+  assert.equal(parseMailLink(appLink(code)), code);
+  assert.equal(parseMailLink(callbackUrl('recovery', 'tr') + '&code=' + code), code);
+  for (const value of [
+    'https://external.invalid/?code=' + code,
+    siteCallback + '?code=' + code + '&code=' + code,
+    siteCallback + '?code=' + code + '#access_token=bad',
+    appLink(code) + '&error=expired',
+    'priskoci://auth/other?code=' + code,
+    'priskoci://auth/return#access_token=bad',
+  ])
+    assert.equal(parseMailLink(value), null);
+  assert.equal(mailCode('1234'), null);
 });

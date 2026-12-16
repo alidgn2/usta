@@ -1,0 +1,53 @@
+import React, { useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
+import {
+  offerPackages,
+  packageCount,
+  packageFree,
+  packageHeading,
+  packagePrice,
+  type Locale,
+} from '../../src/help/topics';
+import { useOfferTerms } from '../../src/help/useOfferTerms';
+import { k } from './Kit';
+
+export function OfferPlans({ lang, compact = false }: { lang: Locale; compact?: boolean }) {
+  const [open, setOpen] = useState(!compact);
+  const terms = useOfferTerms();
+  if (!terms.launch) return null;
+  return (
+    <View style={{ backgroundColor: '#e4f0e8', borderRadius: 18, paddingHorizontal: 16, marginBottom: 12 }}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
+        style={[k.row, { paddingVertical: 13 }]}
+        onPress={() => setOpen((v) => !v)}
+      >
+        <View style={{ flex: 1 }}>
+          <Text style={{ fontSize: 16, fontWeight: '800', color: '#194637' }}>{terms.title[lang]}</Text>
+          <Text style={{ fontSize: 13, color: '#305f50', marginTop: 3 }}>{terms.period[lang]}</Text>
+        </View>
+        <Text style={{ fontSize: 22, color: '#194637' }}>{open ? '−' : '+'}</Text>
+      </Pressable>
+      {open && (
+        <View style={{ gap: 7, paddingBottom: 15 }}>
+          <Text style={k.label}>{packageHeading[lang]}</Text>
+          {offerPackages.map((p) => (
+            <View
+              key={p.count}
+              style={[k.row, { backgroundColor: '#fff', borderRadius: 12, padding: 12, flexWrap: 'wrap' }]}
+            >
+              <Text style={[k.label, { flexGrow: 1 }]}>{packageCount(p.count)[lang]}</Text>
+              <Text style={{ color: '#7c5a43', textDecorationLine: 'line-through' }}>
+                {packagePrice(p.price, lang)}
+              </Text>
+              <Text style={{ fontSize: 19, fontWeight: '800', color: '#194637' }}>0 €</Text>
+            </View>
+          ))}
+          <Text style={{ color: '#824828', fontWeight: '700' }}>{packageFree[lang]}</Text>
+          <Text style={k.body}>{terms.detail[lang]}</Text>
+        </View>
+      )}
+    </View>
+  );
+}
