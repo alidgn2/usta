@@ -1,3 +1,4 @@
+import { LaunchIntro } from './LaunchIntro';
 import { CodeButton, MailReturn } from './MailReturn';
 import { sendRecovery } from './mail';
 import { OfferPlans } from './OfferPlans';
@@ -169,6 +170,7 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <Main />
+      <LaunchIntro />
     </SafeAreaProvider>
   );
 }

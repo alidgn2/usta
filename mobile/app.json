@@ -2,7 +2,7 @@
   "expo": {
     "name": "PRISKOČI",
     "slug": "priskoci",
-    "version": "0.3.0",
+    "version": "0.3.1",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "plugins": [
@@ -27,7 +27,7 @@
       "bundleIdentifier": "me.priskoci.app"
     },
     "android": {
-      "versionCode": 3,
+      "versionCode": 4,
       "permissions": [
         "android.permission.POST_NOTIFICATIONS"
       ],
