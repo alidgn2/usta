@@ -1,4 +1,4 @@
-import { local, type Group, type Locale, type Topic } from './topics';
+import { local, offerTerms, type Group, type Locale, type Topic } from './topics';
 
 type Copy = ReturnType<typeof local>;
 type Entry = { title: Copy; body: Copy };
@@ -70,11 +70,10 @@ export const faq: Question[] = [
   },
   { group: 'provider',
     title: local("Da li kupujem paket ponuda?", "Teklif paketi satın almam gerekiyor mu?", "Do I need to buy an offer package?", "Нужно покупать пакет откликов?"),
-    body: local(
-      "Prodaja paketa je isključena. PRISKOČI trenutno ne naplaćuje slanje ponuda. Cijenu rada i plaćanje direktno dogovarate sa korisnikom.",
-      "Paket satışı kapalı. PRISKOČI şu anda teklif gönderirken ücret almıyor. İşin fiyatını ve ödemesini doğrudan müşteriyle kararlaştırırsınız.",
-      "Package sales are disabled. PRISKOČI currently does not charge for sending offers. Agree service fees and payment directly with the customer.",
-      "Продажа пакетов отключена. Сейчас PRISKOČI не взимает плату за отклики. Стоимость и оплату работы согласуйте с заказчиком напрямую."),
+    get body() {
+      const { detail, note } = offerTerms();
+      return local(detail.cnr+' '+note.cnr, detail.tr+' '+note.tr, detail.en+' '+note.en, detail.ru+' '+note.ru);
+    },
   },
   { group: 'account',
     title: local("Mogu li koristiti oba profila?", "Tek hesapla hem müşteri hem usta olabilir miyim?", "Can I use both roles?", "Можно быть заказчиком и мастером?"),

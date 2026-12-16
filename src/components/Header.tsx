@@ -1,3 +1,4 @@
+import { useOfferTerms } from '@/help/useOfferTerms';
 import { CircleHelp, Globe, LogOut, Menu, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useI18n } from '@/i18n/context';
@@ -144,6 +145,7 @@ export function Header({ onNavigate, current }: HeaderProps) {
 
 export function Footer({ onNavigate }: { onNavigate: (r: string) => void }) {
   const { t, lang } = useI18n();
+  const terms = useOfferTerms();
   const { user } = useSession();
   return (
     <footer className="print:hidden border-t border-forest-100 bg-forest-50 mt-16">
@@ -160,7 +162,7 @@ export function Footer({ onNavigate }: { onNavigate: (r: string) => void }) {
         </div>
         <div className="mt-8 pt-6 border-t border-forest-100 flex flex-col sm:flex-row items-center justify-between gap-2">
           <p className="text-xs text-forest-400">© {new Date().getFullYear()} PRISKOČI. {t('footer.rights')}</p>
-          <p className="text-xs text-forest-400">{ui.status[lang]}</p>
+          <p className="text-xs text-forest-400">{terms.title[lang] + (terms.launch ? ' · ' + terms.period[lang] : '')}</p>
         </div>
       </div>
     </footer>

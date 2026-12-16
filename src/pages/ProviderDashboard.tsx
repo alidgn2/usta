@@ -1,3 +1,4 @@
+import { useOfferTerms } from '@/help/useOfferTerms';
 import { useEffect, useMemo, useState } from 'react';
 import {
   Inbox, FilePlus2, Wallet, ArrowRight,
@@ -35,7 +36,7 @@ export function ProviderDashboard({ navigate }: { navigate: (route: string) => v
       {tab === 'browse' && <BrowseRequests onTab={setTab} />}
       {tab === 'offers' && <SentOffers />}
       {tab === 'messages' && <Conversations role="provider" />}
-      {tab === 'payments' && <WalletPanel />}
+      {tab === 'payments' && <WalletPanel browse={() => setTab('browse')} />}
       {tab === 'profile' && <ProfileView navigate={navigate} />}
     </ProviderSidebar>
   );
@@ -70,7 +71,7 @@ function Overview({ onTab }: { onTab: (t: ProviderTab) => void }) {
       <div className="grid sm:grid-cols-3 gap-4">
         <StatCard icon={<FilePlus2 size={20} />} label={t('dash.sentOffers')} value={String(myOffers.length)} />
         <StatCard icon={<Check size={20} />} label={t('offer.accept')} value={String(accepted)} />
-        <StatCard icon={<Wallet size={20} />} label={t('wallet.title')} value={t('wallet.notActive')} />
+        <StatCard icon={<Wallet size={20} />} label={t('wallet.title')} value={'0 €'} />
       </div>
       <div className="card p-5">
         <div className="flex items-center justify-between mb-4"><h2 className="font-semibold text-forest-900">{t('dash.browseRequests')}</h2><button onClick={() => onTab('browse')} className="btn-primary text-sm px-4 py-2"><Inbox size={16} /> {relevant.length} {t('req.open').toLowerCase()}</button></div>
@@ -90,6 +91,7 @@ function StatCard({ icon, label, value }: { icon: React.ReactNode; label: string
 }
 
 function BrowseRequests({ onTab }: { onTab: (tab: ProviderTab) => void }) {
+  const terms = useOfferTerms();
   const { t, lang } = useI18n();
   const { user } = useSession();
   const { toast } = useToasts();
@@ -143,6 +145,7 @@ function BrowseRequests({ onTab }: { onTab: (tab: ProviderTab) => void }) {
   return (
     <div>
       <h1 className="text-2xl font-bold text-forest-900 mb-6">{t('dash.browseRequests')}</h1>
+      <div className="mb-4 rounded-xl border border-forest-100 bg-forest-50 px-4 py-3 text-sm text-forest-800 flex flex-wrap gap-x-3 gap-y-1 items-center"><Wallet size={17} /><strong>{terms.title[lang]}</strong><span>{terms.launch ? terms.period[lang] : terms.detail[lang]}</span></div>
       <div className="card p-4 mb-4 flex flex-wrap gap-3">
         <div className="flex-1 min-w-[140px]"><select className="input" value={filterCat} onChange={(e) => setFilterCat(e.target.value)}><option value="all">{t('common.all')} — {t('req.category')}</option>{CATEGORIES.map((cat) => <option key={cat} value={cat}>{t(`cat.${cat}`)}</option>)}</select></div>
         <div className="flex-1 min-w-[140px]"><select className="input" value={filterCity} onChange={(e) => setFilterCity(e.target.value)}><option value="all">{t('common.all')} — {t('req.city')}</option>{CITIES.map((city) => <option key={city} value={city}>{t(`city.${city}`)}</option>)}</select></div>
@@ -177,7 +180,8 @@ function BrowseRequests({ onTab }: { onTab: (tab: ProviderTab) => void }) {
   );
 }
 function OfferModal({ request, onClose, onSent }: { request: ServiceRequest; onClose: () => void; onSent: () => void | Promise<void> }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
+  const terms = useOfferTerms();
   const { user } = useSession();
   const [price, setPrice] = useState('');
   const [days, setDays] = useState('1');
@@ -212,7 +216,7 @@ function OfferModal({ request, onClose, onSent }: { request: ServiceRequest; onC
           <div><label className="label">{t('offer.estimatedDays')}</label><input type="number" className="input" value={days} onChange={(e) => setDays(e.target.value)} min={1} /></div>
         </div>
         <div><label className="label">{t('offer.yourMessage')}</label><textarea className="input min-h-[90px] resize-y" value={message} onChange={(e) => setMessage(e.target.value)} /></div>
-        <div className="p-3 rounded-lg bg-sand-50 border border-sand-100 flex items-start gap-2"><Wallet size={18} className="text-sand-600 shrink-0 mt-0.5" /><p className="text-sm text-sand-800">{t('offer.feeFree')}</p></div>
+        <div className="p-3 rounded-lg bg-sand-50 border border-sand-100 flex items-start gap-2"><Wallet size={18} className="text-sand-600 shrink-0 mt-0.5" /><p className="text-sm text-sand-800">{terms.detail[lang]}</p></div>
         {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
         <button onClick={handleSend} disabled={!price.trim() || saving} className="btn-primary w-full">{saving ? t('common.loading') : t('offer.send')} <ArrowRight size={18} /></button>
       </div>
