@@ -21,7 +21,7 @@ export const ui = {
   customer: local('Za korisnike', 'Müşteri', 'Customers', 'Заказчикам'),
   provider: local('Za majstore', 'Usta', 'Professionals', 'Мастерам'),
   account: local('Nalog i privatnost', 'Hesap ve gizlilik', 'Account and privacy', 'Аккаунт и данные'),
-  status: local('Plaćanja preko platforme još nijesu aktivna.', 'Platform üzerinden ödeme henüz açık değil.', 'Platform payments are not enabled yet.', 'Оплата через платформу пока недоступна.'),
+
   draft: local('Nacrt za pregled · 13.12.2026. Podaci o pravnom licu i kontaktu su u pripremi. Tekst još nije konačan.',
     'İnceleme taslağı · 13.12.2026. İşletme ve iletişim bilgileri hazırlanıyor. Metin henüz kesinleşmedi.',
     'Draft for review · 13 Dec 2026. Operator and contact details are pending. This text is provisional.',
@@ -30,3 +30,36 @@ export const ui = {
 };
 export const groups = ['all', 'customer', 'provider', 'account'] as const;
 export type Group = typeof groups[number];
+
+// Launch immediately on 17 December in Istanbul. Include all of 16 January in Montenegro.
+export const launchStart = Date.parse('2026-12-17T00:00:00+03:00');
+export const launchEnd = Date.parse('2027-01-17T00:00:00+01:00');
+export function offerTerms(now = Date.now()) {
+  const launch = now >= launchStart && now < launchEnd;
+  const title = launch
+    ? local('Mjesec dana besplatnih ponuda', '1 ay ücretsiz teklif', 'One month of free offers', 'Месяц бесплатных откликов')
+    : local('Besplatne ponude', 'Ücretsiz teklif', 'Free offers', 'Бесплатные отклики');
+  const period = launch
+    ? local('17. decembar 2026. – 16. januar 2027.', '17 Aralık 2026 – 16 Ocak 2027', '17 Dec 2026 – 16 Jan 2027', '17 декабря 2026 – 16 января 2027')
+    : local('Po ponudi', 'Teklif başına', 'Per offer', 'За отклик');
+  const detail = launch
+    ? local('Šaljite ponude besplatno zaključno sa 16. januarom 2027. Nema automatske naplate.', '16 Ocak 2027 sonuna kadar ücretsiz teklif gönder. Otomatik ücret alınmaz.', 'Send offers for free through 16 January 2027. No automatic charges.', 'Отправляйте отклики бесплатно до 16 января 2027 года включительно. Автоматических списаний нет.')
+    : local('Slanje ponuda je besplatno. Nema automatske naplate.', 'Teklif göndermek ücretsiz. Otomatik ücret alınmaz.', 'Sending offers is free. No automatic charges.', 'Отклики бесплатны. Автоматических списаний нет.');
+  const fee = local('Naknada po ponudi', 'Teklif başına ücret', 'Fee per offer', 'Плата за отклик');
+  const note = local('Cijenu rada i način plaćanja dogovorite direktno sa korisnikom.', 'İşin fiyatını ve ödeme şeklini doğrudan müşteriyle kararlaştır.', 'Agree on the service price and payment method directly with the customer.', 'Стоимость работы и способ оплаты согласуйте с заказчиком напрямую.');
+  return { launch, title, period, detail, fee, note };
+}
+
+export const offerPackages = [
+  { count: 5, price: 7.5 },
+  { count: 15, price: 20 },
+  { count: 30, price: 36 },
+] as const;
+export const packageHeading = local('Planirane cijene paketa', 'Planlanan paket fiyatları', 'Planned package prices', 'Планируемые цены пакетов');
+export const packageFree = local('Mjesec dana besplatno', '1 ay ücretsiz', 'One month free', 'Месяц бесплатно');
+export const packageCount = (n: number) => local(n+' ponuda', n+' teklif', n+' offers', n+' откликов');
+export function packagePrice(price: number, lang: Locale) {
+  const value = String(price);
+  const formatted = Number.isInteger(price) ? value : price.toFixed(2);
+  return lang === 'en' ? '€'+formatted : formatted.replace('.', ',')+' €';
+}

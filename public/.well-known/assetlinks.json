@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "me.priskoci.app",
+      "sha256_cert_fingerprints": [
+        "57:A1:CF:49:FE:38:01:78:22:36:59:3D:FB:50:CD:EA:27:50:DF:E2:F8:BA:8F:D2:FA:7C:19:F8:08:6C:19:F1"
+      ]
+    }
+  }
+]

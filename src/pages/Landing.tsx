@@ -1,3 +1,4 @@
+import { useOfferTerms } from '@/help/useOfferTerms';
 import { ArrowRight, MapPin, Sparkles, CheckCircle2, Wallet, Search, Star, ShieldCheck, Wrench, TrendingUp } from 'lucide-react';
 import { useI18n } from '@/i18n/context';
 import { CATEGORIES, CITIES } from '@/constants';
@@ -9,7 +10,8 @@ interface LandingProps {
 }
 
 export function Landing({ navigate }: LandingProps) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
+  const terms = useOfferTerms();
 
   return (
     <div className="animate-fade-in">
@@ -123,7 +125,7 @@ export function Landing({ navigate }: LandingProps) {
           <div className="card p-6 sm:p-8 bg-gradient-to-br from-forest-900 to-forest-700 text-white">
             <h3 className="font-display text-2xl font-bold mb-1">{t('landing.forProviders.title')}</h3>
             <div className="space-y-5 mt-6">
-              <FeatureDark icon={<Wallet size={20} />} title={t('landing.forProviders.f1')} desc={t('landing.forProviders.f1d')} />
+              <FeatureDark icon={<Wallet size={20} />} title={terms.title[lang]} desc={terms.detail[lang]} />
               <FeatureDark icon={<MapPin size={20} />} title={t('landing.forProviders.f2')} desc={t('landing.forProviders.f2d')} />
               <FeatureDark icon={<TrendingUp size={20} />} title={t('landing.forProviders.f3')} desc={t('landing.forProviders.f3d')} />
             </div>

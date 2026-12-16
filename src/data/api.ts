@@ -1,5 +1,4 @@
 import { supabase } from '@/lib/supabase';
-import { OFFER_FEE_EUR } from '@/constants';
 import type {
   User, ProviderProfile, ServiceRequest, Offer, Message, Review, PaymentRecord, Complaint,
 } from '@/types';
@@ -284,7 +283,7 @@ export async function createOffer(providerId: string, input: CreateOfferInput): 
       estimated_days: input.estimatedDays,
       message: input.message,
       fee_paid: false,
-      fee_amount: OFFER_FEE_EUR,
+      fee_amount: 0,
       is_demo: false,
     })
     .select('*')
@@ -298,9 +297,6 @@ export async function createOffer(providerId: string, input: CreateOfferInput): 
   if (!data) return { offer: null, error: 'Failed to create offer' };
 
   const offer = rowToOffer(data as OfferRow);
-
-  // Record the illustrative €1.50 demo fee server-side (client cannot forge payment rows).
-  await supabase.rpc('record_offer_fee_demo', { p_request_id: input.requestId });
 
   return { offer, error: null };
 }
