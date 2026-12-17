@@ -37,6 +37,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -377,13 +378,31 @@ export function Tabs({
 export function Welcome({ lang, login, signup }: { lang: Language; login: () => void; signup: () => void }) {
   const terms = useOfferTerms();
   const m = menuText[lang];
+  const { fontScale } = useWindowDimensions();
+  const [space, setSpace] = useState({ width: 0, height: 0 });
+  const [showSteps, setShowSteps] = useState(false);
+  const compact = space.height < 640 * Math.max(1, fontScale) || space.width < 350 * Math.max(1, fontScale);
+  const steps = [m.step1, m.step2, m.step3].map((step, i) => (
+    <View style={[k.row, { marginVertical: 3 }]} key={step}>
+      <Text style={k.number}>{'0' + (i + 1)}</Text>
+      <Text style={[k.body, { flex: 1 }]}>{step}</Text>
+    </View>
+  ));
   return (
-    <ScrollView contentContainerStyle={k.welcome} showsVerticalScrollIndicator={false}>
-      <Image source={serviceImages.carpentry} style={k.cover} resizeMode="cover" />
+    <View
+      style={k.welcome}
+      onLayout={({ nativeEvent: { layout } }) => setSpace({ width: layout.width, height: layout.height })}
+    >
+      <View style={k.cover}>
+        <Image source={serviceImages.carpentry} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
+      </View>
       <View style={k.panel}>
-        <Text style={k.heroTitle}>{m.intro}</Text>
+        <Text style={k.heroTitle} numberOfLines={3} adjustsFontSizeToFit maxFontSizeMultiplier={1.3}>
+          {m.intro}
+        </Text>
         {terms.launch && (
           <Text
+            maxFontSizeMultiplier={1.4}
             style={{
               color: '#285848',
               fontSize: 14,
@@ -402,21 +421,31 @@ export function Welcome({ lang, login, signup }: { lang: Language; login: () => 
           onPress={login}
           style={({ pressed }) => [k.action, pressed && k.pressed]}
         >
-          <Text style={k.actionText}>{m.start}</Text>
+          <Text style={k.actionText} maxFontSizeMultiplier={1.6}>{m.start}</Text>
           <Icon name="arrow" color="white" />
         </Pressable>
-        <Pressable accessibilityRole="button" onPress={signup} style={[k.touch, { marginTop: 5 }]}>
-          <Text style={k.label}>{text(lang).createAccount}</Text>
+        <Pressable accessibilityRole="button" onPress={signup} style={k.touch}>
+          <Text style={k.label} maxFontSizeMultiplier={1.6}>{text(lang).createAccount}</Text>
         </Pressable>
-        <Text style={[k.heading, { marginTop: 18, marginBottom: 10 }]}>{m.how}</Text>
-        {[m.step1, m.step2, m.step3].map((step, i) => (
-          <View style={[k.row, { marginVertical: 5 }]} key={step}>
-            <Text style={k.number}>{'0' + (i + 1)}</Text>
-            <Text style={[k.body, { flex: 1 }]}>{step}</Text>
-          </View>
-        ))}
+        {compact ? (
+          <Pressable accessibilityRole="button" onPress={() => setShowSteps(true)} style={k.touch}>
+            <Text style={k.label} maxFontSizeMultiplier={1.6}>{m.how}</Text>
+          </Pressable>
+        ) : (
+          <>
+            <Text style={[k.heading, { marginVertical: 6 }]}>{m.how}</Text>
+            {steps}
+          </>
+        )}
       </View>
-    </ScrollView>
+      {showSteps && (
+        <Sheet title={m.how} label={text(lang).back} close={() => setShowSteps(false)}>
+          <ScrollView bounces={false} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 16 }}>
+            {steps}
+          </ScrollView>
+        </Sheet>
+      )}
+    </View>
   );
 }
 
@@ -494,11 +523,12 @@ export const k = StyleSheet.create({
     maxHeight: '89%',
     overflow: 'hidden',
   },
-  welcome: { flexGrow: 1, backgroundColor: '#f6f8f4', padding: 13 },
-  cover: { width: '100%', aspectRatio: 1.36, maxHeight: 345, borderRadius: 27 },
+  welcome: { flex: 1, backgroundColor: '#f6f8f4', padding: 13, alignItems: 'center', justifyContent: 'center' },
+  cover: { flex: 1, width: '100%', maxWidth: 620, maxHeight: 440, borderRadius: 27, overflow: 'hidden' },
   panel: {
     backgroundColor: 'white',
-    padding: 24,
+    paddingHorizontal: 20,
+    paddingVertical: 16,
     borderRadius: 28,
     marginTop: -22,
     shadowColor: '#244d3d',
@@ -512,11 +542,11 @@ export const k = StyleSheet.create({
   },
   heroTitle: {
     color: '#15392d',
-    fontSize: 32,
-    lineHeight: 41,
+    fontSize: 28,
+    lineHeight: 34,
     fontWeight: '800',
     letterSpacing: -1.1,
-    marginBottom: 20,
+    marginBottom: 12,
   },
   action: {
     minHeight: 54,
@@ -533,7 +563,7 @@ export const k = StyleSheet.create({
     fontWeight: '800',
     fontSize: 13,
     backgroundColor: '#f6ead9',
-    padding: 8,
+    padding: 6,
     borderRadius: 11,
     overflow: 'hidden',
   },
