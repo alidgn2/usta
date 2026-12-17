@@ -1,3 +1,4 @@
+import { ReportCase } from './ReportCase';
 import { LaunchIntro } from './LaunchIntro';
 import { CodeButton, MailReturn } from './MailReturn';
 import { sendRecovery } from './mail';
@@ -847,7 +848,10 @@ function Conversations({
           <Pressable accessibilityRole="button" onPress={() => openThread(null)}>
             <Text style={styles.back}>‹ {t.back}</Text>
           </Pressable>
-          <Text style={styles.title}>{selected.other_name}</Text>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+            <Text style={[styles.title, { flex: 1 }]} numberOfLines={1}>{selected.other_name}</Text>
+            <ReportCase key={selected.offer_id} offer={selected.offer_id} user={userId} lang={lang} />
+          </View>
           <Text style={styles.muted}>{selected.request_title}</Text>
           {failed && <Text style={styles.error}>{t.error}</Text>}
           <ScrollView

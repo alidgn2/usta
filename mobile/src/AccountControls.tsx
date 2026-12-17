@@ -1,3 +1,4 @@
+import { cases } from '../../src/help/cases';
 import { local } from '../../src/help/topics';
 import React, { useState, useEffect } from 'react';
 import { Alert, Linking, Pressable, Text, TextInput, Switch, View, ScrollView } from 'react-native';
@@ -98,6 +99,7 @@ export function EraseControl({
 }) {
   const [show, setShow] = useState(false);
   const [pending, setPending] = useState(false);
+  const [processing, setProcessing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [password, setPassword] = useState('');
   const [failed, setFailed] = useState(false);
@@ -107,10 +109,11 @@ export function EraseControl({
     let live = true;
     setBusy(true);
     setFailed(false);
-    supabase.rpc('priskoci_account_erasure', { p_action: 'status' }).then(({ data, error }) => {
+    supabase.rpc('priskoci_erasure_state').then(({ data, error }) => {
       if (!live) return;
       setBusy(false);
-      setFailed(!!error || !['ready', 'pending'].includes(data));
+      setFailed(!!error || !['ready', 'pending', 'processing'].includes(data));
+      setProcessing(data === 'processing');
       setPending(data === 'pending');
     });
     return () => {
@@ -174,14 +177,14 @@ export function EraseControl({
           >
             <Text style={k.label}>{email}</Text>
             <Text style={k.body}>
-              {(admin ? c.admin : failed ? c.problem : pending ? c.pending : c.impact)[lang]}
+              {(admin ? c.admin : failed ? c.problem : processing ? cases.processing : pending ? c.pending : c.impact)[lang]}
             </Text>
             {failed && !admin && (
               <Pressable style={k.touch} onPress={() => refresh((n) => n + 1)}>
                 <Text style={k.label}>{c.erase[lang]}</Text>
               </Pressable>
             )}
-            {!admin && !failed && (
+            {!admin && !failed && !processing && (
               <>
                 {!pending && (
                   <TextInput

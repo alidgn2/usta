@@ -252,6 +252,51 @@ try {
     (await first('select fee_amount::float as old from public.offers where id=$1', [offer])).old,
     1.5,
   );
+  await sql(`
+    alter table public.service_requests add column status text default 'open', add column photo_urls text[], add column contact_phone text;
+    alter table public.payment_records add column is_demo boolean default true;
+    alter table public.complaints add column reason text, add column status text default 'open', add column request_id uuid;
+    alter table public.complaints alter column id set default gen_random_uuid();
+    alter table public.complaints enable row level security;
+    grant select on public.complaints to authenticated;
+    grant usage on schema auth to authenticated;
+  `);
+  await migration('20261217143000_case_review');
+  const report = () => first("select public.priskoci_report($1,'Test case for review') as id",[offer]);
+  const decision = id => first("select public.priskoci_resolve_report($1,'resolved','Review complete')",[id]);
+  const review = async (user, date) => (await first('select public.priskoci_review_erasure($1,$2) as result',[user,date])).result.state;
+  const stamp = async id => (await first('select requested_at::text as stamp from public.account_erasure_requests where user_id=$1',[id])).stamp;
+  const when = await stamp(provider), upload = await stamp(withFile);
+  await login(customer);
+  const filed = await report();
+  await assert.rejects(report());
+  await assert.rejects(decision(filed.id));
+  await assert.rejects(review(provider,when));
+  await login(provider);
+  assert.equal((await query('select * from public.complaints')).length,0);
+  await login(admin);
+  await assert.rejects(report());
+  await assert.rejects(review(provider,'2000-01-01'));
+  assert.equal(await review(provider,when),'jobs');
+  await sql("reset role;update public.service_requests set status='completed'");
+  await login(admin);
+  assert.equal(await review(provider,when),'reports');
+  await decision(filed.id);
+  await assert.rejects(decision(filed.id));
+  assert.equal(await review(withFile,upload),'files');
+  await login(withFile);
+  assert.equal((await first('select public.priskoci_erasure_state() as state')).state, 'processing');
+  await assert.rejects(erase('cancel'));
+  await sql("reset role;delete from storage.objects");
+  await login(admin);
+  assert.equal(await review(withFile,upload),'deleted');
+  assert.equal(await review(provider,when),'deleted');
+  await sql('reset role');
+  assert.equal((await query('select * from auth.users where id=$1',[provider])).length,0);
+  assert.ok(await first('select 1 from public.offers o join public.user_profiles p on p.id=o.provider_id where o.id=$1 and p.archived and p.auth_owner is null',[offer]));
+  assert.ok(await first('select 1 from public.messages where thread_id=$1',[offer]));
+  assert.ok(await first("select 1 from public.complaints where resolution='Review complete'"));
+  console.log('Passed: private complaints, repeat decisions, stale requests, open jobs, files, protected history and approved erasure.');
   console.log('Passed: no fee on new or legacy clients, historical offers unchanged.');
   console.log('Passed: private read cursors, historical messages, personal push and rate limit.');
   console.log(
