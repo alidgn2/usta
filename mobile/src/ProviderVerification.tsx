@@ -57,8 +57,10 @@ export function ProviderVerification({ user, lang, privacy }: {
       const file = new File(asset.uri);
       if (!gallery && file.uri.startsWith(Paths.cache.uri.replace(/\/?$/, '/') + 'DocumentPicker/')) copy = file;
       if (!file.size || file.size > documentLimit) { fail('invalid'); return; }
-      // Expo Go can return a picker URI outside FileSystem's per-project sandbox.
-      const bytes = await (await fetch(asset.uri)).arrayBuffer();
+      // ImagePicker uses scoped cache paths, while DocumentPicker in Expo Go
+      // may return a readable URI outside the FileSystem sandbox.
+      const bytes = gallery ? await file.arrayBuffer() : await (await fetch(asset.uri)).arrayBuffer();
+      if (bytes.byteLength !== file.size) throw Error('Incomplete file read');
       const mime = identifyDocument(bytes);
       if (!mime || (gallery && mime === 'application/pdf')) { fail('invalid'); return; }
       const name = ('name' in asset ? asset.name : asset.fileName) || 'PRISKOČI.' + documentTypes[mime];
