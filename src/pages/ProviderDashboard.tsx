@@ -1,3 +1,4 @@
+import { AccountRemoval } from '@/components/AccountRemoval';
 import { useOfferTerms } from '@/help/useOfferTerms';
 import { useEffect, useMemo, useState } from 'react';
 import {
@@ -37,7 +38,7 @@ export function ProviderDashboard({ navigate }: { navigate: (route: string) => v
       {tab === 'offers' && <SentOffers />}
       {tab === 'messages' && <Conversations role="provider" />}
       {tab === 'payments' && <WalletPanel browse={() => setTab('browse')} />}
-      {tab === 'profile' && <ProfileView navigate={navigate} />}
+      {tab === 'profile' && <><ProfileView navigate={navigate} /><AccountRemoval /></>}
     </ProviderSidebar>
   );
 }

@@ -1,3 +1,5 @@
+import { ReportCase } from './ReportCase';
+import { useCounts, Unread } from './InboxCounts';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, MessageCircle, MessageSquare, Send } from 'lucide-react';
 import { useI18n } from '@/i18n/context';
@@ -86,6 +88,31 @@ export function Conversations({ role }: { role: 'customer' | 'provider' }) {
     previousThread.current = selected;
   }, [selected, lastMessage?.id, lastMessage?.senderId, userId]);
 
+  const { counts, refresh: refreshCounts } = useCounts();
+  const unread = selected ? counts[selected] : 0;
+  const marking = useRef('');
+  const markVisible = useCallback(async () => {
+    if (!selected || !lastMessage || !unread || !nearBottom.current || document.hidden ||
+        !document.hasFocus() || !scrollRef.current?.clientHeight || marking.current === lastMessage.id) return;
+    marking.current = lastMessage.id;
+    try {
+      const { error } = await supabase.rpc('priskoci_read_through', { p_offer: selected, p_message: lastMessage.id });
+      if (!error) refreshCounts();
+    } finally {
+      if (marking.current === lastMessage.id) marking.current = '';
+    }
+  }, [lastMessage, selected, unread, refreshCounts]);
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => void markVisible());
+    window.addEventListener('focus', markVisible);
+    document.addEventListener('visibilitychange', markVisible);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('focus', markVisible);
+      document.removeEventListener('visibilitychange', markVisible);
+    };
+  }, [markVisible]);
+
   const openThread = (id: string) => {
     previousThread.current = null;
     nearBottom.current = true;
@@ -124,7 +151,7 @@ export function Conversations({ role }: { role: 'customer' | 'provider' }) {
               const last = lastOf(messages[thread.offerId]);
               return <button key={thread.offerId} onClick={() => openThread(thread.offerId)} aria-pressed={selected === thread.offerId} className={`w-full flex gap-3 px-4 py-4 text-left border-b border-forest-50 hover:bg-forest-50 transition-colors ${selected === thread.offerId ? 'bg-forest-50' : ''}`}>
                 <Avatar name={thread.otherName || '?'} color="#306552" imageUrl={logoUrl(logos[thread.offerId])} size={42} />
-                <span className="min-w-0 flex-1"><span className="flex justify-between gap-2"><span className="font-semibold text-sm text-forest-900 truncate">{thread.otherName}</span>{last && <span className="text-xs text-forest-400 shrink-0">{relativeTime(last.createdAt, lang)}</span>}</span><span className="block text-xs text-forest-500 truncate mt-1">{thread.requestTitle}</span><span className="block text-sm text-forest-600 truncate mt-1">{last?.text || t('msg.startConversation')}</span></span>
+                <span className="min-w-0 flex-1"><span className="flex justify-between gap-2"><span className="font-semibold text-sm text-forest-900 truncate">{thread.otherName}</span><Unread offer={thread.offerId} />{last && <span className="text-xs text-forest-400 shrink-0">{relativeTime(last.createdAt, lang)}</span>}</span><span className="block text-xs text-forest-500 truncate mt-1">{thread.requestTitle}</span><span className="block text-sm text-forest-600 truncate mt-1">{last?.text || t('msg.startConversation')}</span></span>
               </button>;
             })}
           </div>
@@ -134,8 +161,9 @@ export function Conversations({ role }: { role: 'customer' | 'provider' }) {
             <button type="button" onClick={() => { setSelected(null); previousThread.current = null; }} className="md:hidden p-2 -ml-2 text-forest-700" aria-label={t('msg.backToConversations')}><ArrowLeft size={20} /></button>
             <Avatar name={activeThread.otherName || '?'} color="#306552" imageUrl={logoUrl(logos[activeThread.offerId])} size={40} />
             <div className="min-w-0"><p className="font-semibold text-forest-900 truncate">{activeThread.otherName}</p><p className="text-xs text-forest-500 truncate">{activeThread.requestTitle}</p></div>
+            <ReportCase key={activeThread.offerId} name={activeThread.otherName} title={activeThread.requestTitle} offer={activeThread.offerId} />
           </div>
-          <div ref={scrollRef} onScroll={(event) => { const el = event.currentTarget; nearBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 100; }} className="flex-1 min-h-0 overflow-y-auto overscroll-contain bg-forest-50/40 px-4 py-5 space-y-3" aria-label={t('dash.messages')}>
+          <div ref={scrollRef} onScroll={(event) => { const el = event.currentTarget; nearBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 100; if (nearBottom.current) void markVisible(); }} className="flex-1 min-h-0 overflow-y-auto overscroll-contain bg-forest-50/40 px-4 py-5 space-y-3" aria-label={t('dash.messages')}>
             {activeMessages.length === 0 && <p className="text-center text-sm text-forest-500 mt-6">{t('msg.startConversation')}</p>}
             {activeMessages.map((message) => <div key={message.id} className={`flex ${message.senderId === userId ? 'justify-end' : 'justify-start'}`}><div className={`max-w-[85%] sm:max-w-[75%] rounded-2xl px-4 py-2.5 text-sm break-words whitespace-pre-wrap ${message.senderId === userId ? 'bg-forest-600 text-white rounded-br-sm' : 'bg-white text-forest-900 border border-forest-100 rounded-bl-sm'}`}>{message.text}<span className="block text-xs opacity-70 mt-1">{relativeTime(message.createdAt, lang)}</span></div></div>)}
           </div>

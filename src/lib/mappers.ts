@@ -2,6 +2,7 @@ import type { User, ProviderProfile, ServiceRequest, Offer, Message, Review, Pay
 
 // Database row types (snake_case from Postgres)
 export interface UserProfileRow {
+  archived?: boolean;
   id: string;
   role: 'customer' | 'provider' | 'admin';
   name: string;
@@ -91,6 +92,7 @@ export interface PaymentRecordRow {
 }
 
 export interface ComplaintRow {
+  resolution: string | null;
   id: string;
   request_id: string | null;
   filed_by: string;
@@ -212,6 +214,7 @@ export function rowToComplaint(r: ComplaintRow): Complaint {
     filedBy: r.filed_by,
     againstUserId: r.against_user_id,
     reason: r.reason,
+    resolution: r.resolution ?? undefined,
     status: r.status,
     createdAt: r.created_at,
     isDemo: r.is_demo,

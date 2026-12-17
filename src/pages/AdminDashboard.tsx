@@ -1,3 +1,5 @@
+import { cases } from '@/help/cases';
+import { ApproveErasure } from '@/components/ApproveErasure';
 import { useEffect, useState } from 'react';
 import {
   Users, Wrench, Inbox, FilePlus2, MessageSquare,
@@ -24,6 +26,7 @@ import { RequestPhotos } from '@/components/RequestPhotos';
 import { PasswordEditor } from '@/components/PasswordEditor';
 
 interface ErasureRequest {
+  processing: boolean;
   user_id: string;
   requested_at: string;
   has_files: boolean;
@@ -55,7 +58,7 @@ function useAdminData() {
       const [users, profiles, requests, offers, reviews, messageCount, complaints, erasureQuery] = await Promise.all([
         fetchAllUsers(), fetchAllProviderProfiles(), fetchAllRequests(),
         fetchAllOffers(), fetchAllReviews(), fetchAdminMessageCount(), fetchComplaints(),
-        supabase.from('account_erasure_requests').select('user_id,requested_at,has_history,has_files').order('requested_at'),
+        supabase.from('account_erasure_requests').select('user_id,requested_at,has_history,has_files,processing').order('requested_at'),
       ]);
       setData({ users, profiles, requests, offers, reviews, messageCount, complaints, erasures: erasureQuery.data });
       setError(null);
@@ -142,6 +145,7 @@ function ErasureQueue({ admin }: { admin: AdminDataArg }) {
             </div>
             <div className="break-all text-forest-600">{user?.email || request.user_id}</div>
             <span>{[request.has_history && history, request.has_files && files].filter(Boolean).join(' · ')}</span>
+            <ApproveErasure request={request} reload={admin.reload} />
           </div>
         );
       })}
@@ -409,14 +413,18 @@ function Complaints({ admin }: { admin: AdminDataArg }) {
   const { t, lang } = useI18n();
   const { toast } = useToasts();
   const [detail, setDetail] = useState<Complaint | null>(null);
+  const [note, setNote] = useState('');
+  const [saving, setSaving] = useState(false);
 
   const open = admin.complaints.filter((c) => c.status === 'open');
   const closed = admin.complaints.filter((c) => c.status !== 'open');
 
-  const handleStatus = async (c: Complaint, status: Complaint['status']) => {
-    if (!window.confirm(t('admin.confirmStatus'))) return;
-    try { await updateComplaintStatus(c.id, status); toast(t('common.confirm'), 'success'); setDetail(null); void admin.reload(); }
+  const handleStatus = async (c: Complaint, status: 'resolved' | 'dismissed') => {
+    if (saving || note.trim().length < 3 || !window.confirm(t('admin.confirmStatus'))) return;
+    setSaving(true);
+    try { await updateComplaintStatus(c.id, status, note); setNote(''); toast(t('common.confirm'), 'success'); setDetail(null); void admin.reload(); }
     catch { toast(t('common.actionError'), 'error'); }
+    finally { setSaving(false); }
   };
 
   return (
@@ -434,7 +442,7 @@ function Complaints({ admin }: { admin: AdminDataArg }) {
                   const against = admin.users.find((u) => u.id === c.againstUserId);
                   const filedBy = admin.users.find((u) => u.id === c.filedBy);
                   return (
-                    <button key={c.id} onClick={() => setDetail(c)} className="card p-4 flex items-center gap-4 w-full text-left hover:shadow-card-hover transition-shadow">
+                    <button key={c.id} onClick={() => { setNote(''); setDetail(c); }} className="card p-4 flex items-center gap-4 w-full text-left hover:shadow-card-hover transition-shadow">
                       <AlertCircle size={20} className="text-red-500 shrink-0" />
                       <div className="flex-1 min-w-0">
                         <p className="text-sm font-medium text-forest-900 truncate">{c.reason}</p>
@@ -454,7 +462,7 @@ function Complaints({ admin }: { admin: AdminDataArg }) {
                 {closed.map((c) => (
                   <div key={c.id} className="card p-4 flex items-center gap-4">
                     <Check size={20} className="text-forest-500" />
-                    <p className="text-sm text-forest-700 truncate flex-1">{c.reason}</p>
+                    <div className="flex-1 min-w-0 break-words"><p>{c.reason}</p><p className="text-sm text-forest-600">{c.resolution}</p></div>
                     <span className="badge bg-forest-100 text-forest-600">{t(`complaint.${c.status}`)}</span>
                   </div>
                 ))}
@@ -466,16 +474,18 @@ function Complaints({ admin }: { admin: AdminDataArg }) {
       {detail && (
         <Modal open onClose={() => setDetail(null)} title={t('dash.complaints')}>
           <div className="space-y-4">
-            <p className="text-sm text-forest-700">{detail.reason}</p>
+            <strong className="break-words">{admin.requests.find(r => r.id === detail.requestId)?.title}</strong>
+            <p className="text-sm text-forest-700 break-words">{detail.reason}</p>
+            <label className="block text-sm">{cases.note[lang]}<textarea value={note} rows={3} minLength={3} maxLength={1000} disabled={saving} className="input mt-2" onChange={e => setNote(e.target.value)} /></label>
             <div className="grid grid-cols-2 gap-3 text-sm">
               <div><p className="text-xs text-forest-400">{t('admin.complainant')}</p><p className="font-medium">{admin.users.find((u) => u.id === detail.filedBy)?.name}</p></div>
               <div><p className="text-xs text-forest-400">{t('admin.against')}</p><p className="font-medium">{admin.users.find((u) => u.id === detail.againstUserId)?.name}</p></div>
             </div>
             <div className="flex gap-2">
-              <button onClick={() => handleStatus(detail, 'resolved')} className="btn-primary text-sm">
+              <button disabled={saving || note.trim().length < 3} onClick={() => handleStatus(detail, 'resolved')} className="btn-primary text-sm">
                 <Check size={14} /> {t('admin.resolve')}
               </button>
-              <button onClick={() => handleStatus(detail, 'dismissed')} className="btn-secondary text-sm">
+              <button disabled={saving || note.trim().length < 3} onClick={() => handleStatus(detail, 'dismissed')} className="btn-secondary text-sm">
                 <X size={14} /> {t('admin.dismiss')}
               </button>
             </div>
