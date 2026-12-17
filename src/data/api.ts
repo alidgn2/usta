@@ -139,7 +139,7 @@ export async function fetchAllProviderProfiles(): Promise<ProviderProfile[]> {
 }
 
 export async function fetchAllUsers(): Promise<User[]> {
-  return (await fetchAdminRows<UserProfileRow>('user_profiles')).map(rowToUser);
+  return (await fetchAdminRows<UserProfileRow>('user_profiles')).filter(row => !row.archived).map(rowToUser);
 }
 
 async function fetchAdminRows<T>(table: string): Promise<T[]> {
@@ -417,7 +417,7 @@ export async function fetchComplaints(): Promise<Complaint[]> {
   return (await fetchAdminRows<ComplaintRow>('complaints')).map(rowToComplaint).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
-export async function updateComplaintStatus(id: string, status: 'open' | 'resolved' | 'dismissed'): Promise<void> {
-  const { data, error } = await supabase.from('complaints').update({ status }).eq('id', id).select('id').maybeSingle();
-  if (error || !data) throw error ?? new Error('Complaint update failed');
+export async function updateComplaintStatus(id: string, status: 'resolved' | 'dismissed', note: string) {
+  const { error } = await supabase.rpc('priskoci_resolve_report', { p_case: id, p_status: status, p_note: note.trim() });
+  if (error) throw error;
 }

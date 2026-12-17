@@ -23,4 +23,8 @@ export const supabase = createClient(supabaseUrl, supabaseKey, {
   },
 });
 
+export const confirmationClient = () => createClient(supabaseUrl, supabaseKey, {
+  auth: { storageKey: 'priskoci-delete-proof', persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+});
+
 export type { User, Session } from '@supabase/supabase-js';

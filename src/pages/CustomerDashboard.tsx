@@ -1,3 +1,4 @@
+import { AccountRemoval } from '@/components/AccountRemoval';
 import { titles } from '@/help/topics';
 import { useEffect, useMemo, useState } from 'react';
 import {
@@ -39,7 +40,7 @@ export function CustomerDashboard({ navigate }: { navigate: (route: string) => v
       {tab === 'requests' && <MyRequests />}
       {tab === 'messages' && <Conversations role="customer" />}
       {tab === 'reviews' && <ReviewsPanel />}
-      {tab === 'profile' && <Profile navigate={navigate} />}
+      {tab === 'profile' && <><Profile navigate={navigate} /><AccountRemoval /></>}
     </CustomerSidebar>
   );
 }

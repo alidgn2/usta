@@ -1,3 +1,4 @@
+import { InboxCounts, Unread } from './InboxCounts';
 import { type ReactNode, useState } from 'react';
 import { useI18n } from '@/i18n/context';
 import {
@@ -24,7 +25,7 @@ export function CustomerSidebar({
     { key: 'reviews', label: t('dash.reviews'), icon: Star },
     { key: 'profile', label: t('dash.profile'), icon: UserIcon },
   ];
-  return <DashShell tabs={tabs} tab={tab} onTab={onTab}>{children}</DashShell>;
+  return <InboxCounts panel="customer"><DashShell tabs={tabs} tab={tab} onTab={onTab}>{children}</DashShell></InboxCounts>;
 }
 
 export type ProviderTab = 'overview' | 'browse' | 'offers' | 'messages' | 'payments' | 'profile';
@@ -41,7 +42,7 @@ export function ProviderSidebar({
     { key: 'payments', label: t('wallet.title'), icon: Wallet },
     { key: 'profile', label: t('dash.profile'), icon: UserIcon },
   ];
-  return <DashShell tabs={tabs} tab={tab} onTab={onTab}>{children}</DashShell>;
+  return <InboxCounts panel="provider"><DashShell tabs={tabs} tab={tab} onTab={onTab}>{children}</DashShell></InboxCounts>;
 }
 
 export type AdminTab = 'overview' | 'customers' | 'providers' | 'requests' | 'offers' | 'reviews' | 'complaints' | 'revenue' | 'profile';
@@ -85,7 +86,7 @@ function DashShell<T extends string>({
         >
           <span className="flex items-center gap-2">
             {active && <active.icon size={18} />}
-            {active?.label}
+            {active?.label}<Unread />
           </span>
           <ChevronDown size={18} className={`transition-transform ${mobileNav ? 'rotate-180' : ''}`} />
         </button>
@@ -127,7 +128,7 @@ function TabButton<T extends string>({
       }`}
     >
       <Icon size={18} className="shrink-0" />
-      <span className="truncate">{tab.label}</span>
+      <span className="truncate">{tab.label}</span>{tab.key === 'messages' && <Unread />}
     </button>
   );
 }

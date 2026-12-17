@@ -96,6 +96,7 @@ export interface PaymentRecord {
 }
 
 export interface Complaint {
+  resolution?: string;
   id: string;
   requestId?: string;
   filedBy: string;
