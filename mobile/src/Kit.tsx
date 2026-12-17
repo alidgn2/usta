@@ -1,3 +1,31 @@
+import mark from '../assets/mark.png';
+import assetElectrical from '../../public/services/electrical.webp';
+import assetPlumbing from '../../public/services/plumbing.webp';
+import assetCarpentry from '../../public/services/carpentry.webp';
+import assetPainting from '../../public/services/painting.webp';
+import assetCleaning from '../../public/services/cleaning.webp';
+import assetMoving from '../../public/services/moving.webp';
+import assetAppliance from '../../public/services/appliance.webp';
+import assetGardening from '../../public/services/gardening.webp';
+import assetHvac from '../../public/services/hvac.webp';
+import assetConstruction from '../../public/services/construction.webp';
+import assetHome from '../assets/House.png';
+import assetRequests from '../assets/BriefcaseBusiness.png';
+import assetMessages from '../assets/MessageCircle.png';
+import assetOffers from '../assets/FileText.png';
+import assetReviews from '../assets/Star.png';
+import assetProfile from '../assets/UserRound.png';
+import assetSearch from '../assets/Search.png';
+import assetLanguage from '../assets/Globe.png';
+import assetRight from '../assets/ChevronRight.png';
+import assetCity from '../assets/MapPin.png';
+import assetHelp from '../assets/CircleHelp.png';
+import assetArrow from '../assets/ArrowRight.png';
+import assetClose from '../assets/X.png';
+import assetCheck from '../assets/Check.png';
+import assetPlus from '../assets/Plus.png';
+import assetBack from '../assets/ArrowLeft.png';
+import assetBook from '../assets/BookOpen.png';
 import { useOfferTerms } from '../../src/help/useOfferTerms';
 import React, { useEffect, useRef, useState } from 'react';
 import {
@@ -16,35 +44,35 @@ import { menuText, text, type Language } from './translations';
 import { ui } from '../../src/help/topics';
 
 export const serviceImages: Record<string, number> = {
-  electrical: require('../../public/services/electrical.webp'),
-  plumbing: require('../../public/services/plumbing.webp'),
-  carpentry: require('../../public/services/carpentry.webp'),
-  painting: require('../../public/services/painting.webp'),
-  cleaning: require('../../public/services/cleaning.webp'),
-  moving: require('../../public/services/moving.webp'),
-  appliance: require('../../public/services/appliance.webp'),
-  gardening: require('../../public/services/gardening.webp'),
-  hvac: require('../../public/services/hvac.webp'),
-  construction: require('../../public/services/construction.webp'),
+  electrical: assetElectrical,
+  plumbing: assetPlumbing,
+  carpentry: assetCarpentry,
+  painting: assetPainting,
+  cleaning: assetCleaning,
+  moving: assetMoving,
+  appliance: assetAppliance,
+  gardening: assetGardening,
+  hvac: assetHvac,
+  construction: assetConstruction,
 };
 const icons = {
-  home: require('../assets/House.png'),
-  requests: require('../assets/BriefcaseBusiness.png'),
-  messages: require('../assets/MessageCircle.png'),
-  offers: require('../assets/FileText.png'),
-  reviews: require('../assets/Star.png'),
-  profile: require('../assets/UserRound.png'),
-  search: require('../assets/Search.png'),
-  language: require('../assets/Globe.png'),
-  right: require('../assets/ChevronRight.png'),
-  city: require('../assets/MapPin.png'),
-  help: require('../assets/CircleHelp.png'),
-  arrow: require('../assets/ArrowRight.png'),
-  close: require('../assets/X.png'),
-  check: require('../assets/Check.png'),
-  plus: require('../assets/Plus.png'),
-  back: require('../assets/ArrowLeft.png'),
-  book: require('../assets/BookOpen.png'),
+  home: assetHome,
+  requests: assetRequests,
+  messages: assetMessages,
+  offers: assetOffers,
+  reviews: assetReviews,
+  profile: assetProfile,
+  search: assetSearch,
+  language: assetLanguage,
+  right: assetRight,
+  city: assetCity,
+  help: assetHelp,
+  arrow: assetArrow,
+  close: assetClose,
+  check: assetCheck,
+  plus: assetPlus,
+  back: assetBack,
+  book: assetBook,
 };
 export type Tab = 'home' | 'requests' | 'offers' | 'messages' | 'reviews' | 'profile';
 export type Role = 'customer' | 'provider';
@@ -244,7 +272,7 @@ export function TopBar({
   const [open, setOpen] = useState(false);
   return (
     <View style={k.top}>
-      <Image source={require('../assets/mark.png')} style={{ width: 34, height: 34, borderRadius: 10 }} />
+      <Image source={mark} style={{ width: 34, height: 34, borderRadius: 10 }} />
       <Text style={k.brand} numberOfLines={1} adjustsFontSizeToFit>
         PRISKOČI<Text style={{ color: '#b87854' }}>.</Text>
       </Text>

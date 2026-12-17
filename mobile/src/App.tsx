@@ -1,4 +1,7 @@
 import { ReportCase } from './ReportCase';
+import { ProviderVerification } from './ProviderVerification';
+import { ProviderFeedback } from './ProviderFeedback';
+import { chatInset } from './keyboard';
 import { LaunchIntro } from './LaunchIntro';
 import { CodeButton, MailReturn } from './MailReturn';
 import { sendRecovery } from './mail';
@@ -19,6 +22,8 @@ import {
   BackHandler,
   FlatList,
   Image,
+  Keyboard,
+  type KeyboardEvent,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -206,6 +211,8 @@ function Main() {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [role, setRole] = useState<Role>('customer');
   const [tab, setTab] = useState<Tab>('home');
+  const [typing, setTyping] = useState(false);
+  const compactChat = tab === 'messages' && typing;
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(true);
@@ -389,7 +396,7 @@ function Main() {
   };
   return (
     <SafeAreaView style={styles.safe}>
-      <TopBar lang={language} change={changeLanguage} help={() => setTopic('help')} />
+      {!compactChat && <TopBar lang={language} change={changeLanguage} help={() => setTopic('help')} />}
       <MailReturn
         lang={language}
         manual={manualMail}
@@ -498,7 +505,7 @@ function Main() {
               </Pressable>
             )}
           <Scene page={role + tab}>
-            <View style={styles.content}>
+            <View style={[styles.content, compactChat && { paddingTop: 2 }]}>
               {tab === 'home' && (
                 <Overview
                   userId={profile.id}
@@ -534,6 +541,7 @@ function Main() {
               {tab === 'reviews' && role === 'customer' && <Reviews userId={profile.id} lang={language} />}
               {tab === 'messages' && (
                 <Conversations
+                  setTyping={setTyping}
                   inbox={inbox}
                   lang={language}
                   key={`${role}-${profile.id}`}
@@ -599,7 +607,11 @@ function Main() {
                         </Text>
                       </View>
                     </View>
-                    {role === 'provider' && <OfferPlans lang={language} />}
+                    {role === 'provider' && <>
+                      <ProviderFeedback key={'feedback-' + profile.id} user={profile.id} lang={language} />
+                      <ProviderVerification key={'verification-' + profile.id} user={profile.id} lang={language} privacy={() => setTopic('privacy')} />
+                      <OfferPlans lang={language} />
+                    </>}
                     <PushControl lang={language} push={push} />
                     <Button label={text(language).profile} onPress={() => setEditingProfile(true)} />
                     <Pressable
@@ -643,7 +655,7 @@ function Main() {
                 ))}
             </View>
           </Scene>
-          <Tabs unread={inbox.total(role)} lang={language} role={role} tab={tab} go={go} />
+          {!compactChat && <Tabs unread={inbox.total(role)} lang={language} role={role} tab={tab} go={go} />}
         </>
       )}
     </SafeAreaView>
@@ -652,12 +664,14 @@ function Main() {
 
 type Translation = (typeof words)[Language];
 function Conversations({
+  setTyping,
   role,
   userId,
   t,
   inbox,
   lang,
 }: {
+  setTyping: (visible: boolean) => void;
   inbox: ReturnType<typeof useInbox>;
   lang: Language;
   role: Role;
@@ -678,6 +692,42 @@ function Conversations({
   const version = useRef(0);
   const chatId = useRef<string | null>(null);
   const activeThread = selected?.offer_id;
+  const frame = useRef<React.ComponentRef<typeof View>>(null);
+  const [keyboardTop, setKeyboardTop] = useState<number | null>(null);
+  const [inset, setInset] = useState(0);
+  const measurement = useRef(0);
+  const fitKeyboard = useCallback(() => {
+    const version = ++measurement.current;
+    if (keyboardTop === null) { setInset(0); return; }
+    frame.current?.measureInWindow((_x, y, _width, height) => {
+      if (version === measurement.current) setInset(chatInset(y, height, keyboardTop));
+    });
+  }, [keyboardTop]);
+  useEffect(() => {
+    if (!activeThread) return;
+    const show = (event: KeyboardEvent) => {
+      setKeyboardTop(event.endCoordinates.screenY);
+      setTyping(true);
+    };
+    const hide = () => { setKeyboardTop(null); setTyping(false); };
+    const listeners = [
+      Keyboard.addListener('keyboardDidShow', show),
+      Keyboard.addListener('keyboardDidHide', hide),
+    ];
+    if (Platform.OS === 'ios') {
+      listeners.push(Keyboard.addListener('keyboardWillShow', show), Keyboard.addListener('keyboardWillHide', hide));
+    }
+    return () => { listeners.forEach(sub => sub.remove()); hide(); };
+  }, [activeThread, setTyping]);
+  useEffect(() => {
+    const id = requestAnimationFrame(fitKeyboard);
+    return () => cancelAnimationFrame(id);
+  }, [fitKeyboard]);
+  useEffect(() => {
+    if (!activeThread || !nearBottom.current) return;
+    const id = requestAnimationFrame(() => scrollRef.current?.scrollToEnd({ animated: false }));
+    return () => cancelAnimationFrame(id);
+  }, [activeThread, keyboardTop, inset]);
   const last = messages[messages.length - 1]?.id;
   const unread = activeThread ? inbox.rows[activeThread]?.unread : 0;
   const mark = inbox.read;
@@ -838,24 +888,24 @@ function Conversations({
     await load();
   };
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      style={styles.fill}
-      keyboardVerticalOffset={30}
-    >
+    <View style={[styles.fill, { paddingBottom: inset }]} ref={frame} onLayout={fitKeyboard} collapsable={false}>
       {selected ? (
         <>
-          <Pressable accessibilityRole="button" onPress={() => openThread(null)}>
-            <Text style={styles.back}>‹ {t.back}</Text>
-          </Pressable>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-            <Text style={[styles.title, { flex: 1 }]} numberOfLines={1}>{selected.other_name}</Text>
+          <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
+            <Pressable accessibilityLabel={t.back} style={k.touch} accessibilityRole="button" onPress={() => { Keyboard.dismiss(); openThread(null); }}>
+              <Text style={{ fontSize: 30, color: '#245443' }}>‹</Text>
+            </Pressable>
+            <View style={{ flex: 1 }}>
+              <Text style={k.heading} numberOfLines={1}>{selected.other_name}</Text>
+              <Text numberOfLines={1} style={styles.muted}>{selected.request_title}</Text>
+            </View>
             <ReportCase key={selected.offer_id} offer={selected.offer_id} user={userId} lang={lang} />
           </View>
-          <Text style={styles.muted}>{selected.request_title}</Text>
           {failed && <Text style={styles.error}>{t.error}</Text>}
           <ScrollView
             ref={scrollRef}
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="on-drag"
             maintainVisibleContentPosition={{ minIndexForVisible: 0 }}
             style={styles.chat}
             contentContainerStyle={styles.chatContent}
@@ -910,6 +960,10 @@ function Conversations({
             <View style={styles.composer}>
               <TextInput
                 style={[styles.input, styles.messageInput]}
+                onFocus={() => {
+                  nearBottom.current = true;
+                  scrollRef.current?.scrollToEnd({ animated: false });
+                }}
                 value={draft}
                 onChangeText={setDraft}
                 placeholder={t.placeholder}
@@ -965,7 +1019,7 @@ function Conversations({
           )}
         </>
       )}
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 

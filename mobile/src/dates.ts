@@ -10,7 +10,7 @@ export function localDay(now = new Date()) {
 }
 
 export function preferredDate(value: string, today = localDay()) {
-  const match = /^(\d{1,2})[.\/-](\d{1,2})[.\/-](\d{4})$/.exec(value.trim());
+  const match = /^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/.exec(value.trim());
   if (!match) return null;
   const [, day, month, year] = match;
   const iso = [year, month.padStart(2, '0'), day.padStart(2, '0')].join('-');

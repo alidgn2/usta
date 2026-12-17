@@ -1,3 +1,4 @@
+import mark from '../assets/mark.png';
 import React, { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, Pressable, StatusBar, StyleSheet, Text, View } from 'react-native';
 
@@ -100,7 +101,7 @@ export function LaunchIntro() {
               </View>
             ))}
             <Animated.Image
-              source={require('../assets/mark.png')}
+              source={mark}
               fadeDuration={0}
               style={[
                 StyleSheet.absoluteFill,

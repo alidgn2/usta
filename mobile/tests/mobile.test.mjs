@@ -6,6 +6,47 @@ import { test } from 'node:test';
 import { localDay, preferredDate } from '../src/dates.ts';
 import { groups, topics, titles, ui } from '../../src/help/topics.ts';
 import { registerHooks } from 'node:module';
+import { chatInset } from '../src/keyboard.ts';
+import { canSubmit, documentLimit, identifyDocument, submitDocument } from '../src/verification.ts';
+
+test('chat reserves only overlap remaining after system resize', () => {
+  assert.equal(chatInset(80, 720, 500), 300);
+  assert.equal(chatInset(80, 420, 500), 0);
+  assert.equal(chatInset(80, 380, 500), 0);
+  assert.equal(chatInset(80, 720, null), 0);
+});
+
+const specimen = (...prefix) => Uint8Array.from([...prefix, ...Array(16).fill(0)]).buffer;
+test('verification accepts supported signatures, rejects invalid or large files and locks submitted records', () => {
+  assert.equal(identifyDocument(specimen(37,80,68,70,45)), 'application/pdf');
+  assert.equal(identifyDocument(specimen(255,216,255)), 'image/jpeg');
+  assert.equal(identifyDocument(specimen(137,80,78,71,13,10,26,10)), 'image/png');
+  assert.equal(identifyDocument(specimen(82,73,70,70,0,0,0,0,87,69,66,80)), 'image/webp');
+  assert.equal(identifyDocument(specimen(71,73,70)), null);
+  assert.equal(identifyDocument(new ArrayBuffer(0)), null);
+  const large = new Uint8Array(documentLimit + 1);
+  large.set([255,216,255]);
+  assert.equal(identifyDocument(large.buffer), null);
+  assert.deepEqual(['unverified','rejected','verified','pending',null].map(canSubmit), [true,true,false,false,false]);
+});
+
+test('verification registers after upload, cleaning up only a failed registration', async () => {
+  const doc = { name: 'sample.pdf', mime: 'application/pdf', bytes: specimen(37,80,68,70,45) };
+  const path = 'owner/random.pdf';
+  const calls = [];
+  const actions = {
+    async upload(key, data) { assert.equal(data, doc); calls.push('upload:' + key); },
+    async register(key) { calls.push('register:' + key); },
+    async remove(key) { calls.push('remove:' + key); },
+  };
+  await submitDocument(doc, path, actions);
+  assert.deepEqual(calls.splice(0), ['upload:' + path, 'register:' + path]);
+  await assert.rejects(submitDocument(doc, path, { ...actions, async register() { throw Error('rpc'); } }), /rpc/);
+  assert.deepEqual(calls.splice(0), ['upload:' + path, 'remove:' + path]);
+  await assert.rejects(submitDocument(doc, path, { ...actions, async upload() { throw Error('upload'); } }), /upload/);
+  await assert.rejects(submitDocument({ ...doc, mime: 'image/png' }, path, actions), /Invalid document/);
+  assert.deepEqual(calls, []);
+});
 
 // Metro and Vite resolve extensionless TS imports. Node requires the extension.
 const hook = registerHooks({
