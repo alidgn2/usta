@@ -1,6 +1,9 @@
 import { local } from './topics';
 
 export const cases = {
+  closed: local('Završeni prigovori','Sonuçlanan şikâyetler','Closed reports','Закрытые жалобы'),
+  resolve: local('Označi kao riješeno','Çözüldü olarak işaretle','Mark resolved','Отметить решённой'),
+  dismiss: local('Odbij','Reddet','Dismiss','Отклонить'),
   report: local('Prigovor','Şikâyet','Report','Жалоба'),
   action: local('Pošalji prigovor','Şikâyet gönder','Submit report','Отправить жалобу'),
   close: local('Zatvori','Kapat','Close','Закрыть'),
