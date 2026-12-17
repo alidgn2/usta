@@ -1,3 +1,6 @@
+import { supabase } from '@/lib/supabase';
+import { feedback, useProviderReviews } from '@/help/useProviderReviews';
+import { formatDate as reviewDate } from '@/lib/format';
 import { AccountRemoval } from '@/components/AccountRemoval';
 import { useOfferTerms } from '@/help/useOfferTerms';
 import { useEffect, useMemo, useState } from 'react';
@@ -252,12 +255,25 @@ function SentOffers() {
   );
 }
 function ProfileView({ navigate }: { navigate: (route: string) => void }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const { user } = useSession();
   const { toast } = useToasts();
   const [profile, setProfile] = useState<import('@/types').ProviderProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState(false);
+  const { data: received, loading: fetching, failed, refresh: refreshReviews, page, changePage } =
+    useProviderReviews(supabase, user?.id);
+  useEffect(() => {
+    const reload = () => { if (!document.hidden) void refreshReviews(); };
+    const timer = window.setInterval(reload, 15000);
+    window.addEventListener('focus', reload);
+    document.addEventListener('visibilitychange', reload);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('focus', reload);
+      document.removeEventListener('visibilitychange', reload);
+    };
+  }, [refreshReviews]);
   const [loadError, setLoadError] = useState(false);
 
   const refresh = async () => {
@@ -279,14 +295,32 @@ function ProfileView({ navigate }: { navigate: (route: string) => void }) {
         <div className="card p-6 text-center"><Wrench size={40} className="mx-auto text-forest-300" /><p className="mt-4 text-forest-700">{t('prov.businessName')}</p><button onClick={() => setEditing(true)} className="btn-primary mt-4">{t('common.edit')}</button></div>
       ) : (
         <div className="card p-6">
-          <div className="flex items-center gap-4"><Avatar name={user.name} color={user.avatarColor} imageUrl={logoUrl(profile.logoPath)} size={64} /><div className="flex-1 min-w-0"><p className="font-semibold text-lg text-forest-900">{profile.businessName || user.name}</p><p className="text-sm text-forest-500">{user.name}</p><div className="flex items-center gap-2 mt-1"><Stars rating={profile.rating} size={12} /><VerificationBadge status={profile.verification} /></div></div></div>
+          <div className="flex items-center gap-4"><Avatar name={user.name} color={user.avatarColor} imageUrl={logoUrl(profile.logoPath)} size={64} /><div className="flex-1 min-w-0"><p className="font-semibold text-lg text-forest-900">{profile.businessName || user.name}</p><p className="text-sm text-forest-500">{user.name}</p><div className="flex items-center gap-2 mt-1"><Stars rating={received?.rating ?? profile.rating} size={12} /><VerificationBadge status={profile.verification} /></div></div></div>
           <p className="text-sm text-forest-600 mt-4 leading-relaxed">{profile.bio}</p>
           <div className="grid sm:grid-cols-2 gap-4 mt-5">
             <div><p className="text-xs text-forest-400 mb-2">{t('prov.categories')}</p><div className="flex flex-wrap gap-1.5">{profile.categories.map((cat) => <span key={cat} className="badge bg-forest-100 text-forest-700"><CategoryIcon category={cat} className="size-3" />{t(`cat.${cat}`)}</span>)}</div></div>
             <div><p className="text-xs text-forest-400 mb-2">{t('prov.coverage')}</p><div className="flex flex-wrap gap-1.5">{profile.coverageAreas.map((city) => <span key={city} className="badge bg-forest-50 text-forest-600 border border-forest-100"><MapPin size={10} />{t(`city.${city}`)}</span>)}</div></div>
           </div>
-          <div className="grid grid-cols-3 gap-4 mt-5 pt-5 border-t border-forest-50"><div><p className="font-display text-xl font-bold text-forest-900">{profile.jobsCompleted}</p><p className="text-xs text-forest-500">{t('prov.jobsCompleted')}</p></div><div><p className="font-display text-xl font-bold text-forest-900">{profile.reviewCount}</p><p className="text-xs text-forest-500">{t('dash.reviews')}</p></div><div><p className="font-display text-xl font-bold text-forest-900">{profile.rating.toFixed(1)}★</p><p className="text-xs text-forest-500">{t('prov.rating')}</p></div></div>
+          <div className="grid grid-cols-3 gap-4 mt-5 pt-5 border-t border-forest-50"><div><p className="font-display text-xl font-bold text-forest-900">{profile.jobsCompleted}</p><p className="text-xs text-forest-500">{t('prov.jobsCompleted')}</p></div><div><p className="font-display text-xl font-bold text-forest-900">{received?.count ?? profile.reviewCount}</p><p className="text-xs text-forest-500">{t('dash.reviews')}</p></div><div><p className="font-display text-xl font-bold text-forest-900">{(received?.rating ?? profile.rating).toFixed(1)}★</p><p className="text-xs text-forest-500">{t('prov.rating')}</p></div></div>
           <button onClick={() => setEditing(true)} className="btn-secondary mt-6 w-full">{t('common.edit')}</button>
+          <section className="mt-5 border-t border-forest-100 pt-5 space-y-3">
+            <h2 className="font-semibold text-forest-900">{feedback.title[lang]}</h2>
+            {failed && <p role="alert">{feedback.failed[lang]} <button className="underline" onClick={() => void refreshReviews()}>{feedback.retry[lang]}</button></p>}
+            {fetching ? <p>{t('common.loading')}</p> : received?.count === 0 ?
+              <p className="text-sm text-forest-500">{feedback.none[lang]}</p> :
+              received?.entries.map(entry => <article key={entry.id} className="rounded-xl bg-forest-50 p-4">
+                <div className="flex items-center justify-between gap-2">
+                  <Stars rating={entry.rating} />
+                  <time dateTime={entry.created_at} className="text-xs text-forest-600">{reviewDate(entry.created_at, lang)}</time>
+                </div>
+                {entry.comment && <p className="mt-2 break-words whitespace-pre-wrap text-sm text-forest-900">{entry.comment}</p>}
+              </article>)}
+            {received && received.count > 5 && <div className="flex justify-between items-center">
+              <button className="btn-secondary" disabled={!page || fetching} onClick={() => changePage(page - 1)}>{t('common.back')}</button>
+              <span>{page + 1} / {Math.ceil(received.count / 5)}</span>
+              <button className="btn-secondary" disabled={fetching || (page + 1) * 5 >= received.count} onClick={() => changePage(page + 1)}>{feedback.more[lang]}</button>
+            </div>}
+          </section>
           <PhoneEditor />
           <PasswordEditor />
           <ProviderVerificationForm userId={user.id} status={profile.verification} onSubmitted={refresh} />
