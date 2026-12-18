@@ -1,3 +1,5 @@
+import { BlockControl } from './BlockControl';
+import { blockText, useBlocks } from '../../src/help/blocks';
 import { copyUI as design } from '../../src/help/design';
 import { readPhoto, WorkStrip } from './Portfolio';
 import { useWorkSamples } from '../../src/help/portfolio';
@@ -736,6 +738,7 @@ export function RequestDetail({
   onBack: () => void;
 }) {
   const t = text(lang);
+  const blocks = useBlocks(supabase);
   const sample = useWorkSamples(supabase, requestId);
   const [offers, setOffers] = useState<
     { id: string; price: number; estimated_days: number; message: string; status: string }[]
@@ -813,7 +816,8 @@ export function RequestDetail({
         <Text>{t.noOffers}</Text>
       ) : (
         offers.map((o) => {
-          const work = sample(o.id),
+          const limit = blocks.forOffer(o.id);
+          const work = !limit ? sample(o.id) : undefined,
             logo = names[o.id]?.logo;
           const name = names[o.id]?.name ?? t.offer;
           return (
@@ -861,17 +865,19 @@ export function RequestDetail({
               </View>
               <Text style={k.body}>{o.message}</Text>
               {!!work?.photos?.length && <WorkStrip paths={work.photos} lang={lang} />}
+              {limit && (
+                <Text style={k.body}>
+                  {limit.block_id ? blockText.blocked[lang] : blockText.unavailable[lang]}
+                </Text>
+              )}
               <View style={k.row}>
-                {((status === 'open' && o.status === 'pending') ||
-                  (status === 'in_progress' && o.status === 'accepted')) && (
-                  <Pressable
-                    onPress={() => message(o.id)}
-                    style={[k.touch, { flex: 1, borderWidth: 1, borderColor: '#cbded2', borderRadius: 13 }]}
-                  >
-                    <Text style={k.label}>{design.message[lang]}</Text>
-                  </Pressable>
-                )}
-                {o.status === 'pending' && status === 'open' && (
+                <Pressable
+                  onPress={() => message(o.id)}
+                  style={[k.touch, { flex: 1, borderWidth: 1, borderColor: '#cbded2', borderRadius: 13 }]}
+                >
+                  <Text style={k.label}>{design.message[lang]}</Text>
+                </Pressable>
+                {blocks.ready && !limit && !blocks.busy && o.status === 'pending' && status === 'open' && (
                   <Pressable
                     disabled={busy}
                     onPress={() => confirm('accepted', o.id)}
@@ -881,11 +887,14 @@ export function RequestDetail({
                   </Pressable>
                 )}
               </View>
-              {o.status === 'pending' && status === 'open' && (
-                <Pressable disabled={busy} onPress={() => confirm('declined', o.id)} style={k.touch}>
-                  <Text style={{ color: '#93462b', fontWeight: '600' }}>{t.decline}</Text>
-                </Pressable>
-              )}
+              <View style={[k.row, { justifyContent: 'space-between', flexWrap: 'wrap' }]}>
+                <BlockControl blocks={blocks} name={name} offer={o.id} lang={lang} />
+                {o.status === 'pending' && status === 'open' && (
+                  <Pressable disabled={busy} onPress={() => confirm('declined', o.id)} style={k.touch}>
+                    <Text style={{ color: '#93462b', fontWeight: '600' }}>{t.decline}</Text>
+                  </Pressable>
+                )}
+              </View>
             </View>
           );
         })

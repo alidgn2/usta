@@ -1,3 +1,5 @@
+import { BlockControl, BlockList } from './BlockControl';
+import { blockText, useBlocks, fetchLimits } from '../../src/help/blocks';
 import { ReportCase } from './ReportCase';
 import { ProviderVerification } from './ProviderVerification';
 import { ProviderFeedback } from './ProviderFeedback';
@@ -348,11 +350,14 @@ function Main() {
         );
         setNotification({ kind: 'message', role: customer ? 'customer' : 'provider' });
       })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'offers' }, (event) => {
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'offers' }, async (event) => {
         if (!live || event.eventType === 'DELETE') return;
         const own = event.new.provider_id === id;
         if ((event.eventType === 'INSERT' && !own) || (event.eventType === 'UPDATE' && own)) {
-          eventId++;
+          const seq = ++eventId;
+          const limits = await fetchLimits(client).catch(() => null);
+          if (!live || seq !== eventId || !limits || limits.some((item) => item.offer_id === event.new.id))
+            return;
           setNotification({ kind: 'offer', role: own ? 'provider' : 'customer' });
         }
       })
@@ -716,6 +721,9 @@ function Main() {
                     <View style={[styles.card, { paddingVertical: 0 }]}>
                       <PushControl lang={language} push={push} />
                     </View>
+                    <SettingsGroup title={blockText.list[language]} icon="profile">
+                      <BlockList lang={language} />
+                    </SettingsGroup>
                     <Button
                       label={role === 'customer' ? t.switchProvider : t.switchCustomer}
                       onPress={() => {
@@ -786,6 +794,8 @@ function Conversations({
   const version = useRef(0);
   const chatId = useRef<string | null>(null);
   const activeThread = selected?.offer_id;
+  const blocks = useBlocks(supabase);
+  const limit = activeThread ? blocks.forOffer(activeThread) : undefined;
   const frame = useRef<React.ComponentRef<typeof View>>(null);
   const [keyboardTop, setKeyboardTop] = useState<number | null>(null);
   const [inset, setInset] = useState(0);
@@ -981,6 +991,9 @@ function Conversations({
     if (
       !supabase ||
       !selected ||
+      !blocks.ready ||
+      !!limit ||
+      blocks.busy ||
       !['open', 'in_progress'].includes(selected.request_status) ||
       !draft.trim() ||
       busy
@@ -994,6 +1007,7 @@ function Conversations({
     setBusy(false);
     if (error) {
       Alert.alert(t.error);
+      void blocks.refresh();
       await load();
       return;
     }
@@ -1049,6 +1063,18 @@ function Conversations({
                 {selected.request_title}
               </Text>
             </View>
+          </View>
+          <View style={[k.row, { justifyContent: 'flex-end', flexWrap: 'wrap' }]}>
+            <BlockControl
+              blocks={blocks}
+              name={selected.other_name}
+              lang={lang}
+              offer={selected.offer_id}
+              after={() => {
+                setDraft('');
+                void inbox.refresh();
+              }}
+            />
             <ReportCase key={selected.offer_id} offer={selected.offer_id} user={userId} lang={lang} />
           </View>
           {failed && <Text style={styles.error}>{t.error}</Text>}
@@ -1106,7 +1132,17 @@ function Conversations({
               </View>
             ))}
           </ScrollView>
-          {['open', 'in_progress'].includes(selected.request_status) ? (
+          {limit || !blocks.ready ? (
+            <Text style={[styles.muted, { textAlign: 'center', paddingVertical: 12 }]}>
+              {blocks.error
+                ? blockText.error[lang]
+                : limit
+                  ? limit.block_id
+                    ? blockText.blocked[lang]
+                    : blockText.unavailable[lang]
+                  : '…'}
+            </Text>
+          ) : ['open', 'in_progress'].includes(selected.request_status) ? (
             <View style={styles.composer}>
               <TextInput
                 style={[styles.input, styles.messageInput]}
@@ -1159,8 +1195,14 @@ function Conversations({
                 <ChatRow
                   lang={lang}
                   name={item.other_name}
-                  title={item.request_title}
-                  info={inbox.rows[item.offer_id]}
+                  title={
+                    blocks.forOffer(item.offer_id)
+                      ? blocks.forOffer(item.offer_id)?.block_id
+                        ? blockText.blocked[lang]
+                        : blockText.unavailable[lang]
+                      : item.request_title
+                  }
+                  info={blocks.forOffer(item.offer_id) ? undefined : inbox.rows[item.offer_id]}
                   logo={logos[item.offer_id]}
                   open={() => openThread(item)}
                 />
