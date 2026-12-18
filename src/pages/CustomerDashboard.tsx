@@ -1,3 +1,5 @@
+import { BlockControl } from '@/components/BlockControl';
+import { blockText, useBlocks } from '@/help/blocks';
 import { Settings } from '@/components/Settings';
 import { WorkStrip } from '@/components/Portfolio';
 import { supabase } from '@/lib/supabase';
@@ -601,6 +603,7 @@ function RequestDetailModal({
   onClose: () => void;
   onAction: (msg: string) => void;
 }) {
+  const blocks = useBlocks(supabase);
   const samples = useWorkSamples(supabase, request.id);
   const { t, lang } = useI18n();
   const { user } = useSession();
@@ -743,7 +746,8 @@ function RequestDetailModal({
           ) : (
             <div className="space-y-3">
               {offers.map((o) => {
-                const work = samples(o.id);
+                const limit = blocks.forOffer(o.id);
+                const work = !limit && samples(o.id);
                 return (
                   <div key={o.id} className="card p-4 space-y-3 break-words">
                     <div className="flex items-start justify-between flex-wrap gap-2">
@@ -790,22 +794,32 @@ function RequestDetailModal({
                         {o.estimatedDays} {t('offer.estimatedDays').toLowerCase()}
                       </span>
                     </div>
+                    {limit && (
+                      <p className="text-sm text-forest-600">
+                        {limit.block_id ? blockText.blocked[lang] : blockText.unavailable[lang]}
+                      </p>
+                    )}
                     <div className="flex flex-wrap gap-2 mt-3">
-                      {['open', 'in_progress'].includes(request.status) && (
-                        <button className="btn-secondary text-sm px-4 py-2" onClick={() => onChat(o.id)}>
-                          <MessageSquare size={16} />
-                          {d.message[lang]}
-                        </button>
-                      )}
+                      <button className="btn-secondary text-sm px-4 py-2" onClick={() => onChat(o.id)}>
+                        <MessageSquare size={16} />
+                        {d.message[lang]}
+                      </button>
+                      <BlockControl
+                        blocks={blocks}
+                        name={offerDisplay[o.id]?.name ?? t('role.provider')}
+                        offer={o.id}
+                      />
                       {request.status === 'open' && o.status === 'pending' && (
                         <>
-                          <button
-                            disabled={busy}
-                            onClick={() => handleStatus(o, 'accepted')}
-                            className="btn-primary text-sm px-4 py-2"
-                          >
-                            <Check size={16} /> {t('offer.accept')}
-                          </button>
+                          {!limit && blocks.ready && (
+                            <button
+                              disabled={busy || blocks.busy}
+                              onClick={() => handleStatus(o, 'accepted')}
+                              className="btn-primary text-sm px-4 py-2"
+                            >
+                              <Check size={16} /> {t('offer.accept')}
+                            </button>
+                          )}
                           <button
                             disabled={busy}
                             onClick={() => handleStatus(o, 'declined')}

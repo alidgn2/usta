@@ -1,3 +1,5 @@
+import { BlockControl } from '@/components/BlockControl';
+import { blockText, useBlocks } from '@/help/blocks';
 import { ReportCase } from './ReportCase';
 import { useCounts, Unread } from './InboxCounts';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -129,7 +131,14 @@ export function Conversations({
     [threads, messages],
   );
   const activeThread = threads.find((thread) => thread.offerId === selected);
-  const canSend = activeThread && ['open', 'in_progress'].includes(activeThread.requestStatus);
+  const blocks = useBlocks(supabase);
+  const limit = selected ? blocks.forOffer(selected) : undefined;
+  const canSend =
+    blocks.ready &&
+    !blocks.busy &&
+    !limit &&
+    activeThread &&
+    ['open', 'in_progress'].includes(activeThread.requestStatus);
   const activeMessages = selected ? (messages[selected] ?? []) : [];
   const lastMessage = lastOf(activeMessages);
 
@@ -202,6 +211,7 @@ export function Conversations({
         }));
       await refresh();
     } catch {
+      void blocks.refresh();
       setError(t('msg.sendError'));
     } finally {
       setSending(false);
@@ -234,7 +244,8 @@ export function Conversations({
             </div>
             <div className="overflow-y-auto min-h-0 flex-1">
               {sortedThreads.map((thread) => {
-                const last = lastOf(messages[thread.offerId]);
+                const row = blocks.forOffer(thread.offerId);
+                const last = row ? undefined : lastOf(messages[thread.offerId]);
                 return (
                   <button
                     key={thread.offerId}
@@ -264,7 +275,11 @@ export function Conversations({
                         {thread.requestTitle}
                       </span>
                       <span className="block text-sm text-forest-600 truncate mt-1">
-                        {last?.text || t('msg.startConversation')}
+                        {row
+                          ? row.block_id
+                            ? blockText.blocked[lang]
+                            : blockText.unavailable[lang]
+                          : last?.text || t('msg.startConversation')}
                       </span>
                     </span>
                   </button>
@@ -274,7 +289,7 @@ export function Conversations({
           </div>
           {activeThread ? (
             <section className="flex flex-col flex-1 min-w-0" aria-label={activeThread.otherName}>
-              <div className="flex items-center gap-3 px-4 py-3 border-b border-forest-100 shrink-0">
+              <div className="flex items-center gap-1 lg:gap-3 px-2 lg:px-4 py-3 border-b border-forest-100 shrink-0">
                 <button
                   type="button"
                   onClick={() => {
@@ -296,12 +311,20 @@ export function Conversations({
                   <p className="font-semibold text-forest-900 truncate">{activeThread.otherName}</p>
                   <p className="text-xs text-forest-500 truncate">{activeThread.requestTitle}</p>
                 </div>
-                <ReportCase
-                  key={activeThread.offerId}
-                  name={activeThread.otherName}
-                  title={activeThread.requestTitle}
-                  offer={activeThread.offerId}
-                />
+                <div className="ml-auto flex items-center shrink-0">
+                  <BlockControl
+                    blocks={blocks}
+                    offer={activeThread.offerId}
+                    name={activeThread.otherName}
+                    compact
+                  />
+                  <ReportCase
+                    key={activeThread.offerId}
+                    name={activeThread.otherName}
+                    title={activeThread.requestTitle}
+                    offer={activeThread.offerId}
+                  />
+                </div>
               </div>
               <div
                 ref={scrollRef}
@@ -363,11 +386,19 @@ export function Conversations({
                   className="p-4 border-t border-forest-100 bg-white text-sm text-forest-600 text-center"
                   role="status"
                 >
-                  {t(
-                    activeThread.requestStatus === 'completed'
-                      ? 'msg.closedCompleted'
-                      : 'msg.closedCancelled',
-                  )}
+                  {blocks.error
+                    ? blockText.error[lang]
+                    : limit
+                      ? limit.block_id
+                        ? blockText.blocked[lang]
+                        : blockText.unavailable[lang]
+                      : !blocks.ready || blocks.busy
+                        ? '…'
+                        : t(
+                            activeThread.requestStatus === 'completed'
+                              ? 'msg.closedCompleted'
+                              : 'msg.closedCancelled',
+                          )}
                 </p>
               )}
             </section>

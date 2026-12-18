@@ -1,3 +1,6 @@
+import { Ban } from 'lucide-react';
+import { BlockList } from './BlockControl';
+import { blockText } from '@/help/blocks';
 import type { ReactNode } from 'react';
 import { ChevronDown, Contact, LockKeyhole, Settings2, ShieldCheck, UserRoundCog } from 'lucide-react';
 import { copyUI as d } from '@/help/design';
@@ -29,6 +32,7 @@ export function Settings({
     },
     { title: d.security[lang], icon: LockKeyhole, body: <PasswordEditor /> },
     { title: t('prov.verification'), icon: ShieldCheck, body: verification },
+    { title: blockText.list[lang], icon: Ban, body: <BlockList /> },
     { title: d.privacy[lang], icon: UserRoundCog, body: <AccountRemoval /> },
   ];
   return (
