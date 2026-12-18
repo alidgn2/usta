@@ -1,5 +1,5 @@
 import { useOfferTerms } from '@/help/useOfferTerms';
-import { ArrowRight, MapPin, Sparkles, CheckCircle2, Wallet, Search, Star, ShieldCheck, Wrench, TrendingUp } from 'lucide-react';
+import { ArrowRight, MapPin, CheckCircle2, Wallet, Star, ShieldCheck, Wrench, TrendingUp } from 'lucide-react';
 import { useI18n } from '@/i18n/context';
 import { CATEGORIES, CITIES } from '@/constants';
 import { CategoryIcon } from '@/components/CategoryIcon';
@@ -21,14 +21,14 @@ export function Landing({ navigate }: LandingProps) {
           backgroundImage: 'radial-gradient(circle at 1px 1px, #163028 1px, transparent 0)',
           backgroundSize: '24px 24px',
         }} />
-        <div className="relative mx-auto max-w-7xl px-4 sm:px-6 pt-14 pb-16 sm:pt-24 sm:pb-24 grid lg:grid-cols-[1.05fr_.8fr] gap-12 lg:gap-20 items-center">
+        <div className="relative mx-auto max-w-7xl px-4 sm:px-6 py-10 sm:py-14 grid lg:grid-cols-2 gap-8 lg:gap-14 items-center">
           <div className="max-w-3xl">
             <div className="animate-slide-up">
               <span className="inline-flex items-center gap-2 rounded-full bg-forest-100 px-3 py-1.5 text-sm font-medium text-forest-700 mb-5">
                 <MapPin size={14} />
                 {t('landing.hero.badge')}
               </span>
-              <h1 className="font-display text-4xl sm:text-5xl lg:text-6xl font-extrabold text-forest-950 leading-[1.1]">
+              <h1 className="font-display text-balance text-4xl sm:text-5xl lg:text-[3.5rem] tracking-[-.045em] font-extrabold text-forest-950 leading-[1.1]">
                 {t('landing.hero.title')}
               </h1>
               <p className="mt-5 text-lg text-forest-600 max-w-xl leading-relaxed">
@@ -47,23 +47,12 @@ export function Landing({ navigate }: LandingProps) {
             </div>
 
           </div>
-          <div className="relative max-w-lg w-full mx-auto lg:ml-auto">
-            <div className="absolute -inset-4 rounded-[2rem] bg-forest-100/60 rotate-2" aria-hidden="true" />
-            <div className="relative rounded-3xl bg-white border border-forest-100 p-6 sm:p-8 shadow-card-hover">
-              <div className="flex items-center justify-between gap-3 border-b border-forest-100 pb-5">
-                <div><p className="text-xs font-bold uppercase tracking-[.16em] text-forest-500">PRISKOČI</p><h2 className="mt-2 text-xl font-bold text-forest-900">{t('landing.how.title')}</h2></div>
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-forest-700 text-white"><BrandMark className="h-8 w-8" /></span>
-              </div>
-              <div className="mt-2 divide-y divide-forest-50">
-                {[{ title: t('landing.how.step1.title'), desc: t('landing.how.step1.desc') }, { title: t('landing.how.step2.title'), desc: t('landing.how.step2.desc') }, { title: t('landing.how.step3.title'), desc: t('landing.how.step3.desc') }].map((step, index) => <div key={step.title} className="flex gap-4 py-4"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-forest-50 text-sm font-bold text-forest-700">0{index + 1}</span><div><p className="font-semibold text-forest-900">{step.title}</p><p className="mt-1 text-sm leading-relaxed text-forest-500">{step.desc}</p></div></div>)}
-              </div>
-            </div>
-          </div>
+<img className="w-full rounded-[28px] aspect-[1.3] object-cover shadow-card-hover" src="/services/carpentry.webp" alt=""/>
         </div>
       </section>
 
       {/* Categories */}
-      <section className="mx-auto max-w-7xl px-4 sm:px-6 py-16">
+      <section className="mx-auto max-w-7xl px-4 sm:px-6 py-12">
         <SectionHeader title={t('landing.categories.title')} subtitle={t('landing.categories.subtitle')} />
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
           {CATEGORIES.map((cat) => (
@@ -80,29 +69,21 @@ export function Landing({ navigate }: LandingProps) {
       </section>
 
       {/* How it works */}
-      <section className="bg-forest-50/50 py-16">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6">
-          <SectionHeader title={t('landing.how.title')} subtitle={t('landing.how.subtitle')} />
-          <div className="grid md:grid-cols-3 gap-6">
-            {[
-              { n: '1', icon: Search, title: t('landing.how.step1.title'), desc: t('landing.how.step1.desc') },
-              { n: '2', icon: Sparkles, title: t('landing.how.step2.title'), desc: t('landing.how.step2.desc') },
-              { n: '3', icon: Star, title: t('landing.how.step3.title'), desc: t('landing.how.step3.desc') },
-            ].map((s) => (
-              <div key={s.n} className="card p-6 relative">
-                <span className="absolute -top-3 -left-3 flex h-8 w-8 items-center justify-center rounded-full bg-forest-600 text-white text-sm font-bold shadow-md">
-                  {s.n}
-                </span>
-                <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-forest-100 text-forest-700 mb-4">
-                  <s.icon size={22} />
-                </span>
-                <h3 className="font-semibold text-lg text-forest-900">{s.title}</h3>
-                <p className="mt-2 text-sm text-forest-600 leading-relaxed">{s.desc}</p>
+<section id="how" className="scroll-mt-16 overflow-hidden bg-forest-50/50 py-16 sm:py-24"><div className="mx-auto max-w-7xl grid lg:grid-cols-2 gap-12 items-center px-6">
+<img loading="lazy" className="hidden lg:block w-full rounded-[28px] h-[420px] object-cover" src="/services/painting.webp" alt=""/>
+          <div className="relative max-w-lg w-full mx-auto lg:ml-auto">
+            <div className="absolute -inset-4 rounded-[2rem] bg-forest-100/60 rotate-2" aria-hidden="true" />
+            <div className="relative rounded-3xl bg-white border border-forest-100 p-6 sm:p-8 shadow-card-hover">
+              <div className="flex items-center justify-between gap-3 border-b border-forest-100 pb-5">
+                <div><p className="text-xs font-bold uppercase tracking-[.16em] text-forest-500">PRISKOČI</p><h2 className="mt-2 text-xl font-bold text-forest-900">{t('landing.how.title')}</h2></div>
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-forest-700 text-white"><BrandMark className="h-8 w-8" /></span>
               </div>
-            ))}
+              <div className="mt-2 divide-y divide-forest-50">
+                {[{ title: t('landing.how.step1.title'), desc: t('landing.how.step1.desc') }, { title: t('landing.how.step2.title'), desc: t('landing.how.step2.desc') }, { title: t('landing.how.step3.title'), desc: t('landing.how.step3.desc') }].map((step, index) => <div key={step.title} className="flex gap-4 py-4"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-forest-50 text-sm font-bold text-forest-700">0{index + 1}</span><div><p className="font-semibold text-forest-900">{step.title}</p><p className="mt-1 text-sm leading-relaxed text-forest-500">{step.desc}</p></div></div>)}
+              </div>
+            </div>
           </div>
-        </div>
-      </section>
+</div></section>
 
       {/* For customers & providers */}
       <section className="mx-auto max-w-7xl px-4 sm:px-6 py-16">

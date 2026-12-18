@@ -1,3 +1,4 @@
+import {copyUI as d} from '@/help/design';
 import { InboxCounts, Unread } from './InboxCounts';
 import { type ReactNode, useState } from 'react';
 import { useI18n } from '@/i18n/context';
@@ -33,9 +34,9 @@ export type ProviderTab = 'overview' | 'browse' | 'offers' | 'messages' | 'payme
 export function ProviderSidebar({
   tab, onTab, children,
 }: { tab: ProviderTab; label?: string; onTab: (t: ProviderTab) => void; children?: ReactNode }) {
-  const { t } = useI18n();
+  const { t,lang } = useI18n();
   const tabs: { key: ProviderTab; label: string; icon: typeof LayoutDashboard }[] = [
-    { key: 'browse', label: t('dash.browseRequests'), icon: Inbox },
+    { key: 'browse', label: d.jobs[lang], icon: Inbox },
     { key: 'overview', label: t('dash.overview'), icon: LayoutDashboard },
     { key: 'offers', label: t('dash.sentOffers'), icon: FilePlus2 },
     { key: 'messages', label: t('dash.messages'), icon: MessageSquare },
@@ -76,7 +77,7 @@ function DashShell<T extends string>({
   const [mobileNav, setMobileNav] = useState(false);
   const active = tabs.find((x) => x.key === tab);
   return (
-    <div className="mx-auto max-w-7xl px-4 sm:px-6 py-6">
+    <div className="dashboard mx-auto max-w-7xl px-4 sm:px-6 py-6 lg:py-10">
       {/* Mobile tab selector */}
       <div className="md:hidden mb-4">
         <button
@@ -99,10 +100,10 @@ function DashShell<T extends string>({
         )}
       </div>
 
-      <div className="flex gap-6">
+      <div className="flex gap-6 lg:gap-9">
         {/* Desktop sidebar */}
         <aside className="hidden md:block w-56 shrink-0">
-          <nav className="card p-2 sticky top-20">
+          <nav className="card p-3 sticky top-24 space-y-1">
             {tabs.map((x) => (
               <TabButton key={x.key} tab={x} active={tab === x.key} onClick={() => onTab(x.key)} />
             ))}
@@ -123,12 +124,12 @@ function TabButton<T extends string>({
   return (
     <button
       onClick={onClick}
-      className={`flex items-center gap-3 w-full px-3 py-2.5 rounded-lg text-sm font-medium transition-colors text-left ${
-        active ? 'bg-forest-600 text-white' : 'text-forest-600 hover:bg-forest-50'
+      aria-current={active ? "page" : undefined} className={`flex items-center gap-3 w-full px-3 py-3.5 rounded-xl text-sm font-medium transition-colors text-left ${
+        active ? 'bg-[#e7f2eb] text-[#1e513e] font-semibold' : 'text-forest-600 hover:bg-forest-50'
       }`}
     >
       <Icon size={18} className="shrink-0" />
-      <span className="truncate">{tab.label}</span>{tab.key === 'messages' && <Unread />}
+      <span className="break-words min-w-0">{tab.label}</span>{tab.key === 'messages' && <Unread />}
     </button>
   );
 }
