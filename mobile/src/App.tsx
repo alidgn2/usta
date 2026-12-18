@@ -724,23 +724,6 @@ function Main() {
                     <SettingsGroup title={blockText.list[language]} icon="profile">
                       <BlockList lang={language} />
                     </SettingsGroup>
-                    <Button
-                      label={role === 'customer' ? t.switchProvider : t.switchCustomer}
-                      onPress={() => {
-                        setRole(role === 'customer' ? 'provider' : 'customer');
-                        setTab(role === 'customer' ? 'requests' : 'home');
-                      }}
-                    />
-                    <Pressable
-                      style={styles.secondary}
-                      accessibilityRole="button"
-                      onPress={() => setTopic('help')}
-                    >
-                      <Text style={styles.secondaryText}>{ui.center[language]}</Text>
-                    </Pressable>
-                    <Pressable style={styles.secondary} onPress={signOut}>
-                      <Text style={styles.secondaryText}>{t.signOut}</Text>
-                    </Pressable>
                     <SettingsGroup title={design.privacy[language]} icon="book">
                       <EraseControl
                         key={profile.id}
@@ -750,6 +733,27 @@ function Main() {
                         admin={profile.role === 'admin'}
                       />
                     </SettingsGroup>
+                    <Button
+                      label={role === 'customer' ? t.switchProvider : t.switchCustomer}
+                      onPress={() => {
+                        setRole(role === 'customer' ? 'provider' : 'customer');
+                        setTab(role === 'customer' ? 'requests' : 'home');
+                      }}
+                    />
+                    <Pressable
+                      style={({ pressed }) => [styles.secondary, styles.signOut, pressed && k.pressed]}
+                      accessibilityRole="button"
+                      onPress={signOut}
+                    >
+                      <Text style={[styles.secondaryText, styles.signOutText]}>{t.signOut}</Text>
+                    </Pressable>
+                    <Pressable
+                      style={({ pressed }) => [styles.secondary, pressed && k.pressed]}
+                      accessibilityRole="button"
+                      onPress={() => setTopic('help')}
+                    >
+                      <Text style={styles.secondaryText}>{ui.center[language]}</Text>
+                    </Pressable>
                   </ScrollView>
                 ))}
             </View>
@@ -1270,6 +1274,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   secondaryText: { color: '#2e6150', fontWeight: '700' },
+  signOut: { backgroundColor: '#fff5f5', borderColor: '#f3bfbe' },
+  signOutText: { color: '#b4232a' },
   card: {
     backgroundColor: '#fff',
     borderRadius: 16,
