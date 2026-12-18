@@ -1,3 +1,4 @@
+import { useCallback } from 'react';
 import { supabase } from '@/lib/supabase';
 import { feedback, useProviderReviews } from '@/help/useProviderReviews';
 import { formatDate as reviewDate } from '@/lib/format';
@@ -89,16 +90,17 @@ function Overview({ onTab }: { onTab: (t: ProviderTab) => void }) {
   const [myOffers, setMyOffers] = useState<Offer[]>([]);
   const [relevant, setRelevant] = useState<ServiceRequest[]>([]);
 
+  const userId = user?.id;
   useEffect(() => {
-    if (!user) return;
+    if (!userId) return;
     let active = true;
-    fetchProviderProfile(user.id)
+    fetchProviderProfile(userId)
       .then(async (providerProfile) => {
         if (!active) return;
         setProfile(providerProfile);
         if (!providerProfile) return;
         const [offers, openRequests] = await Promise.all([
-          fetchOffersForProvider(user.id),
+          fetchOffersForProvider(userId),
           fetchOpenRequestsForProvider(providerProfile),
         ]);
         if (active) {
@@ -112,7 +114,7 @@ function Overview({ onTab }: { onTab: (t: ProviderTab) => void }) {
     return () => {
       active = false;
     };
-  }, [user?.id]);
+  }, [userId]);
 
   const accepted = myOffers.filter((o) => o.status === 'accepted').length;
 
@@ -200,19 +202,20 @@ function BrowseRequests({ onTab }: { onTab: (tab: ProviderTab) => void }) {
   const [filterCat, setFilterCat] = useState<string>('all');
   const [filterCity, setFilterCity] = useState<string>('all');
 
-  const refresh = async (quiet = false) => {
-    if (!user) return;
+  const userId = user?.id;
+  const refresh = useCallback(async (quiet = false) => {
+    if (!userId) return;
     if (!quiet) {
       setLoading(true);
       setProfileError(false);
     }
     try {
-      const providerProfile = await fetchProviderProfile(user.id);
+      const providerProfile = await fetchProviderProfile(userId);
       setProfile(providerProfile);
       if (providerProfile) {
         const [openRequests, offers] = await Promise.all([
           fetchOpenRequestsForProvider(providerProfile),
-          fetchOffersForProvider(user.id),
+          fetchOffersForProvider(userId),
         ]);
         setRequests(openRequests);
         setMyOffers(offers);
@@ -226,7 +229,7 @@ function BrowseRequests({ onTab }: { onTab: (tab: ProviderTab) => void }) {
     } finally {
       setLoading(false);
     }
-  };
+  }, [userId]);
 
   useEffect(() => {
     void refresh();
@@ -241,7 +244,7 @@ function BrowseRequests({ onTab }: { onTab: (tab: ProviderTab) => void }) {
       window.clearInterval(timer);
       window.removeEventListener('focus', onFocus);
     };
-  }, [user?.id]);
+  }, [refresh]);
 
   const visibleRequests = useMemo(
     () =>
@@ -546,10 +549,11 @@ function SentOffers({ onChat }: { onChat: (id: string) => void }) {
   const { user } = useSession();
   const [myOffers, setMyOffers] = useState<Offer[]>([]);
   const [requests, setRequests] = useState<ServiceRequest[]>([]);
+  const userId = user?.id;
   useEffect(() => {
-    if (!user) return;
+    if (!userId) return;
     let active = true;
-    fetchOffersForProvider(user.id).then(async (offers) => {
+    fetchOffersForProvider(userId).then(async (offers) => {
       const rows = await Promise.all(offers.map((offer) => fetchRequestById(offer.requestId)));
       if (active) {
         setMyOffers(offers);
@@ -559,7 +563,7 @@ function SentOffers({ onChat }: { onChat: (id: string) => void }) {
     return () => {
       active = false;
     };
-  }, [user?.id]);
+  }, [userId]);
 
   if (myOffers.length === 0)
     return (
@@ -643,23 +647,24 @@ function ProfileView({ navigate }: { navigate: (route: string) => void }) {
   }, [refreshReviews]);
   const [loadError, setLoadError] = useState(false);
 
-  const refresh = async () => {
-    if (!user) return;
+  const userId = user?.id;
+  const refresh = useCallback(async () => {
+    if (!userId) return;
     setLoading(true);
     setLoadError(false);
     try {
-      const result = await fetchProviderProfile(user.id);
+      const result = await fetchProviderProfile(userId);
       setProfile(result);
     } catch {
       setLoadError(true);
     } finally {
       setLoading(false);
     }
-  };
+  }, [userId]);
 
   useEffect(() => {
     refresh();
-  }, [user?.id]);
+  }, [refresh]);
   if (!user) return null;
 
   return (

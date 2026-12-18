@@ -1,7 +1,7 @@
 import { isTopic } from '@/help/topics';
 import { lazy, Suspense, useEffect } from 'react';
 import { AppProviders } from '@/providers';
-import { ToastProvider } from '@/hooks/useToasts';
+import { ToastProvider } from '@/components/ToastProvider';
 import { useSession } from '@/session/context';
 import { SessionProvider } from '@/session/SessionProvider';
 import { Header, Footer } from '@/components/Header';

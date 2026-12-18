@@ -2,7 +2,7 @@ import { Ban, UserCheck } from 'lucide-react';
 import { blockText as c, useBlocks, type Blocks } from '@/help/blocks';
 import { useI18n } from '@/i18n/context';
 import { supabase } from '@/lib/supabase';
-import { useCounts } from './InboxCounts';
+import { useCounts } from '@/hooks/useCounts';
 
 export function BlockControl({
   blocks,

@@ -1,12 +1,6 @@
-import { createContext, useCallback, useContext, useState, type ReactNode } from 'react';
-import type { Toast } from '@/components/Feedback';
-import { ToastContainer } from '@/components/Feedback';
-
-interface ToastContextValue {
-  toast: (message: string, type?: Toast['type']) => void;
-}
-
-const ToastContext = createContext<ToastContextValue | null>(null);
+import { useCallback, useState, type ReactNode } from 'react';
+import { ToastContainer, type Toast } from './Feedback';
+import { ToastContext } from '@/hooks/useToasts';
 
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([]);
@@ -27,10 +21,4 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       <ToastContainer toasts={toasts} onDismiss={dismiss} />
     </ToastContext.Provider>
   );
-}
-
-export function useToasts(): ToastContextValue {
-  const ctx = useContext(ToastContext);
-  if (!ctx) throw new Error('useToasts must be used within ToastProvider');
-  return ctx;
 }
