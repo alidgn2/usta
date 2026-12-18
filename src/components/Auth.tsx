@@ -1,3 +1,4 @@
+import {copyUI as d} from '@/help/design';
 import { titles } from '@/help/topics';
 import { useState, type FormEvent } from 'react';
 import { ArrowRight, Mail, Lock, User as UserIcon, Wrench } from 'lucide-react';
@@ -107,12 +108,13 @@ export function Auth({ navigate }: AuthProps) {
 
   return (
     <div className="min-h-[calc(100vh-4rem)] flex items-center justify-center px-4 py-12 bg-gradient-to-b from-forest-50 to-white">
-      <div className="w-full max-w-md">
-        <div className="card p-6 sm:p-8 animate-slide-up">
+      <div className="card w-full max-w-md lg:max-w-5xl grid lg:grid-cols-2 overflow-hidden animate-slide-up">
+        <div className="hidden lg:block relative"><img className="absolute inset-0 w-full h-full object-cover" src="/services/carpentry.webp" alt=""/></div>
+        <div className="p-6 sm:p-9 lg:p-12">
           <h1 className="text-2xl font-bold text-forest-900">
             {mode === 'forgot' ? t('auth.forgotPassword') : mode === 'signup' ? t('auth.createAccount') : t('auth.title')}
           </h1>
-          <p className="text-sm text-forest-500 mt-1">{t(mode === 'forgot' ? 'auth.resetInstructions' : mode === 'signin' ? 'auth.signInSubtitle' : 'auth.subtitle')}</p>
+          <p className="text-sm text-forest-500 mt-1">{mode==='signin'?d.welcome[lang]:t(mode==='forgot'?'auth.resetInstructions':'auth.subtitle')}</p>
 
           <form onSubmit={handleSubmit} className="mt-6 space-y-4">
             {mode === 'signup' && (

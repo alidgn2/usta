@@ -1,4 +1,31 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap');
+@font-face {
+  font-family: 'Inter';
+  src: url('/fonts/inter-latin-ext-wght-normal.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+0100-02BA, U+1E00-1EFF, U+20A0-20BF;
+}
+@font-face {
+  font-family: 'Inter';
+  src: url('/fonts/inter-latin-wght-normal.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02FF, U+0300-036F, U+2000-206F, U+20AC, U+2122, U+2190-21FF, U+2212, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  src: url('/fonts/plus-jakarta-sans-latin-ext-wght-normal.woff2') format('woff2');
+  font-weight: 100 800;
+  font-display: swap;
+  unicode-range: U+0100-02BA, U+1E00-1EFF, U+20A0-20BF;
+}
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  src: url('/fonts/plus-jakarta-sans-latin-wght-normal.woff2') format('woff2');
+  font-weight: 100 800;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02FF, U+0300-036F, U+2000-206F, U+20AC, U+2122, U+2190-21FF, U+2212, U+FEFF, U+FFFD;
+}
 
 @tailwind base;
 @tailwind components;
@@ -19,10 +46,10 @@
 
 @layer components {
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg font-semibold transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed;
+    @apply inline-flex items-center justify-center gap-2 rounded-xl min-h-11 font-semibold transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed;
   }
   .btn-primary {
-    @apply btn bg-forest-600 text-white px-5 py-2.5 hover:bg-forest-700 active:scale-[0.98] shadow-sm;
+    @apply btn bg-[#245744] text-white px-5 py-2.5 hover:bg-forest-700 active:scale-[0.98] shadow-sm;
   }
   .btn-secondary {
     @apply btn bg-white text-forest-700 border border-forest-200 px-5 py-2.5 hover:bg-forest-50 hover:border-forest-300 active:scale-[0.98];
@@ -31,19 +58,46 @@
     @apply btn text-forest-700 px-4 py-2.5 hover:bg-forest-50;
   }
   .input {
-    @apply w-full rounded-lg border border-forest-200 bg-white px-4 py-2.5 text-forest-900 placeholder-forest-300 focus:border-forest-500 focus:ring-2 focus:ring-forest-200 focus:outline-none transition-all;
+    @apply w-full rounded-xl border border-forest-200 bg-white px-4 py-2.5 text-forest-900 placeholder-forest-300 focus:border-forest-500 focus:ring-2 focus:ring-forest-200 focus:outline-none transition-all;
   }
   .label {
     @apply block text-sm font-medium text-forest-700 mb-1.5;
   }
   .card {
-    @apply bg-white rounded-xl border border-forest-100 shadow-card;
+    @apply bg-white rounded-[18px] border border-[#e1e8e4];
+    box-shadow: 0 4px 18px #143e2a06, 0 1px 3px #143e2a06;
   }
   .badge {
     @apply inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium;
   }
 }
 
+.flex-1:has(> .dashboard) { background: #f8faf8; }
+.dashboard main h1 { font-size: clamp(1.5rem, 3vw, 2rem); line-height: 1.23; letter-spacing: -.04em; overflow-wrap: anywhere; }
+.dashboard .request-cover { width: 68px; height: 68px; border-radius: 12px; object-fit: cover; flex-shrink: 0; }
+.dashboard .job-card { display: grid; width: 100%; align-items: center; text-align: left; gap: 20px; grid-template-columns: 150px minmax(0,1fr) minmax(120px, auto); padding: 18px; transition: box-shadow .2s, border-color .2s; }
+.dashboard .job-card:hover { border-color: #b6d0c3; box-shadow: 0 8px 22px #143e2a0d; }
+.dashboard .job-card .request-cover { width: 100%; height: 132px; border-radius: 14px; }
+.dashboard summary::-webkit-details-marker { display: none; }
+:focus-visible { outline: 3px solid #52846e; outline-offset: 3px; }
+@media (max-width:1023px) {
+  .dashboard .job-card { grid-template-columns: 104px minmax(0, 1fr); gap: 14px; padding: 14px; }
+  .dashboard .job-card > :last-child { grid-column: 1/-1; flex-direction: row; align-items: center; }
+  .dashboard .job-card .request-cover { height: 110px; }
+}
+@media (max-width:480px) {
+  .dashboard .job-card { grid-template-columns: 80px minmax(0, 1fr); }
+  .dashboard .job-card .request-cover { height: 92px; align-self: start; }
+  .dashboard .request-cover { width: 46px; height: 46px; }
+  .dashboard .input { font-size: 16px; }
+  .dashboard .btn, .dashboard .badge { overflow-wrap: anywhere; }
+  .dashboard .job-card .btn { padding-inline: 10px; }
+  .dashboard .job-card .btn svg { flex-shrink: 0; }
+}
+@media (prefers-reduced-motion:reduce) {
+  html { scroll-behavior:auto; }
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
 ::-webkit-scrollbar {
   width: 10px;
   height: 10px;

@@ -1,5 +1,5 @@
 import { isTopic } from '@/help/topics';
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { AppProviders } from '@/providers';
 import { ToastProvider } from '@/hooks/useToasts';
 import { useSession } from '@/session/context';
@@ -39,6 +39,9 @@ function Shell({ route, navigate }: { route: string; navigate: (r: string) => vo
     return route;
   })();
 
+  useEffect(()=>{
+    if(!loading && guardedRoute==='how') document.getElementById('how')?.scrollIntoView();
+  },[loading,guardedRoute]);
   if (loading) return <div className="min-h-screen bg-white" />;
 
   const showFooter = isTopic(guardedRoute) || guardedRoute === 'landing' || guardedRoute === 'how';

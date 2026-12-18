@@ -7,15 +7,15 @@ export function WalletPanel({ browse }: { browse: () => void }) {
   const { t, lang } = useI18n();
   const terms = useOfferTerms();
   return (
-    <div className="max-w-3xl space-y-5">
+    <div className="space-y-6">
       <h1 className="text-2xl font-bold text-forest-900">{t('wallet.title')}</h1>
-      <section className="rounded-2xl bg-forest-800 text-white p-6 sm:p-8">
+      <section className="rounded-[22px] bg-[#1e493a] text-white p-6 sm:p-8">
         <div className="flex items-center gap-3">
           <span className="inline-flex rounded-xl bg-white/10 p-3">
             <Gift size={22} />
           </span>
           <div>
-            <h2 className="font-bold text-xl">{terms.title[lang]}</h2>
+            <h2 className="font-bold text-2xl">{terms.title[lang]}</h2>
             {terms.launch && <p className="text-sm text-forest-100 mt-1">{terms.period[lang]}</p>}
           </div>
         </div>
