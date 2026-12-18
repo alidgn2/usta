@@ -1,4 +1,5 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Inbox, useCounts } from '@/hooks/useCounts';
 import { useSession } from '@/session/context';
 import { useI18n } from '@/i18n/context';
 import { supabase } from '@/lib/supabase';
@@ -6,8 +7,6 @@ import { local } from '@/help/topics';
 
 type Panel = 'customer' | 'provider';
 type Entry = { offer_id: string; panel: Panel; unread: number };
-const Inbox = createContext({ counts: {} as Record<string, number>, total: 0, refresh: () => {} });
-export const useCounts = () => useContext(Inbox);
 
 export function InboxCounts({ panel, children }: { panel: Panel; children: ReactNode }) {
   const owner = useSession().user?.id;

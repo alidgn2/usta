@@ -4,7 +4,7 @@ import {
 } from 'lucide-react';
 import type { CategoryKey } from '@/constants';
 
-export const categoryIcons: Record<CategoryKey, LucideIcon> = {
+const categoryIcons: Record<CategoryKey, LucideIcon> = {
   electrical: Zap,
   plumbing: Wrench,
   carpentry: Hammer,

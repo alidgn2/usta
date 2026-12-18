@@ -1,7 +1,8 @@
 import { BlockControl } from '@/components/BlockControl';
 import { blockText, useBlocks } from '@/help/blocks';
 import { ReportCase } from './ReportCase';
-import { useCounts, Unread } from './InboxCounts';
+import { useCounts } from '@/hooks/useCounts';
+import { Unread } from './InboxCounts';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, MessageCircle, MessageSquare, Send } from 'lucide-react';
 import { useI18n } from '@/i18n/context';
