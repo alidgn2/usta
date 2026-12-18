@@ -101,6 +101,18 @@ try {
   await sql(`reset role;insert into public.service_requests values('${request}','${customer}');
  insert into public.offers values('${offer}','${request}','${provider}','pending');
  insert into public.messages(thread_id,sender_id,text) values('${offer}','${customer}','private text');`);
+  await sql(`alter table public.provider_profiles add column rating numeric default 4.5, add column review_count integer default 2, add column verification text default 'verified', add column is_demo boolean default false;
+    alter table storage.objects add column created_at timestamptz default now();`);
+  await migration('20261218010000_offer_portfolio');
+  await sql(`insert into storage.objects(bucket_id,name) values
+    ('provider-logos','${provider}/work/abc.jpg'),('provider-logos','${provider}/logo.jpg'),
+    ('verification-documents','${provider}/work/def.jpg'),('provider-logos','${customer}/work/aaa.jpg')`);
+  await login(customer);
+  const samples = await query('select photos from public.priskoci_offer_portfolios($1)',[request]);
+  assert.deepEqual(samples,[{photos:[provider+'/work/abc.jpg']}]);
+  await login(simple);
+  assert.deepEqual(await query('select * from public.priskoci_offer_portfolios($1)',[request]),[]);
+  await sql(`reset role; delete from storage.objects where name in ('${provider}/work/abc.jpg','${provider}/logo.jpg','${provider}/work/def.jpg','${customer}/work/aaa.jpg')`);
   assert.deepEqual(await query('select device_id,kind,panel from public.mobile_push_queue order by id'), [
     { device_id: receiver, kind: 'offer', panel: 'customer' },
     { device_id: sender, kind: 'message', panel: 'provider' },

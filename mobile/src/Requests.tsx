@@ -1,5 +1,6 @@
+import { copyUI as design } from '../../src/help/design';
 import { OfferPlans } from './OfferPlans';
-import { useOfferTerms } from '../../src/help/useOfferTerms';
+
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -33,6 +34,7 @@ type Job = {
   preferred_date: string | null;
 };
 type Props = {
+  message: (id: string) => void;
   lang: Language;
   userId: string;
   role: Role;
@@ -46,6 +48,7 @@ type Props = {
 };
 
 export function Requests({
+  message,
   lang,
   userId,
   role,
@@ -59,9 +62,10 @@ export function Requests({
 }: Props) {
   const t = text(lang),
     labels = copy[lang];
-  const terms = useOfferTerms();
+  const [filters, expand] = useState(false);
   const [rows, setRows] = useState<Job[]>([]);
   const [offered, setOffered] = useState(new Set<string>());
+  const [detail, showDetail] = useState<Job | null>(null);
   const [selected, setSelected] = useState<Job | null>(null);
   const [creating, setCreating] = useState(role === 'customer' && !!startCategory);
   const [loading, setLoading] = useState(true);
@@ -139,19 +143,24 @@ export function Requests({
       revision.current++;
     };
   }, [load]);
+  const [step, setStep] = useState(0);
   const back = useCallback(() => {
+    setStep(0);
+    showDetail(null);
     setCreating(false);
     setSelected(null);
     onCreated();
   }, [onCreated]);
   useEffect(() => {
-    if (!selected && !creating) return;
+    if (!selected && !creating && !detail) return;
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-      back();
+      if (creating && step > 0) setStep(step - 1);
+      else if (detail && selected) setSelected(null);
+      else back();
       return true;
     });
     return () => sub.remove();
-  }, [selected, creating, back]);
+  }, [selected, creating, back, detail, step]);
   const done = () => {
     back();
     setFilter('');
@@ -160,7 +169,15 @@ export function Requests({
   };
   if (creating)
     return (
-      <RequestForm lang={lang} userId={userId} initialCategory={startCategory} onBack={back} onDone={done} />
+      <RequestForm
+        step={step}
+        setStep={setStep}
+        lang={lang}
+        userId={userId}
+        initialCategory={startCategory}
+        onBack={back}
+        onDone={done}
+      />
     );
   if (selected)
     return role === 'provider' ? (
@@ -169,11 +186,12 @@ export function Requests({
         userId={userId}
         requestId={selected.id}
         title={selected.title}
-        onBack={back}
+        onBack={() => (detail ? setSelected(null) : back())}
         onDone={done}
       />
     ) : (
       <RequestDetail
+        message={message}
         lang={lang}
         requestId={selected.id}
         title={selected.title}
@@ -181,6 +199,23 @@ export function Requests({
         onBack={back}
         onDone={done}
       />
+    );
+
+  if (detail)
+    return (
+      <ScrollView contentContainerStyle={{ paddingBottom: 18 }}>
+        <Pressable style={[k.touch, { alignSelf: 'flex-start' }]} onPress={back}>
+          <Text style={k.label}>‹ {t.back}</Text>
+        </Pressable>
+        <JobCard
+          item={detail}
+          expanded
+          lang={lang}
+          role={role}
+          sent={offered.has(detail.id)}
+          open={() => (offered.has(detail.id) ? onOffers() : setSelected(detail))}
+        />
+      </ScrollView>
     );
 
   const byCategory = role === 'provider';
@@ -204,7 +239,10 @@ export function Requests({
     <View style={{ flex: 1 }}>
       <View style={[k.row, { marginBottom: 14 }]}>
         <Text accessibilityRole="header" style={[s.title, { flex: 1 }]}>
-          {title}
+          {byCategory ? design.jobs[lang] : title}
+          {!incomplete && !loading && !error && (
+            <Text style={{ color: '#567466', fontSize: 16 }}> · {visible.length}</Text>
+          )}
         </Text>
         {role === 'customer' && (
           <Pressable
@@ -238,52 +276,80 @@ export function Requests({
         <>
           {!!rows.length && (
             <>
-              <View style={k.search}>
-                <Icon name="search" size={19} />
-                <TextInput
-                  style={k.field}
-                  placeholder={labels.search}
-                  accessibilityLabel={labels.search}
-                  value={query}
-                  onChangeText={setQuery}
-                />
-                {!!query && (
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={labels.clear}
-                    style={k.touch}
-                    onPress={() => setQuery('')}
-                  >
-                    <Icon name="close" size={18} />
-                  </Pressable>
-                )}
-              </View>
-              <View>
-                <ScrollView
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  contentContainerStyle={{ gap: 8, paddingVertical: 12 }}
-                >
-                  {['', ...options].map((key) => (
+              <View style={[k.row, { marginBottom: 10 }]}>
+                <View style={[k.search, { flex: 1 }]}>
+                  <Icon name="search" size={19} />
+                  <TextInput
+                    style={k.field}
+                    placeholder={design.search[lang]}
+                    accessibilityLabel={labels.search}
+                    value={query}
+                    onChangeText={setQuery}
+                  />
+                  {!!query && (
                     <Pressable
                       accessibilityRole="button"
-                      accessibilityState={{ selected: key === filter }}
-                      key={key}
-                      onPress={() => setFilter(key)}
-                      style={[k.chip, key === filter && k.active]}
+                      accessibilityLabel={labels.clear}
+                      style={k.touch}
+                      onPress={() => setQuery('')}
                     >
-                      <Text style={[k.label, key === filter && { color: 'white' }]}>
-                        {!key ? ui.all[lang] : byCategory ? categoryLabel(lang, key) : statusLabel(lang, key)}
-                      </Text>
+                      <Icon name="close" size={18} />
                     </Pressable>
-                  ))}
-                </ScrollView>
+                  )}
+                </View>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityState={{ expanded: filters }}
+                  style={[
+                    k.touch,
+                    {
+                      paddingHorizontal: 13,
+                      borderRadius: 14,
+                      backgroundColor: filter ? '#e1ede5' : 'white',
+                      borderWidth: 1,
+                      borderColor: '#d6e3da',
+                    },
+                  ]}
+                  onPress={() => expand(!filters)}
+                >
+                  <Text style={k.label}>
+                    {design.filter[lang]}
+                    {filter ? ' · 1' : ''}
+                  </Text>
+                </Pressable>
               </View>
+              {filters && (
+                <View>
+                  <ScrollView
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    contentContainerStyle={{ gap: 8, paddingVertical: 12 }}
+                  >
+                    {['', ...options].map((key) => (
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityState={{ selected: key === filter }}
+                        key={key}
+                        onPress={() => setFilter(key)}
+                        style={[k.chip, key === filter && k.active]}
+                      >
+                        <Text style={[k.label, key === filter && { color: 'white' }]}>
+                          {!key
+                            ? ui.all[lang]
+                            : byCategory
+                              ? categoryLabel(lang, key)
+                              : statusLabel(lang, key)}
+                        </Text>
+                      </Pressable>
+                    ))}
+                  </ScrollView>
+                </View>
+              )}
             </>
           )}
           <FlatList
             data={visible}
-            ListHeaderComponent={byCategory && terms.launch ? <OfferPlans lang={lang} compact /> : undefined}
+            showsVerticalScrollIndicator={false}
             refreshing={loading}
             onRefresh={() => void load()}
             keyExtractor={(item) => item.id}
@@ -311,7 +377,7 @@ export function Requests({
                 lang={lang}
                 role={role}
                 sent={offered.has(item.id)}
-                open={() => (offered.has(item.id) ? onOffers() : setSelected(item))}
+                open={() => (byCategory ? showDetail(item) : setSelected(item))}
               />
             )}
           />
@@ -322,6 +388,7 @@ export function Requests({
 }
 
 function JobCard({
+  expanded = false,
   item,
   lang,
   role,
@@ -329,6 +396,7 @@ function JobCard({
   open,
 }: {
   item: Job;
+  expanded?: boolean;
   lang: Language;
   role: Role;
   sent: boolean;
@@ -351,55 +419,72 @@ function JobCard({
     };
   }, [item.id, item.photo_urls]);
   const phone = item.contact_phone?.replace(/[^+0-9]/g, '');
+  const cover = photos.length ? { uri: photos[0] } : serviceImages[item.category];
+  const meta = [cityLabel(item.city), item.preferred_date?.split('-').reverse().join('.')]
+    .filter(Boolean)
+    .join(' · ');
+  if (!expanded)
+    return (
+      <Pressable
+        accessibilityRole="button"
+        onPress={open}
+        style={({ pressed }) => [s.card, k.row, { gap: 14, padding: 12 }, pressed && k.pressed]}
+      >
+        <Image source={cover} style={{ width: '27%', height: 110, borderRadius: 13 }} />
+        <View style={{ flex: 1, gap: 5 }}>
+          <View style={[k.row, { justifyContent: 'space-between' }]}>
+            <Text style={{ flex: 1, color: '#50685d', fontSize: 13 }}>
+              {categoryLabel(lang, item.category)}
+            </Text>
+            <Icon name="right" size={16} />
+          </View>
+          <Text numberOfLines={2} style={[k.heading, { fontSize: 17 }]}>
+            {item.title}
+          </Text>
+          <Text style={{ fontSize: 13, color: '#546d61' }}>{meta}</Text>
+          <View style={[k.row, { flexWrap: 'wrap', gap: 5 }]}>
+            {item.budget != null && <Text style={k.heading}>{Number(item.budget)} €</Text>}
+            {(sent || role === 'customer') && (
+              <Text
+                style={{
+                  fontSize: 12,
+                  fontWeight: '600',
+                  color: '#265640',
+                  backgroundColor: '#e7f2eb',
+                  padding: 5,
+                  borderRadius: 8,
+                }}
+              >
+                {sent ? copy[lang].sent : statusLabel(lang, item.status)}
+              </Text>
+            )}
+          </View>
+        </View>
+      </Pressable>
+    );
   return (
     <View style={s.card}>
+      <Image source={cover} style={{ width: '100%', height: 215, borderRadius: 16, marginBottom: 14 }} />
       <View style={k.row}>
-        <Image source={serviceImages[item.category]} style={{ width: 62, height: 68, borderRadius: 18 }} />
-        <View style={{ flex: 1 }}>
-          <Text style={[k.label, { fontSize: 13 }]}>{categoryLabel(lang, item.category)}</Text>
-          <Text style={k.heading}>{item.title}</Text>
-        </View>
-        {item.budget != null && (
-          <Text
-            style={[
-              k.label,
-              {
-                maxWidth: '34%',
-                backgroundColor: '#f5e8d8',
-                color: '#854827',
-                paddingVertical: 6,
-                paddingHorizontal: 9,
-                borderRadius: 12,
-                overflow: 'hidden',
-              },
-            ]}
-          >
-            €{Number(item.budget).toFixed(2)}
-          </Text>
-        )}
+        <Text style={[k.label, { flex: 1 }]}>{categoryLabel(lang, item.category)}</Text>
+        {item.budget != null && <Text style={k.heading}>{Number(item.budget)} €</Text>}
       </View>
-      <View style={[k.row, { gap: 5, marginTop: 12 }]}>
-        <Icon name="city" size={15} />
-        <Text style={[k.body, { fontSize: 13, flex: 1 }]}>
-          {[
-            cityLabel(item.city),
-            item.preferred_date?.split('-').reverse().join('.'),
-            sent ? copy[lang].sent : statusLabel(lang, item.status),
-          ]
-            .filter(Boolean)
-            .join('  ·  ')}
-        </Text>
+      <Text style={[k.heading, { marginVertical: 10, fontSize: 23 }]}>{item.title}</Text>
+      <View style={k.row}>
+        <Icon name="city" size={16} />
+        <Text style={k.body}>{meta}</Text>
       </View>
-      <Text selectable style={[k.body, { marginTop: 9 }]}>
+      <Text selectable style={[k.body, { marginVertical: 12 }]}>
         {item.description}
       </Text>
-      {!!photos.length && (
-        <ScrollView horizontal contentContainerStyle={{ gap: 8, paddingTop: 12 }}>
-          {photos.map((uri) => (
-            <Image key={uri} source={{ uri }} style={{ width: 105, height: 105, borderRadius: 12 }} />
-          ))}
-        </ScrollView>
-      )}
+      {photos.slice(1).map((uri) => (
+        <Image
+          key={uri}
+          source={{ uri }}
+          resizeMode="contain"
+          style={{ width: '100%', height: 200, borderRadius: 12, marginVertical: 4 }}
+        />
+      ))}
       {phone && (
         <Pressable
           accessibilityRole="link"
@@ -414,12 +499,12 @@ function JobCard({
       <Pressable
         accessibilityRole="button"
         onPress={open}
-        style={({ pressed }) => [k.line, { marginTop: 15, paddingBottom: 2 }, pressed && k.pressed]}
+        style={({ pressed }) => [k.action, { marginTop: 15 }, pressed && k.pressed]}
       >
-        <Text style={k.label}>
+        <Text style={k.actionText}>
           {role === 'customer' ? t.offers : sent ? menuText[lang].myOffers : t.offer}
         </Text>
-        <Icon name="arrow" size={20} />
+        <Icon name="arrow" color="white" size={20} />
       </Pressable>
     </View>
   );
@@ -428,7 +513,7 @@ const s = StyleSheet.create({
   title: { fontSize: 26, fontWeight: '800', letterSpacing: -0.8, color: '#173d31' },
   card: {
     padding: 17,
-    borderRadius: 24,
+    borderRadius: 18,
     shadowColor: '#1e4d3e',
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.06,

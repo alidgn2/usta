@@ -14,7 +14,45 @@ import { k } from './Kit';
 export function OfferPlans({ lang, compact = false }: { lang: Locale; compact?: boolean }) {
   const [open, setOpen] = useState(!compact);
   const terms = useOfferTerms();
-  if (!terms.launch) return null;
+  if (!terms.launch && compact) return null;
+  if (!compact)
+    return (
+      <View style={{ gap: 14, paddingBottom: 28 }}>
+        <View style={{ padding: 22, borderRadius: 22, backgroundColor: '#1e493a', gap: 10 }}>
+          <Text style={{ color: 'white', fontSize: 24, fontWeight: '800' }}>{terms.title[lang]}</Text>
+          {terms.launch && <Text style={{ color: '#d4ebdd' }}>{terms.period[lang]}</Text>}
+          <Text style={{ color: 'white', fontSize: 16 }}>{terms.fee[lang]} · 0 €</Text>
+        </View>
+        {terms.launch && (
+          <>
+            <Text style={k.heading}>{packageHeading[lang]}</Text>
+            {offerPackages.map((p) => (
+              <View
+                key={p.count}
+                style={[
+                  k.row,
+                  {
+                    backgroundColor: 'white',
+                    padding: 18,
+                    borderRadius: 18,
+                    borderWidth: 1,
+                    borderColor: '#e0e9e4',
+                  },
+                ]}
+              >
+                <Text style={[k.label, { flex: 1 }]}>{packageCount(p.count)[lang]}</Text>
+                <Text style={{ color: '#6c716a', textDecorationLine: 'line-through' }}>
+                  {packagePrice(p.price, lang)}
+                </Text>
+                <Text style={k.heading}>0 €</Text>
+              </View>
+            ))}
+          </>
+        )}
+        <Text style={k.body}>{terms.detail[lang]}</Text>
+        <Text style={k.body}>{terms.note[lang]}</Text>
+      </View>
+    );
   return (
     <View style={{ backgroundColor: '#e4f0e8', borderRadius: 18, paddingHorizontal: 16, marginBottom: 12 }}>
       <Pressable

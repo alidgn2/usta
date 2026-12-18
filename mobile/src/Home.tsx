@@ -1,3 +1,4 @@
+import { copyUI as design } from '../../src/help/design';
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { supabase } from './supabase';
@@ -23,6 +24,9 @@ export function Overview({
   navigate: (destination: Destination) => void;
 }) {
   const t = menuText[lang];
+  const [recent, showRecent] = useState<
+    Array<{ id: string; title: string; category: string; status: string; offers: { count: number }[] }>
+  >([]);
   const [total, setTotal] = useState<number | null>(null);
   const [accepted, setAccepted] = useState<number | null>(null);
   const [failed, setFailed] = useState(false);
@@ -48,7 +52,24 @@ export function Overview({
   useEffect(() => {
     void load();
   }, [load]);
+  useEffect(() => {
+    let live = true;
+    if (role === 'customer' && supabase)
+      void supabase
+        .from('service_requests')
+        .select('id,title,category,status,offers(count)')
+        .eq('customer_id', userId)
+        .order('created_at', { ascending: false })
+        .limit(3)
+        .then(({ data }) => {
+          if (live && data) showRecent(data);
+        });
+    return () => {
+      live = false;
+    };
+  }, [userId, role]);
   const customer = role === 'customer';
+  const count = recent.some((x) => x.status === 'open' && (x.offers?.[0]?.count ?? 0) > 0);
   return (
     <ScrollView contentContainerStyle={s.container} showsVerticalScrollIndicator={false}>
       <Text style={s.title}>
@@ -68,17 +89,19 @@ export function Overview({
             }}
           >
             <Text
-              style={[k.heading, { color: '#fbfcf6', fontSize: 22, letterSpacing: -0.65, lineHeight: 27 }]}
+              style={[k.heading, { color: '#193f33', fontSize: 22, letterSpacing: -0.65, lineHeight: 27 }]}
             >
-              {copy[lang].choose}
+              {count ? text(lang).offers : copy[lang].choose}
             </Text>
             <Pressable
               accessibilityRole="button"
-              onPress={() => create('plumbing')}
+              onPress={() => (count ? navigate('requests') : create('plumbing'))}
               style={({ pressed }) => [k.row, s.cta, pressed && k.pressed]}
             >
-              <Icon name="plus" size={18} />
-              <Text style={k.label}>{text(lang).newRequest}</Text>
+              <Icon name={count ? 'arrow' : 'plus'} color="white" size={18} />
+              <Text style={[k.actionText, { flexShrink: 1 }]}>
+                {count ? t.viewRequests : text(lang).newRequest}
+              </Text>
             </Pressable>
           </View>
         </View>
@@ -104,6 +127,28 @@ export function Overview({
           <Text style={[k.actionText, { flex: 1 }]}>{t.viewRequests}</Text>
           <Icon name="arrow" color="white" />
         </Pressable>
+      )}
+      {customer && recent.length > 0 && (
+        <View style={[s.card, { marginTop: 16 }]}>
+          <Text style={[k.heading, { marginBottom: 9 }]}>{design.recent[lang]}</Text>
+          {recent.map((job) => (
+            <Pressable key={job.id} style={k.line} onPress={() => navigate('requests')}>
+              <Image
+                style={{ width: 52, height: 52, borderRadius: 12 }}
+                source={serviceImages[job.category]}
+              />
+              <View style={{ flex: 1 }}>
+                <Text style={k.label} numberOfLines={2}>
+                  {job.title}
+                </Text>
+                <Text style={s.subtitle}>
+                  {statusLabel(lang, job.status)} · {text(lang).offers} {job.offers?.[0]?.count ?? 0}
+                </Text>
+              </View>
+              <Icon name="right" size={17} />
+            </Pressable>
+          ))}
+        </View>
       )}
       {customer && (
         <>
@@ -234,8 +279,8 @@ const s = StyleSheet.create({
   container: { paddingBottom: 24 },
   feature: {
     flexDirection: 'row-reverse',
-    backgroundColor: '#1b493b',
-    borderRadius: 26,
+    backgroundColor: '#e4efe7',
+    borderRadius: 20,
     overflow: 'hidden',
     marginTop: 6,
   },
@@ -243,13 +288,13 @@ const s = StyleSheet.create({
     width: '37%',
     minHeight: 174,
     height: '100%',
-    borderTopLeftRadius: 88,
-    borderBottomLeftRadius: 88,
+    borderTopLeftRadius: 20,
+    borderBottomLeftRadius: 20,
   },
   cta: {
     alignSelf: 'flex-start',
-    backgroundColor: '#f8eddd',
-    borderRadius: 24,
+    backgroundColor: '#245744',
+    borderRadius: 13,
     paddingHorizontal: 13,
     minHeight: 46,
   },

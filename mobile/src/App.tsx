@@ -10,12 +10,16 @@ import { useInbox, ChatRow, stamp, unreadText } from './Inbox';
 import { PushControl, EraseControl } from './AccountControls';
 import { logout, usePush, type Notice } from './push';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { TopBar, Tabs, Scene, Welcome, k, type Tab, type Role } from './Kit';
+import { copyUI as design } from '../../src/help/design';
+import { menuText } from './translations';
+import { Portfolio, SettingsGroup } from './Portfolio';
+import { Icon, TopBar, Tabs, Scene, Welcome, k, type Tab, type Role } from './Kit';
 import { HelpSheet } from './HelpSheet';
 import { Requests } from './Requests';
 import { ui, type Topic } from '../../src/help/topics';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  StatusBar,
   ActivityIndicator,
   AppState,
   Alert,
@@ -224,9 +228,19 @@ function Main() {
   const inbox = useInbox(session?.user.id);
   const refreshInbox = inbox.refresh;
   const [logoUrl, setLogoUrl] = useState<string | null>(null);
+  const [business, setBusiness] = useState<{
+    business_name: string;
+    rating: number;
+    verification: string;
+    review_count: number;
+    jobs_completed: number;
+    bio: string;
+  } | null>(null);
+  const [targetOffer, target] = useState<string>();
   const [profileRevision, setProfileRevision] = useState(0);
 
   const go = (next: Tab) => {
+    if (next !== 'messages') target(undefined);
     if (next !== tab) {
       setEditingProfile(false);
       setCategory(undefined);
@@ -304,6 +318,7 @@ function Main() {
     setProfileError(false);
     setEditingProfile(false);
     setNotification(null);
+    target(undefined);
     setCategory(undefined);
     setLogoUrl(null);
     setTopic(null);
@@ -349,6 +364,7 @@ function Main() {
   }, [session?.user.id, refreshInbox]);
   useEffect(() => {
     let active = true;
+    setBusiness(null);
     if (!supabase || !profile || role !== 'provider') {
       setLogoUrl(null);
       return;
@@ -356,10 +372,11 @@ function Main() {
     const client = supabase;
     client
       .from('provider_profiles')
-      .select('logo_path')
+      .select('logo_path,business_name,bio,verification,rating,review_count,jobs_completed')
       .eq('user_id', profile.id)
       .maybeSingle()
       .then(({ data }) => {
+        if (active) setBusiness(data);
         if (active)
           setLogoUrl(
             data?.logo_path
@@ -370,7 +387,7 @@ function Main() {
     return () => {
       active = false;
     };
-  }, [profile?.id, role, profileRevision]);
+  }, [profile?.id, role, profileRevision, tab]);
 
   const openNotice = (notice: Notice) => {
     setRole(notice.role);
@@ -396,6 +413,7 @@ function Main() {
   };
   return (
     <SafeAreaView style={styles.safe}>
+      <StatusBar barStyle="dark-content" />
       {!compactChat && <TopBar lang={language} change={changeLanguage} help={() => setTopic('help')} />}
       <MailReturn
         lang={language}
@@ -437,7 +455,7 @@ function Main() {
               <Text style={k.label}>‹ {t.back}</Text>
             </Pressable>
             <Text style={styles.title}>{t.login}</Text>
-            <Text style={styles.muted}>{t.subtitle}</Text>
+            <Text style={styles.muted}>{design.welcome[language]}</Text>
             <Text style={styles.label}>{t.email}</Text>
             <TextInput
               style={styles.input}
@@ -521,6 +539,10 @@ function Main() {
               )}
               {tab === 'requests' && (
                 <Requests
+                  message={(id) => {
+                    target(id);
+                    go('messages');
+                  }}
                   key={`${role}-${profile.id}`}
                   role={role}
                   userId={profile.id}
@@ -537,10 +559,17 @@ function Main() {
                   }}
                 />
               )}
+              {tab === 'wallet' && role === 'provider' && (
+                <ScrollView>
+                  <Text style={styles.title}>{design.wallet[language]}</Text>
+                  <OfferPlans lang={language} />
+                </ScrollView>
+              )}
               {tab === 'offers' && role === 'provider' && <SentOffers userId={profile.id} lang={language} />}
               {tab === 'reviews' && role === 'customer' && <Reviews userId={profile.id} lang={language} />}
               {tab === 'messages' && (
                 <Conversations
+                  initialOffer={targetOffer}
                   setTyping={setTyping}
                   inbox={inbox}
                   lang={language}
@@ -567,7 +596,6 @@ function Main() {
                     <Text style={styles.title}>{t.profile}</Text>
                     <View
                       style={[
-                        k.row,
                         {
                           backgroundColor: '#194637',
                           borderRadius: 24,
@@ -577,56 +605,117 @@ function Main() {
                         },
                       ]}
                     >
-                      {logoUrl ? (
-                        <Image
-                          source={{ uri: logoUrl }}
-                          style={{ width: 64, height: 64, borderRadius: 32 }}
-                        />
-                      ) : (
-                        <View
-                          style={{
-                            width: 60,
-                            height: 60,
-                            borderRadius: 30,
-                            backgroundColor: '#f6eadb',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                          }}
-                        >
-                          <Text style={{ fontWeight: '800', fontSize: 23, color: '#854527' }}>
-                            {profile.name.trim().slice(0, 1).toUpperCase()}
+                      <View style={k.row}>
+                        {logoUrl ? (
+                          <Image
+                            source={{ uri: logoUrl }}
+                            style={{ width: 64, height: 64, borderRadius: 32 }}
+                          />
+                        ) : (
+                          <View
+                            style={{
+                              width: 60,
+                              height: 60,
+                              borderRadius: 30,
+                              backgroundColor: '#f6eadb',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                            }}
+                          >
+                            <Text style={{ fontWeight: '800', fontSize: 23, color: '#854527' }}>
+                              {(business?.business_name || profile.name).trim().slice(0, 1).toUpperCase()}
+                            </Text>
+                          </View>
+                        )}
+                        <View style={{ flex: 1, gap: 6 }}>
+                          <Text style={{ color: 'white', fontWeight: '800', fontSize: 20 }}>
+                            {business?.business_name || profile.name}
+                          </Text>
+                          <Text style={{ fontSize: 14, color: '#c0dfd0' }}>
+                            {role === 'provider'
+                              ? business?.verification === 'verified'
+                                ? '✓ ' + design.badge[language]
+                                : t.provider
+                              : t.customer}
                           </Text>
                         </View>
-                      )}
-                      <View style={{ flex: 1, gap: 6 }}>
-                        <Text style={{ color: 'white', fontWeight: '800', fontSize: 20 }}>
-                          {profile.name}
-                        </Text>
-                        <Text style={{ fontSize: 14, color: '#c0dfd0' }}>
-                          {role === 'provider' ? t.provider : t.customer}
-                        </Text>
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityLabel={text(language).profile}
+                          onPress={() => setEditingProfile(true)}
+                          style={k.touch}
+                        >
+                          <Icon name="right" color="white" />
+                        </Pressable>
                       </View>
+                      {role === 'provider' && business && (
+                        <View
+                          style={[k.row, { borderTopWidth: 1, borderTopColor: '#487060', paddingTop: 15 }]}
+                        >
+                          {[
+                            [design.score[language], '★ ' + Number(business.rating ?? 0).toFixed(1)],
+                            [design.reviews[language], business.review_count],
+                            [design.done[language], business.jobs_completed],
+                          ].map(([label, value]) => (
+                            <View key={label} style={{ flex: 1, alignItems: 'center', gap: 3 }}>
+                              <Text style={{ fontSize: 20, fontWeight: '800', color: 'white' }}>
+                                {value ?? 0}
+                              </Text>
+                              <Text style={{ color: '#e1f2e9', fontSize: 13 }}>{label}</Text>
+                            </View>
+                          ))}
+                        </View>
+                      )}
                     </View>
-                    {role === 'provider' && <>
-                      <ProviderFeedback key={'feedback-' + profile.id} user={profile.id} lang={language} />
-                      <ProviderVerification key={'verification-' + profile.id} user={profile.id} lang={language} privacy={() => setTopic('privacy')} />
-                      <OfferPlans lang={language} />
-                    </>}
-                    <PushControl lang={language} push={push} />
-                    <Button label={text(language).profile} onPress={() => setEditingProfile(true)} />
-                    <Pressable
-                      style={styles.secondary}
-                      onPress={() => {
-                        const address = session.user.email;
-                        if (!address || !supabase) return;
-                        void sendRecovery(address, language).then(({ error }) =>
-                          Alert.alert(error ? text(language).error : text(language).sent),
-                        );
-                      }}
-                    >
-                      <Text style={styles.secondaryText}>{text(language).changePassword}</Text>
-                    </Pressable>
-                    <CodeButton lang={language} onPress={() => setManualMail(true)} />
+                    {role === 'provider' && (
+                      <>
+                        {business && <Portfolio key={profile.id} user={profile.id} lang={language} />}
+                        {!!business?.bio && (
+                          <View style={styles.card}>
+                            <Text style={k.heading}>{design.about[language]}</Text>
+                            <Text style={k.body}>{business.bio}</Text>
+                          </View>
+                        )}
+                        <ProviderFeedback key={'feedback-' + profile.id} user={profile.id} lang={language} />
+                      </>
+                    )}
+                    <Text style={[k.heading, { marginTop: 18, marginBottom: 10 }]}>
+                      {design.settings[language]}
+                    </Text>
+                    <SettingsGroup title={design.account[language]} icon="profile">
+                      <Button label={text(language).profile} onPress={() => setEditingProfile(true)} />
+                      {role === 'provider' && (
+                        <>
+                          <ProviderVerification
+                            key={'verification-' + profile.id}
+                            user={profile.id}
+                            lang={language}
+                            privacy={() => setTopic('privacy')}
+                          />
+                          <Pressable style={styles.secondary} onPress={() => go('home')}>
+                            <Text style={k.label}>{menuText[language].home}</Text>
+                          </Pressable>
+                        </>
+                      )}
+                    </SettingsGroup>
+                    <SettingsGroup title={design.security[language]} icon="check">
+                      <Pressable
+                        style={styles.secondary}
+                        onPress={() => {
+                          const address = session.user.email;
+                          if (!address || !supabase) return;
+                          void sendRecovery(address, language).then(({ error }) =>
+                            Alert.alert(error ? text(language).error : text(language).sent),
+                          );
+                        }}
+                      >
+                        <Text style={styles.secondaryText}>{text(language).changePassword}</Text>
+                      </Pressable>
+                      <CodeButton lang={language} onPress={() => setManualMail(true)} />
+                    </SettingsGroup>
+                    <View style={[styles.card, { paddingVertical: 0 }]}>
+                      <PushControl lang={language} push={push} />
+                    </View>
                     <Button
                       label={role === 'customer' ? t.switchProvider : t.switchCustomer}
                       onPress={() => {
@@ -644,13 +733,15 @@ function Main() {
                     <Pressable style={styles.secondary} onPress={signOut}>
                       <Text style={styles.secondaryText}>{t.signOut}</Text>
                     </Pressable>
-                    <EraseControl
-                      key={profile.id}
-                      lang={language}
-                      user={profile.id}
-                      email={session.user.email}
-                      admin={profile.role === 'admin'}
-                    />
+                    <SettingsGroup title={design.privacy[language]} icon="book">
+                      <EraseControl
+                        key={profile.id}
+                        lang={language}
+                        user={profile.id}
+                        email={session.user.email}
+                        admin={profile.role === 'admin'}
+                      />
+                    </SettingsGroup>
                   </ScrollView>
                 ))}
             </View>
@@ -664,6 +755,7 @@ function Main() {
 
 type Translation = (typeof words)[Language];
 function Conversations({
+  initialOffer,
   setTyping,
   role,
   userId,
@@ -671,6 +763,7 @@ function Conversations({
   inbox,
   lang,
 }: {
+  initialOffer?: string;
   setTyping: (visible: boolean) => void;
   inbox: ReturnType<typeof useInbox>;
   lang: Language;
@@ -678,6 +771,7 @@ function Conversations({
   userId: string;
   t: Translation;
 }) {
+  const requested = useRef<string | undefined>(initialOffer);
   const [threads, setThreads] = useState<Thread[]>([]);
   const [selected, setSelected] = useState<Thread | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
@@ -698,7 +792,10 @@ function Conversations({
   const measurement = useRef(0);
   const fitKeyboard = useCallback(() => {
     const version = ++measurement.current;
-    if (keyboardTop === null) { setInset(0); return; }
+    if (keyboardTop === null) {
+      setInset(0);
+      return;
+    }
     frame.current?.measureInWindow((_x, y, _width, height) => {
       if (version === measurement.current) setInset(chatInset(y, height, keyboardTop));
     });
@@ -709,15 +806,24 @@ function Conversations({
       setKeyboardTop(event.endCoordinates.screenY);
       setTyping(true);
     };
-    const hide = () => { setKeyboardTop(null); setTyping(false); };
+    const hide = () => {
+      setKeyboardTop(null);
+      setTyping(false);
+    };
     const listeners = [
       Keyboard.addListener('keyboardDidShow', show),
       Keyboard.addListener('keyboardDidHide', hide),
     ];
     if (Platform.OS === 'ios') {
-      listeners.push(Keyboard.addListener('keyboardWillShow', show), Keyboard.addListener('keyboardWillHide', hide));
+      listeners.push(
+        Keyboard.addListener('keyboardWillShow', show),
+        Keyboard.addListener('keyboardWillHide', hide),
+      );
     }
-    return () => { listeners.forEach(sub => sub.remove()); hide(); };
+    return () => {
+      listeners.forEach((sub) => sub.remove());
+      hide();
+    };
   }, [activeThread, setTyping]);
   useEffect(() => {
     const id = requestAnimationFrame(fitKeyboard);
@@ -780,6 +886,14 @@ function Conversations({
     }
     const current = (data ?? []) as Thread[];
     setThreads(current);
+    if (requested.current) {
+      const choice = current.find((x) => x.offer_id === requested.current);
+      requested.current = undefined;
+      if (choice) {
+        openThread(choice);
+        return;
+      }
+    }
     setFailed(false);
     if (role === 'customer' && !activeThread) {
       const client = supabase;
@@ -888,16 +1002,52 @@ function Conversations({
     await load();
   };
   return (
-    <View style={[styles.fill, { paddingBottom: inset }]} ref={frame} onLayout={fitKeyboard} collapsable={false}>
+    <View
+      style={[styles.fill, { paddingBottom: inset }]}
+      ref={frame}
+      onLayout={fitKeyboard}
+      collapsable={false}
+    >
       {selected ? (
         <>
           <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
-            <Pressable accessibilityLabel={t.back} style={k.touch} accessibilityRole="button" onPress={() => { Keyboard.dismiss(); openThread(null); }}>
+            <Pressable
+              accessibilityLabel={t.back}
+              style={k.touch}
+              accessibilityRole="button"
+              onPress={() => {
+                Keyboard.dismiss();
+                openThread(null);
+              }}
+            >
               <Text style={{ fontSize: 30, color: '#245443' }}>‹</Text>
             </Pressable>
+            {logos[selected.offer_id] ? (
+              <Image
+                source={{ uri: logos[selected.offer_id] }}
+                style={{ height: 42, width: 42, borderRadius: 21 }}
+              />
+            ) : (
+              <View
+                style={{
+                  width: 40,
+                  height: 40,
+                  backgroundColor: '#dcebe3',
+                  borderRadius: 20,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <Text style={k.label}>{selected.other_name?.[0]}</Text>
+              </View>
+            )}
             <View style={{ flex: 1 }}>
-              <Text style={k.heading} numberOfLines={1}>{selected.other_name}</Text>
-              <Text numberOfLines={1} style={styles.muted}>{selected.request_title}</Text>
+              <Text style={k.heading} numberOfLines={1}>
+                {selected.other_name}
+              </Text>
+              <Text numberOfLines={1} style={styles.muted}>
+                {selected.request_title}
+              </Text>
             </View>
             <ReportCase key={selected.offer_id} offer={selected.offer_id} user={userId} lang={lang} />
           </View>
@@ -1037,12 +1187,12 @@ function Button({ label, onPress, disabled }: { label: string; onPress: () => vo
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#f6f8f4' },
+  safe: { flex: 1, backgroundColor: '#f8faf8' },
   fill: { flex: 1 },
   notice: { backgroundColor: '#d9ebe1', padding: 12 },
   noticeText: { color: '#173d31', fontWeight: '700', textAlign: 'center' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
-  auth: { padding: 24, flexGrow: 1, justifyContent: 'center' },
+  auth: { backgroundColor: 'white', padding: 24, flexGrow: 1, justifyContent: 'center' },
   content: { flex: 1, paddingHorizontal: 17, paddingTop: 19, paddingBottom: 4 },
   kicker: { color: '#568c74', fontSize: 12, fontWeight: '700', letterSpacing: 2, marginBottom: 8 },
   title: { color: '#173d31', letterSpacing: -0.9, fontSize: 28, fontWeight: '800', marginBottom: 12 },
@@ -1061,7 +1211,7 @@ const styles = StyleSheet.create({
   button: {
     marginTop: 20,
     minHeight: 50,
-    borderRadius: 18,
+    borderRadius: 14,
     backgroundColor: '#245443',
     justifyContent: 'center',
     alignItems: 'center',
@@ -1094,7 +1244,7 @@ const styles = StyleSheet.create({
   chatContent: { gap: 8, paddingVertical: 8 },
   bubble: { borderRadius: 19, paddingHorizontal: 15, paddingVertical: 10, maxWidth: '85%' },
   mine: { backgroundColor: '#245443', borderBottomRightRadius: 5, alignSelf: 'flex-end' },
-  theirs: { backgroundColor: '#e2f0e8', borderBottomLeftRadius: 5, alignSelf: 'flex-start' },
+  theirs: { backgroundColor: '#e7efe9', borderBottomLeftRadius: 5, alignSelf: 'flex-start' },
   mineText: { color: '#fff', fontSize: 15 },
   composer: { flexDirection: 'row', gap: 8, marginTop: 8 },
   messageInput: { flex: 1, borderRadius: 24 },

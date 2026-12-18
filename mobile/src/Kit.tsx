@@ -1,3 +1,4 @@
+import { copyUI as design } from '../../src/help/design';
 import mark from '../assets/mark.png';
 import assetElectrical from '../../public/services/electrical.webp';
 import assetPlumbing from '../../public/services/plumbing.webp';
@@ -57,6 +58,7 @@ export const serviceImages: Record<string, number> = {
   construction: assetConstruction,
 };
 const icons = {
+  wallet: assetOffers,
   home: assetHome,
   requests: assetRequests,
   messages: assetMessages,
@@ -75,7 +77,7 @@ const icons = {
   back: assetBack,
   book: assetBook,
 };
-export type Tab = 'home' | 'requests' | 'offers' | 'messages' | 'reviews' | 'profile';
+export type Tab = 'home' | 'requests' | 'offers' | 'messages' | 'reviews' | 'profile' | 'wallet';
 export type Role = 'customer' | 'provider';
 const languages = { cnr: 'Crnogorski', tr: 'Türkçe', en: 'English', ru: 'Русский' };
 export const copy = {
@@ -335,13 +337,19 @@ export function Tabs({
   const t = copy[lang];
   const order: Tab[] =
     role === 'provider'
-      ? ['requests', 'offers', 'messages', 'home', 'profile']
+      ? ['requests', 'offers', 'messages', 'wallet', 'profile']
       : ['home', 'requests', 'messages', 'reviews', 'profile'];
   return (
     <View style={k.nav} accessibilityRole="tablist">
       {order.map((key) => {
         const label =
-          key === 'home' ? menuText[lang].home : key === 'requests' && role === 'provider' ? t.jobs : t[key];
+          key === 'wallet'
+            ? design.wallet[lang]
+            : key === 'home'
+              ? menuText[lang].home
+              : key === 'requests' && role === 'provider'
+                ? t.jobs
+                : t[key];
         const selected = key === tab;
         return (
           <Pressable
@@ -352,7 +360,34 @@ export function Tabs({
             style={({ pressed }) => [k.tab, selected && { backgroundColor: '#e0efe6' }, pressed && k.pressed]}
           >
             <View>
-              <Icon name={key} color={selected ? '#163d31' : '#cfdfd5'} size={20} />
+              {key === 'wallet' ? (
+                <View
+                  style={{
+                    width: 21,
+                    height: 17,
+                    marginVertical: 2,
+                    borderWidth: 1.8,
+                    borderRadius: 4,
+                    borderColor: selected ? '#163d31' : '#62766c',
+                  }}
+                >
+                  <View
+                    style={{
+                      width: 9,
+                      height: 7,
+                      borderWidth: 1.5,
+                      borderRadius: 2,
+                      position: 'absolute',
+                      right: -2,
+                      top: 3,
+                      borderColor: selected ? '#163d31' : '#62766c',
+                      backgroundColor: selected ? '#e0efe6' : 'white',
+                    }}
+                  />
+                </View>
+              ) : (
+                <Icon name={key} color={selected ? '#163d31' : '#62766c'} size={21} />
+              )}
               {key === 'messages' && unread > 0 && (
                 <View style={k.count}>
                   <Text style={{ fontSize: 10, fontWeight: '800', color: 'white' }}>
@@ -394,7 +429,11 @@ export function Welcome({ lang, login, signup }: { lang: Language; login: () => 
       onLayout={({ nativeEvent: { layout } }) => setSpace({ width: layout.width, height: layout.height })}
     >
       <View style={k.cover}>
-        <Image source={serviceImages.carpentry} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
+        <Image
+          source={serviceImages.carpentry}
+          style={{ width: '100%', height: '100%' }}
+          resizeMode="cover"
+        />
       </View>
       <View style={k.panel}>
         <Text style={k.heroTitle} numberOfLines={3} adjustsFontSizeToFit maxFontSizeMultiplier={1.3}>
@@ -405,7 +444,7 @@ export function Welcome({ lang, login, signup }: { lang: Language; login: () => 
             maxFontSizeMultiplier={1.4}
             style={{
               color: '#285848',
-              fontSize: 14,
+              fontSize: 13,
               fontWeight: '600',
               textAlign: 'center',
               marginBottom: 8,
@@ -421,15 +460,21 @@ export function Welcome({ lang, login, signup }: { lang: Language; login: () => 
           onPress={login}
           style={({ pressed }) => [k.action, pressed && k.pressed]}
         >
-          <Text style={k.actionText} maxFontSizeMultiplier={1.6}>{m.start}</Text>
+          <Text style={k.actionText} maxFontSizeMultiplier={1.6}>
+            {m.start}
+          </Text>
           <Icon name="arrow" color="white" />
         </Pressable>
         <Pressable accessibilityRole="button" onPress={signup} style={k.touch}>
-          <Text style={k.label} maxFontSizeMultiplier={1.6}>{text(lang).createAccount}</Text>
+          <Text style={k.label} maxFontSizeMultiplier={1.6}>
+            {text(lang).createAccount}
+          </Text>
         </Pressable>
         {compact ? (
           <Pressable accessibilityRole="button" onPress={() => setShowSteps(true)} style={k.touch}>
-            <Text style={k.label} maxFontSizeMultiplier={1.6}>{m.how}</Text>
+            <Text style={k.label} maxFontSizeMultiplier={1.6}>
+              {m.how}
+            </Text>
           </Pressable>
         ) : (
           <>
@@ -485,24 +530,23 @@ export const k = StyleSheet.create({
     paddingHorizontal: 4,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#ae4527',
+    backgroundColor: '#a9512f',
     borderColor: 'white',
     borderWidth: 1,
   },
   nav: {
     flexDirection: 'row',
-    marginHorizontal: 10,
-    marginBottom: 7,
-    marginTop: 5,
-    padding: 6,
-    gap: 2,
-    backgroundColor: '#163e33',
-    borderRadius: 30,
-    shadowColor: '#15382b',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.16,
+    paddingHorizontal: 8,
+    paddingVertical: 7,
+    gap: 3,
+    backgroundColor: 'white',
+    borderTopWidth: 1,
+    borderTopColor: '#dee8e1',
+    shadowColor: '#19372d',
+    shadowOpacity: 0.045,
     shadowRadius: 10,
-    elevation: 5,
+    shadowOffset: { width: 0, height: -3 },
+    elevation: 4,
   },
   tab: {
     flex: 1,
@@ -514,7 +558,7 @@ export const k = StyleSheet.create({
     borderRadius: 24,
   },
   active: { backgroundColor: '#245443' },
-  tabText: { fontSize: 11, fontWeight: '600', color: '#deede4' },
+  tabText: { fontSize: 12, fontWeight: '600', color: '#576f64' },
   backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(10,32,27,0.38)' },
   sheet: {
     backgroundColor: '#fff',
@@ -523,7 +567,13 @@ export const k = StyleSheet.create({
     maxHeight: '89%',
     overflow: 'hidden',
   },
-  welcome: { flex: 1, backgroundColor: '#f6f8f4', padding: 13, alignItems: 'center', justifyContent: 'center' },
+  welcome: {
+    flex: 1,
+    backgroundColor: '#f6f8f4',
+    padding: 13,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   cover: { flex: 1, width: '100%', maxWidth: 620, maxHeight: 440, borderRadius: 27, overflow: 'hidden' },
   panel: {
     backgroundColor: 'white',
@@ -542,15 +592,15 @@ export const k = StyleSheet.create({
   },
   heroTitle: {
     color: '#15392d',
-    fontSize: 28,
-    lineHeight: 34,
+    fontSize: 26,
+    lineHeight: 33,
     fontWeight: '800',
     letterSpacing: -1.1,
     marginBottom: 12,
   },
   action: {
-    minHeight: 54,
-    borderRadius: 26,
+    minHeight: 52,
+    borderRadius: 15,
     backgroundColor: '#245443',
     flexDirection: 'row',
     alignItems: 'center',

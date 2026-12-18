@@ -1,3 +1,6 @@
+import { copyUI as design } from '../../src/help/design';
+import { readPhoto, WorkStrip } from './Portfolio';
+import { useWorkSamples } from '../../src/help/portfolio';
 import { callbackUrl } from '../../src/help/mailLinks';
 import { adoptSignup, rememberFlow, sendRecovery } from './mail';
 import { signupClient } from './supabase';
@@ -208,6 +211,8 @@ export function AccountForm({
 }
 
 export function RequestForm({
+  step,
+  setStep,
   lang,
   userId,
   onDone,
@@ -215,6 +220,8 @@ export function RequestForm({
   initialCategory,
 }: {
   lang: Language;
+  step: number;
+  setStep: (step: number) => void;
   initialCategory?: string;
   userId: string;
   onDone: () => void;
@@ -277,12 +284,12 @@ export function RequestForm({
     const uploaded: string[] = [];
     try {
       for (const photo of photos) {
-        const type = photo.mimeType!;
+        const { type, bytes: buffer } = await readPhoto(photo.uri);
         const extension = (
           { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' } as Record<string, string>
         )[type];
         const path = `${userId}/${Date.now()}-${Math.random().toString(36).slice(2)}.${extension}`;
-        const buffer = await (await fetch(photo.uri)).arrayBuffer();
+
         if (buffer.byteLength === 0 || buffer.byteLength > 5 * 1024 * 1024)
           throw new Error('Invalid image size');
         const result = await supabase.storage
@@ -314,44 +321,100 @@ export function RequestForm({
   };
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={s.fill}>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.container}>
-        <Text style={s.heading}>{t.newRequest}</Text>
-        {field(t.title, title, setTitle)}
-        {field(t.description, description, setDescription, { multi: true })}
-        <Select
-          label={t.category}
-          values={categories}
-          selected={[category]}
-          onChange={(v) => v.length && setCategory(v[v.length - 1])}
-          display={(v) => categoryLabel(lang, v)}
-        />
-        <Select
-          label={t.city}
-          values={cities}
-          selected={[city]}
-          onChange={(v) => v.length && setCity(v[v.length - 1])}
-          display={cityLabel}
-        />
-        {field(copy[lang].day, date, setDate)}
-        {field(`${t.budget} (${t.optional})`, budget, setBudget, { numeric: true })}
-        {action(photoText[lang].select, () => void choosePhotos(), busy)}
-        {photos.length > 0 && (
-          <Text style={s.label}>
-            {photos.length} {photoText[lang].count}
-          </Text>
-        )}
-        <View style={s.row}>
-          <Text style={[s.label, { flex: 1 }]}>{t.sharePhone}</Text>
-          <Switch accessibilityLabel={t.sharePhone} value={share} onValueChange={setShare} />
+      <ScrollView key={step} keyboardShouldPersistTaps="handled" contentContainerStyle={s.container}>
+        <View style={{ gap: 6 }}>
+          <View style={k.row}>
+            <Pressable
+              accessibilityLabel={t.back}
+              accessibilityRole="button"
+              onPress={() => (step ? setStep(step - 1) : onBack())}
+              style={k.touch}
+            >
+              <Icon name="back" />
+            </Pressable>
+            <Text style={[k.label, { flex: 1, textAlign: 'center' }]}>
+              {t.newRequest} · {step + 1}/3
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={design.close[lang]}
+              onPress={onBack}
+              style={k.touch}
+            >
+              <Icon name="close" />
+            </Pressable>
+          </View>
+          <View style={{ height: 5, backgroundColor: '#dbe9e0', borderRadius: 4, marginBottom: 15 }}>
+            <View
+              style={{
+                backgroundColor: '#2e6150',
+                height: 5,
+                borderRadius: 4,
+                width: step === 0 ? '33%' : step === 1 ? '67%' : '100%',
+              }}
+            />
+          </View>
+          <Text style={s.heading}>{[t.services, design.details[lang], design.location[lang]][step]}</Text>
+          {step === 0 ? (
+            <Select
+              label={t.category}
+              values={categories}
+              selected={[category]}
+              onChange={(v) => v.length && setCategory(v[v.length - 1])}
+              display={(v) => categoryLabel(lang, v)}
+            />
+          ) : step === 1 ? (
+            <>
+              {field(t.title, title, setTitle)}
+              {field(t.description, description, setDescription, { multi: true })}
+              {action(photoText[lang].select, () => void choosePhotos(), busy)}
+              {!!photos.length && (
+                <View style={k.row}>
+                  {photos.map((x) => (
+                    <Image
+                      key={x.uri}
+                      source={{ uri: x.uri }}
+                      style={{ width: 80, height: 70, borderRadius: 12 }}
+                    />
+                  ))}
+                </View>
+              )}
+              {field(`${t.budget} (${t.optional})`, budget, setBudget, { numeric: true })}
+            </>
+          ) : (
+            <>
+              <Select
+                label={t.city}
+                values={cities}
+                selected={[city]}
+                onChange={(v) => v.length && setCity(v[v.length - 1])}
+                display={cityLabel}
+              />
+              {field(copy[lang].day, date, setDate)}
+              <View style={s.row}>
+                <Text style={[s.label, { flex: 1 }]}>{t.sharePhone}</Text>
+                <Switch accessibilityLabel={t.sharePhone} value={share} onValueChange={setShare} />
+              </View>
+              {share && (
+                <>
+                  <Text style={k.body}>{copy[lang].phone}</Text>
+                  {field(t.phone, phone, setPhone)}
+                </>
+              )}
+            </>
+          )}
+          {step === 2
+            ? action(t.create, () => void submit(), busy)
+            : action(design.next[lang], () => {
+                const price = Number(budget.replace(',', '.'));
+                if (
+                  step === 1 &&
+                  (!title.trim() || !description.trim() || !Number.isFinite(price) || price < 0)
+                )
+                  return Alert.alert(t.invalid);
+                setStep(step + 1);
+              })}
         </View>
-        {share && (
-          <>
-            <Text style={k.body}>{copy[lang].phone}</Text>
-            {field(t.phone, phone, setPhone)}
-          </>
-        )}
-        {action(t.create, () => void submit(), busy)}
-        {action(t.back, onBack)}
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -414,7 +477,7 @@ export function OfferForm({
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={s.fill}>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.container}>
-        <Text style={s.heading}>{t.offer}</Text>
+        <Text style={s.heading}>{design.send[lang]}</Text>
         <Text style={k.label}>{title}</Text>
         {field(t.price, price, setPrice, { numeric: true })}
         {field(t.days, days, setDays, { numeric: true })}
@@ -550,11 +613,11 @@ export function ProfileForm({
         if (result.error || !result.data) throw result.error ?? new Error('Provider update failed');
         setExisting(true);
         if (logo) {
-          const type = logo.mimeType!;
+          const { type, bytes } = await readPhoto(logo.uri);
           const ext = (
             { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' } as Record<string, string>
           )[type];
-          const bytes = await (await fetch(logo.uri)).arrayBuffer();
+
           if (!bytes.byteLength || bytes.byteLength > 5 * 1024 * 1024) throw new Error('Invalid logo size');
           newLogo = `${userId}/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
           const upload = await supabase.storage
@@ -656,6 +719,7 @@ export function ProfileForm({
 }
 
 export function RequestDetail({
+  message,
   lang,
   requestId,
   title,
@@ -667,10 +731,12 @@ export function RequestDetail({
   requestId: string;
   title: string;
   status: string;
+  message: (id: string) => void;
   onDone: () => void;
   onBack: () => void;
 }) {
   const t = text(lang);
+  const sample = useWorkSamples(supabase, requestId);
   const [offers, setOffers] = useState<
     { id: string; price: number; estimated_days: number; message: string; status: string }[]
   >([]);
@@ -746,32 +812,83 @@ export function RequestDetail({
       ) : offers.length === 0 ? (
         <Text>{t.noOffers}</Text>
       ) : (
-        offers.map((o) => (
-          <View style={s.offerCard} key={o.id}>
-            {names[o.id]?.logo && (
-              <Image
-                source={{
-                  uri: supabase?.storage.from('provider-logos').getPublicUrl(names[o.id].logo!).data
-                    .publicUrl,
-                }}
-                style={{ width: 48, height: 48, borderRadius: 24, marginBottom: 8 }}
-              />
-            )}
-            <Text style={s.chipText}>
-              {names[o.id]?.name ?? t.offer} · €{Number(o.price).toFixed(2)}
-            </Text>
-            <Text style={s.chipText}>
-              {o.estimated_days} {t.days} · {statusLabel(lang, o.status)}
-            </Text>
-            <Text style={s.label}>{o.message}</Text>
-            {o.status === 'pending' && status === 'open' && (
-              <>
-                {action(t.accept, () => confirm('accepted', o.id), busy)}
-                {action(t.decline, () => confirm('declined', o.id), busy)}
-              </>
-            )}
-          </View>
-        ))
+        offers.map((o) => {
+          const work = sample(o.id),
+            logo = names[o.id]?.logo;
+          const name = names[o.id]?.name ?? t.offer;
+          return (
+            <View style={[s.offerCard, { gap: 13, borderRadius: 19 }]} key={o.id}>
+              <View style={k.row}>
+                {logo ? (
+                  <Image
+                    source={{
+                      uri: supabase?.storage.from('provider-logos').getPublicUrl(logo).data.publicUrl,
+                    }}
+                    style={{ width: 46, height: 46, borderRadius: 23 }}
+                  />
+                ) : (
+                  <View
+                    style={{
+                      backgroundColor: '#e0ede6',
+                      width: 44,
+                      height: 44,
+                      borderRadius: 22,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    <Text style={k.label}>{name[0]}</Text>
+                  </View>
+                )}
+                <View style={{ flex: 1 }}>
+                  <Text style={k.label}>
+                    {name}
+                    {work?.verified ? ' ✓' : ''}
+                  </Text>
+                  <Text style={s.chipText}>
+                    {work?.review_count
+                      ? '★ ' + Number(work.rating).toFixed(1) + ' (' + work.review_count + ') · '
+                      : ''}
+                    {statusLabel(lang, o.status)}
+                  </Text>
+                </View>
+                <View>
+                  <Text style={k.heading}>{Number(o.price)} €</Text>
+                  <Text style={s.chipText}>
+                    {o.estimated_days} {t.days}
+                  </Text>
+                </View>
+              </View>
+              <Text style={k.body}>{o.message}</Text>
+              {!!work?.photos?.length && <WorkStrip paths={work.photos} lang={lang} />}
+              <View style={k.row}>
+                {((status === 'open' && o.status === 'pending') ||
+                  (status === 'in_progress' && o.status === 'accepted')) && (
+                  <Pressable
+                    onPress={() => message(o.id)}
+                    style={[k.touch, { flex: 1, borderWidth: 1, borderColor: '#cbded2', borderRadius: 13 }]}
+                  >
+                    <Text style={k.label}>{design.message[lang]}</Text>
+                  </Pressable>
+                )}
+                {o.status === 'pending' && status === 'open' && (
+                  <Pressable
+                    disabled={busy}
+                    onPress={() => confirm('accepted', o.id)}
+                    style={[k.action, { flex: 1, minHeight: 46 }]}
+                  >
+                    <Text style={k.actionText}>{t.accept}</Text>
+                  </Pressable>
+                )}
+              </View>
+              {o.status === 'pending' && status === 'open' && (
+                <Pressable disabled={busy} onPress={() => confirm('declined', o.id)} style={k.touch}>
+                  <Text style={{ color: '#93462b', fontWeight: '600' }}>{t.decline}</Text>
+                </Pressable>
+              )}
+            </View>
+          );
+        })
       )}
       {status === 'in_progress' &&
         offers.some((o) => o.status === 'accepted') &&
