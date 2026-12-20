@@ -1,4 +1,5 @@
-import { offerPackages, packageCount, packageFree, packageHeading, packagePrice } from '@/help/topics';
+import { grossPrice, taxNote, vatLabel } from './OfferPrice';
+import { offerPackages, packageCount, packageFree, packageHeading } from '@/help/topics';
 import { ArrowRight, Gift } from 'lucide-react';
 import { useI18n } from '@/i18n/context';
 import { useOfferTerms } from '@/help/useOfferTerms';
@@ -45,13 +46,15 @@ export function WalletPanel({ browse }: { browse: () => void }) {
                 </div>
                 <p className="mt-3 flex items-center gap-3">
                   <s className="text-lg text-forest-500 decoration-sand-600 decoration-2">
-                    {packagePrice(item.price, lang)}
+                    {grossPrice(item.price, lang)}
                   </s>
                   <strong className="font-display text-3xl text-forest-800">0 €</strong>
                 </p>
+                <p className="text-xs text-forest-600">{vatLabel(lang)}</p>
               </div>
             ))}
           </div>
+          <p className="mt-3 text-sm text-forest-600">{taxNote(lang)}</p>
         </section>
       )}
       <p className="text-sm text-forest-600">{terms.note[lang]}</p>
