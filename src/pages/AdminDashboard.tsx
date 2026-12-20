@@ -1,3 +1,4 @@
+import { TestCheckout } from '@/components/TestCheckout';
 import { cases } from '@/help/cases';
 import { ApproveErasure } from '@/components/ApproveErasure';
 import { useEffect, useState } from 'react';
@@ -516,5 +517,5 @@ function Reviews({ admin }: { admin: AdminDataArg }) {
 
 function Revenue() {
   const { t } = useI18n();
-  return <div><h1 className="text-2xl font-bold text-forest-900 mb-6">{t('dash.revenue')}</h1><EmptyState icon={<AlertCircle size={40} />} title={t('wallet.notActive')} description={t('wallet.statusDescription')} /></div>;
+  return <div><h1 className="text-2xl font-bold text-forest-900 mb-6">{t('dash.revenue')}</h1><TestCheckout /></div>;
 }
