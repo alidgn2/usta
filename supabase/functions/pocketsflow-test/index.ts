@@ -1,5 +1,6 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { createTestCheckout } from '../_shared/pocketsflow.ts';
+import { readTestSale } from '../_shared/test-sale.ts';
 import { verifyEvent } from '../_shared/pocketsflow-event.ts';
 
 const headers = {
@@ -19,10 +20,22 @@ Deno.serve(async (req) => {
   try {
     const signature = req.headers.get('x-pocketsflow-signature-v2');
     if (signature !== null) {
-      const event = await verifyEvent(await req.text(), signature, env('POCKETSFLOW_TEST_WEBHOOK'));
+      const raw = await req.text();
+      const event = await verifyEvent(raw, signature, env('POCKETSFLOW_TEST_WEBHOOK'));
       if (!event) return reply(400);
-      // Only store a test receipt. Never credit a wallet or persist buyer details.
       const db = createClient(url, env('SUPABASE_SERVICE_ROLE_KEY'), { auth });
+      if (event.reference_id) {
+        const { data, error } = await db.from('pf_test_orders').select('ref').eq('ref', event.reference_id).maybeSingle();
+        if (error) return reply(503);
+        if (data) {
+          const sale = await readTestSale(raw, env('POCKETSFLOW_TEST_KEY'));
+          const result = await db.rpc('pf_test_settle', {
+            p_ref: data.ref, p_event: event.event_id, p_kind: event.kind, ...sale,
+          });
+          return reply(result.error ? 503 : 200);
+        }
+      }
+      // Unlinked samples and earlier sandbox orders cannot change anyone's balance.
       const { error } = await db.from('pf_test_events').upsert(event, { onConflict: 'event_id', ignoreDuplicates: true });
       return reply(error ? 503 : 200);
     }
@@ -36,7 +49,14 @@ Deno.serve(async (req) => {
     const { count } = await req.json();
     if (![5, 15, 30].includes(count)) return reply(400);
     const [small, medium, large] = env('POCKETSFLOW_TEST_PRODUCTS').split(',');
-    const ref = crypto.randomUUID();
+    const { data: { user }, error } = await client.auth.getUser();
+    if (error || !user) return reply(403);
+    const db = createClient(url, env('SUPABASE_SERVICE_ROLE_KEY'), { auth });
+    const product = count === 5 ? small : count === 15 ? medium : large;
+    const { data: order, error: saveError } = await db.from('pf_test_orders')
+      .insert({ owner_id: user.id, units: count, product }).select('ref').single();
+    if (saveError || !order) return reply(503);
+    const ref = order.ref;
     const session = await createTestCheckout({
       shop: 'priskoci', key: env('POCKETSFLOW_TEST_KEY'),
       products: { 5: small, 15: medium, 30: large },
