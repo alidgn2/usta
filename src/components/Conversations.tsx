@@ -17,9 +17,11 @@ import {
 import { logoUrl } from '@/lib/images';
 import { Avatar } from '@/components/Avatar';
 import type { Message } from '@/types';
+import { local } from '@/help/topics';
 import { relativeTime } from '@/lib/format';
 import { supabase } from '@/lib/supabase';
 
+const earlierLabel = local('Ranije poruke', 'Önceki mesajlar', 'Earlier messages', 'Предыдущие сообщения');
 const lastOf = <T,>(items: T[] | undefined): T | undefined => items?.[items.length - 1];
 
 export function Conversations({
@@ -35,6 +37,9 @@ export function Conversations({
   const [messages, setMessages] = useState<Record<string, Message[]>>({});
   const [logos, setLogos] = useState<Record<string, string>>({});
   const [selected, setSelected] = useState<string | null>(null);
+  const [pageSize, setPageSize] = useState(100);
+  const [earlier, setEarlier] = useState(false);
+  const { counts, previews, refresh: refreshCounts } = useCounts();
   const requested = useRef(initialOffer);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [error, setError] = useState('');
@@ -47,51 +52,49 @@ export function Conversations({
   const userId = user?.id;
 
   const refresh = useCallback(async () => {
-    if (!userId) return;
+    if (!userId || document.hidden) return;
     const version = ++refreshVersion.current;
     try {
       const conversations = await fetchConversations(role);
-      const pairs = await Promise.all(
-        conversations.map(
-          async (thread) =>
-            [
-              thread.offerId,
-              await fetchConversationMessages([
-                thread.offerId,
-                ...(thread.legacyThreadId ? [thread.legacyThreadId] : []),
-              ]),
-            ] as const,
-        ),
-      );
-      const displays =
-        role === 'customer'
-          ? await Promise.all(
-              [...new Set(conversations.map((thread) => thread.requestId))].map((id) =>
-                fetchOfferDisplay(id),
-              ),
-            )
-          : [];
+      if (version !== refreshVersion.current) return;
+      const current = conversations.find(c => c.offerId === selected);
+      const history = current ? await fetchConversationMessages(
+        [current.offerId, ...(current.legacyThreadId ? [current.legacyThreadId] : [])], pageSize,
+      ) : undefined;
       if (version !== refreshVersion.current) return;
       setThreads(conversations);
-      if (requested.current && conversations.some((c) => c.offerId === requested.current)) {
-        setSelected(requested.current);
+      if (requested.current) {
+        if (conversations.some(c => c.offerId === requested.current)) setSelected(requested.current);
         requested.current = undefined;
       }
-      setMessages(Object.fromEntries(pairs));
-      setLogos(
-        Object.fromEntries(
-          displays.flatMap((display) =>
-            Object.entries(display).flatMap(([id, value]) => (value.logoPath ? [[id, value.logoPath]] : [])),
-          ),
-        ),
-      );
+      if (current && history) {
+        setMessages({ [current.offerId]: history.messages });
+        setEarlier(history.earlier);
+      } else if (selected) {
+        setSelected(null);
+        setMessages({});
+      }
       setError('');
     } catch {
       if (version === refreshVersion.current) setError(t('msg.loadError'));
     } finally {
       if (version === refreshVersion.current) setLoading(false);
     }
-  }, [role, t, userId]);
+  }, [role, t, userId, selected, pageSize]);
+
+  // Logo lookups must not delay messages or repeat for each new message.
+  const requestIds = JSON.stringify([...new Set(threads.map(thread => thread.requestId))].sort());
+  useEffect(() => {
+    if (role !== 'customer') return;
+    let active = true;
+    const ids: string[] = JSON.parse(requestIds);
+    void Promise.all(ids.map(id => fetchOfferDisplay(id).catch(() => ({})))).then(displays => {
+      if (active) setLogos(Object.fromEntries(displays.flatMap(display =>
+        Object.entries(display).flatMap(([id, value]) => value.logoPath ? [[id, value.logoPath]] : []),
+      )));
+    });
+    return () => { active = false; };
+  }, [requestIds, role, userId]);
 
   useEffect(() => {
     const versionRef = refreshVersion;
@@ -108,16 +111,18 @@ export function Conversations({
         if (status === 'SUBSCRIBED') void refresh();
       });
     const timer = window.setInterval(() => {
-      void refresh();
-    }, 5000);
+      if (!document.hidden) void refresh();
+    }, 12000);
     const onFocus = () => {
       void refresh();
     };
     window.addEventListener('focus', onFocus);
+    document.addEventListener('visibilitychange', onFocus);
     return () => {
       versionRef.current++;
       window.clearInterval(timer);
       window.removeEventListener('focus', onFocus);
+      document.removeEventListener('visibilitychange', onFocus);
       void supabase.removeChannel(channel);
     };
   }, [refresh, role, userId]);
@@ -125,11 +130,11 @@ export function Conversations({
   const sortedThreads = useMemo(
     () =>
       [...threads].sort((a, b) => {
-        const lastA = lastOf(messages[a.offerId])?.createdAt ?? '';
-        const lastB = lastOf(messages[b.offerId])?.createdAt ?? '';
+        const lastA = previews[a.offerId]?.sent_at ?? '';
+        const lastB = previews[b.offerId]?.sent_at ?? '';
         return lastB.localeCompare(lastA);
       }),
-    [threads, messages],
+    [threads, previews],
   );
   const activeThread = threads.find((thread) => thread.offerId === selected);
   const blocks = useBlocks(supabase);
@@ -153,7 +158,6 @@ export function Conversations({
     previousThread.current = selected;
   }, [selected, lastMessage?.id, lastMessage?.senderId, userId]);
 
-  const { counts, refresh: refreshCounts } = useCounts();
   const unread = selected ? counts[selected] : 0;
   const marking = useRef('');
   const markVisible = useCallback(async () => {
@@ -191,6 +195,10 @@ export function Conversations({
   }, [markVisible]);
 
   const openThread = (id: string) => {
+    if (selected === id) return;
+    setMessages({});
+    setPageSize(100);
+    setEarlier(false);
     previousThread.current = null;
     nearBottom.current = true;
     setSelected(id);
@@ -198,12 +206,15 @@ export function Conversations({
 
   const handleSend = async () => {
     if (!selected || !userId || sending || !canSend) return;
-    const value = drafts[selected]?.trim();
+    const original = drafts[selected];
+    const value = original?.trim();
     if (!value) return;
     setSending(true);
     try {
       const sent = await sendMessage(userId, selected, value);
-      setDrafts((previous) => ({ ...previous, [selected]: '' }));
+      setDrafts((previous) => previous[selected] === original ? { ...previous, [selected]: '' } : previous);
+      refreshCounts();
+      if (previousThread.current !== selected) return;
       nearBottom.current = true;
       if (sent)
         setMessages((previous) => ({
@@ -246,7 +257,7 @@ export function Conversations({
             <div className="overflow-y-auto min-h-0 flex-1">
               {sortedThreads.map((thread) => {
                 const row = blocks.forOffer(thread.offerId);
-                const last = row ? undefined : lastOf(messages[thread.offerId]);
+                const last = row ? undefined : previews[thread.offerId];
                 return (
                   <button
                     key={thread.offerId}
@@ -266,9 +277,9 @@ export function Conversations({
                           {thread.otherName}
                         </span>
                         <Unread offer={thread.offerId} />
-                        {last && (
-                          <span className="text-xs text-forest-400 shrink-0">
-                            {relativeTime(last.createdAt, lang)}
+                        {last?.sent_at && (
+                          <span className="text-xs text-forest-600 shrink-0">
+                            {relativeTime(last.sent_at, lang)}
                           </span>
                         )}
                       </span>
@@ -280,7 +291,7 @@ export function Conversations({
                           ? row.block_id
                             ? blockText.blocked[lang]
                             : blockText.unavailable[lang]
-                          : last?.text || t('msg.startConversation')}
+                          : last?.preview || t('msg.startConversation')}
                       </span>
                     </span>
                   </button>
@@ -295,9 +306,11 @@ export function Conversations({
                   type="button"
                   onClick={() => {
                     setSelected(null);
+                    setPageSize(100);
+                    setEarlier(false);
                     previousThread.current = null;
                   }}
-                  className="md:hidden p-2 -ml-2 text-forest-700"
+                  className="md:hidden grid place-items-center size-11 shrink-0 -ml-2 text-forest-700"
                   aria-label={t('msg.backToConversations')}
                 >
                   <ArrowLeft size={20} />
@@ -337,7 +350,16 @@ export function Conversations({
                 className="flex-1 min-h-0 overflow-y-auto overscroll-contain bg-[#f6f8f6] px-4 sm:px-6 py-5 space-y-3"
                 aria-label={t('dash.messages')}
               >
-                {activeMessages.length === 0 && (
+                {earlier && (
+                  <button type="button" className="btn-ghost mx-auto flex text-sm" onClick={() => {
+                    nearBottom.current = false;
+                    setPageSize(n => n + 100);
+                  }}>{earlierLabel[lang]}</button>
+                )}
+                {activeMessages.length === 0 && !messages[activeThread.offerId] && !error && (
+                  <p role="status" className="text-center text-forest-600">{t('common.loading')}</p>
+                )}
+                {activeMessages.length === 0 && messages[activeThread.offerId] && (
                   <p className="text-center text-sm text-forest-500 mt-6">{t('msg.startConversation')}</p>
                 )}
                 {activeMessages.map((message) => (

@@ -5,6 +5,7 @@ import { formatDate as reviewDate } from '@/lib/format';
 import { Portfolio } from '@/components/Portfolio';
 import { Settings } from '@/components/Settings';
 import { copyUI as d } from '@/help/design';
+import { parseOffer } from '@/help/offerInput';
 import { useOfferTerms } from '@/help/useOfferTerms';
 import { useEffect, useMemo, useState } from 'react';
 import {
@@ -455,13 +456,15 @@ function OfferModal({
   const [error, setError] = useState('');
 
   const handleSend = async () => {
-    if (!price.trim() || !user || saving || Number(price) < 0) return;
+    if (!user || saving) return;
+    const parsed = parseOffer(price, days);
+    if (!parsed) return setError(d.invalidOffer[lang]);
     setSaving(true);
     setError('');
     const result = await createOfferApi(user.id, {
       requestId: request.id,
-      price: Number(price),
-      estimatedDays: Math.max(1, Number(days) || 1),
+      price: parsed.amount,
+      estimatedDays: parsed.duration,
       message: message.trim() || '—',
     });
     setSaving(false);
@@ -499,18 +502,20 @@ function OfferModal({
               <div>
                 <label className="label">{t('offer.yourPrice')} (€)</label>
                 <input
-                  type="number"
+                  type="text"
+                  inputMode="decimal"
+                  aria-label={t('offer.yourPrice') + ' (€)'}
                   className="input"
                   value={price}
                   onChange={(e) => setPrice(e.target.value)}
                   placeholder="0"
-                  min={0}
                 />
               </div>
               <div>
                 <label className="label">{t('offer.estimatedDays')}</label>
                 <input
                   type="number"
+                  aria-label={t('offer.estimatedDays')}
                   className="input"
                   value={days}
                   onChange={(e) => setDays(e.target.value)}

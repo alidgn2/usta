@@ -325,11 +325,17 @@ export async function fetchConversations(role: 'customer' | 'provider'): Promise
   }));
 }
 
-export async function fetchConversationMessages(threadIds: string[]): Promise<Message[]> {
-  const { data, error } = await supabase.from('messages').select('*')
-    .in('thread_id', threadIds).order('created_at', { ascending: true }).order('id', { ascending: true });
-  if (error) throw error;
-  return (data as MessageRow[]).map(rowToMessage);
+export async function fetchConversationMessages(threadIds: string[], limit: number) {
+  const messages: Message[] = [];
+  for (let offset = 0; offset < limit; offset += 100) {
+    const { data, error } = await supabase.from('messages').select('*')
+      .in('thread_id', threadIds).order('created_at', { ascending: false }).order('id', { ascending: false })
+      .range(offset, offset + 100);
+    if (error) throw error;
+    messages.push(...(data as MessageRow[]).slice(0, 100).map(rowToMessage));
+    if (data.length <= 100) return { messages: messages.reverse(), earlier: false };
+  }
+  return { messages: messages.reverse(), earlier: true };
 }
 
 export async function fetchMessagesForThread(threadId: string): Promise<Message[]> {
