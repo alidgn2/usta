@@ -1,13 +1,14 @@
 import { BlockControl } from './BlockControl';
 import { blockText, useBlocks } from '../../src/help/blocks';
 import { copyUI as design } from '../../src/help/design';
+import { parseEuros, parseOffer } from '../../src/help/offerInput';
 import { readPhoto, WorkStrip } from './Portfolio';
 import { useWorkSamples } from '../../src/help/portfolio';
 import { callbackUrl } from '../../src/help/mailLinks';
 import { adoptSignup, rememberFlow, sendRecovery } from './mail';
 import { signupClient } from './supabase';
 import { useOfferTerms } from '../../src/help/useOfferTerms';
-import { localDay, preferredDate } from './dates';
+import { localDay, preferredDate } from '../../src/help/dates';
 import { copy, Icon, k, type Role } from './Kit';
 import { titles, ui, type Topic } from '../../src/help/topics';
 import React, { useState } from 'react';
@@ -272,12 +273,12 @@ export function RequestForm({
       Alert.alert(copy[lang].dateError);
       return;
     }
-    const value = budget.trim() ? Number(budget.replace(',', '.')) : null;
+    const value = parseEuros(budget);
     if (
       !title.trim() ||
       !description.trim() ||
       (share && (phone.trim().length < 5 || phone.trim().length > 30)) ||
-      (value !== null && (!Number.isFinite(value) || value < 0))
+      (budget.trim() && value === null)
     ) {
       Alert.alert(t.invalid);
       return;
@@ -408,10 +409,13 @@ export function RequestForm({
           {step === 2
             ? action(t.create, () => void submit(), busy)
             : action(design.next[lang], () => {
-                const price = Number(budget.replace(',', '.'));
+                if (step === 1 && budget.trim() && parseEuros(budget) === null) {
+                  Alert.alert(design.invalidBudget[lang]);
+                  return;
+                }
                 if (
                   step === 1 &&
-                  (!title.trim() || !description.trim() || !Number.isFinite(price) || price < 0)
+                  (!title.trim() || !description.trim())
                 )
                   return Alert.alert(t.invalid);
                 setStep(step + 1);
@@ -445,18 +449,12 @@ export function OfferForm({
   const [busy, setBusy] = useState(false);
   const submit = async () => {
     if (!supabase || busy) return;
-    const amount = Number(price.replace(',', '.'));
-    const duration = Number(days);
-    if (
-      !price.trim() ||
-      !Number.isFinite(amount) ||
-      amount < 0 ||
-      !Number.isInteger(duration) ||
-      duration < 1
-    ) {
-      Alert.alert(t.invalid);
+    const parsed = parseOffer(price, days);
+    if (!parsed) {
+      Alert.alert(design.invalidOffer[lang]);
       return;
     }
+    const { amount, duration } = parsed;
     setBusy(true);
     const { error } = await supabase.from('offers').insert({
       request_id: requestId,

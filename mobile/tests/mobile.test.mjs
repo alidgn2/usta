@@ -3,10 +3,21 @@ import { offerTerms, offerPackages, packagePrice } from '../../src/help/topics.t
 import { pushDecision } from '../src/pushPolicy.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { localDay, preferredDate } from '../src/dates.ts';
+import { localDay, preferredDate } from '../../src/help/dates.ts';
 import { groups, topics, titles, ui } from '../../src/help/topics.ts';
 import { registerHooks } from 'node:module';
 import { chatInset } from '../src/keyboard.ts';
+import { parseOffer } from '../../src/help/offerInput.ts';
+
+test('web and mobile agree on euro amounts and whole delivery days', () => {
+  for (const price of ['12,50', '12.5', ' 12.50 '])
+    assert.deepEqual(parseOffer(price, '2'), { amount: 12.5, duration: 2 });
+  assert.deepEqual(parseOffer('0', '1'), { amount: 0, duration: 1 });
+  for (const price of ['-1', '', '1e3', '1.123', '1,2.3', 'Infinity', '0x20'])
+    assert.equal(parseOffer(price, '1'), null);
+  for (const days of ['', '0', '1.2', '-4', '1e2', '2147483648'])
+    assert.equal(parseOffer('10', days), null);
+});
 import { canSubmit, documentLimit, identifyDocument, submitDocument } from '../src/verification.ts';
 
 test('chat reserves only overlap remaining after system resize', () => {

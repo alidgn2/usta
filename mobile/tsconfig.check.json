@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "paths": {
+      "react": ["./node_modules/@types/react"],
+      "@supabase/supabase-js": ["./node_modules/@supabase/supabase-js"]
+    }
+  }
+}

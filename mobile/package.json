@@ -7,7 +7,7 @@
     "start": "expo start",
     "android": "expo start --android",
     "ios": "expo start --ios",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit -p tsconfig.check.json",
     "test": "node --test tests/mobile.test.mjs tests/delivery.test.mjs && npm run test:database",
     "test:database": "node tests/database.test.mjs"
   },

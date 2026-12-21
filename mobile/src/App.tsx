@@ -221,10 +221,15 @@ function Main() {
   const compactChat = tab === 'messages' && typing;
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const passwordInput = useRef<React.ComponentRef<typeof TextInput>>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [profileError, setProfileError] = useState(false);
   const [authMode, setAuthMode] = useState<'welcome' | 'signin' | 'signup' | 'forgot'>('welcome');
+  useEffect(() => {
+    if (authMode !== 'signin') setShowPassword(false);
+  }, [authMode]);
   const [editingProfile, setEditingProfile] = useState(false);
   const [notification, setNotification] = useState<{ kind: 'message' | 'offer'; role: Role } | null>(null);
   const inbox = useInbox(session?.user.id);
@@ -325,6 +330,7 @@ function Main() {
     setLogoUrl(null);
     setTopic(null);
     setPassword('');
+    setShowPassword(false);
     if (!session) setEmail('');
     if (session?.user.id) void loadProfile(session.user.id);
   }, [session?.user.id, loadProfile]);
@@ -411,10 +417,16 @@ function Main() {
       return;
     }
     setBusy(true);
-    const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
-    setBusy(false);
-    if (error) Alert.alert(t.error);
-    else setPassword('');
+    setShowPassword(false);
+    try {
+      const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+      if (error) Alert.alert(t.error);
+      else setPassword('');
+    } catch {
+      Alert.alert(t.error);
+    } finally {
+      setBusy(false);
+    }
   };
   return (
     <SafeAreaView style={styles.safe}>
@@ -455,50 +467,75 @@ function Main() {
                 setPassword('');
                 setAuthMode('welcome');
               }}
-              style={[k.touch, { alignItems: 'flex-start' }]}
+              style={[k.touch, k.row, { alignSelf: 'flex-start', gap: 6 }]}
             >
-              <Text style={k.label}>‹ {t.back}</Text>
+              <Icon name="back" size={18} />
+              <Text style={k.label}>{t.back}</Text>
             </Pressable>
-            <Text style={styles.title}>{t.login}</Text>
-            <Text style={styles.muted}>{design.welcome[language]}</Text>
-            <Text style={styles.label}>{t.email}</Text>
-            <TextInput
-              style={styles.input}
-              accessibilityLabel={t.email}
-              autoCapitalize="none"
-              keyboardType="email-address"
-              autoComplete="email"
-              value={email}
-              onChangeText={setEmail}
-            />
-            <Text style={styles.label}>{t.password}</Text>
-            <TextInput
-              style={styles.input}
-              accessibilityLabel={t.password}
-              secureTextEntry
-              autoComplete="current-password"
-              value={password}
-              onChangeText={setPassword}
-            />
-            <Button label={t.login} onPress={login} disabled={busy} />
-            <Pressable
-              onPress={() => {
-                setPassword('');
-                setAuthMode('forgot');
-              }}
-              style={styles.secondary}
-            >
-              <Text style={styles.secondaryText}>{text(language).forgot}</Text>
-            </Pressable>
-            <Pressable
-              onPress={() => {
-                setPassword('');
-                setAuthMode('signup');
-              }}
-              style={styles.secondary}
-            >
-              <Text style={styles.secondaryText}>{text(language).createAccount}</Text>
-            </Pressable>
+            <View style={styles.authCard}>
+              <Text accessibilityRole="header" style={styles.title}>{t.login}</Text>
+              <Text style={styles.muted}>{design.welcome[language]}</Text>
+              <Text style={styles.label}>{t.email}</Text>
+              <TextInput
+                style={styles.input}
+                accessibilityLabel={t.email}
+                autoCapitalize="none"
+                keyboardType="email-address"
+                autoComplete="email"
+                placeholder="name@example.com"
+                placeholderTextColor="#64796f"
+                autoCorrect={false}
+                returnKeyType="next"
+                onSubmitEditing={() => passwordInput.current?.focus()}
+                value={email}
+                onChangeText={setEmail}
+              />
+              <View style={[k.row, { justifyContent: 'space-between', marginTop: 6 }]}>
+                <Text style={k.label}>{t.password}</Text>
+                <Pressable style={k.touch} accessibilityRole="button" disabled={busy}
+                  accessibilityLabel={(showPassword ? design.hide : design.show)[language] + ' · ' + t.password}
+                  onPress={() => setShowPassword(v => !v)}>
+                  <Text style={styles.secondaryText}>{(showPassword ? design.hide : design.show)[language]}</Text>
+                </Pressable>
+              </View>
+              <TextInput
+                ref={passwordInput}
+                style={styles.input}
+                accessibilityLabel={t.password}
+                secureTextEntry={!showPassword}
+                autoCapitalize="none"
+                autoCorrect={false}
+                returnKeyType="go"
+                onSubmitEditing={() => void login()}
+                autoComplete="current-password"
+                value={password}
+                onChangeText={setPassword}
+              />
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => {
+                  setPassword('');
+                  setAuthMode('forgot');
+                }}
+                style={[k.touch, { alignSelf: 'flex-end' }]}
+              >
+                <Text style={styles.secondaryText}>{text(language).forgot}</Text>
+              </Pressable>
+              <Pressable accessibilityRole="button" disabled={busy} onPress={login}
+                style={({ pressed }) => [styles.button, { marginTop: 2 }, pressed && k.pressed]}>
+                {busy ? <ActivityIndicator color="white" /> : <Text style={styles.buttonText}>{t.login}</Text>}
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => {
+                  setPassword('');
+                  setAuthMode('signup');
+                }}
+                style={styles.secondary}
+              >
+                <Text style={styles.secondaryText}>{text(language).createAccount}</Text>
+              </Pressable>
+            </View>
             <CodeButton lang={language} onPress={() => setManualMail(true)} />
           </ScrollView>
         </KeyboardAvoidingView>
@@ -789,7 +826,11 @@ function Conversations({
   const [messages, setMessages] = useState<Message[]>([]);
   const [pageSize, setPageSize] = useState(100);
   const [hasEarlier, setHasEarlier] = useState(false);
-  const [draft, setDraft] = useState('');
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const draft = selected ? drafts[selected.offer_id] ?? '' : '';
+  const setDraft = (value: string) => {
+    if (selected) setDrafts(prev => ({ ...prev, [selected.offer_id]: value }));
+  };
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const [logos, setLogos] = useState<Record<string, string>>({});
@@ -875,7 +916,6 @@ function Conversations({
     nearBottom.current = true;
     setPageSize(100);
     setHasEarlier(false);
-    setDraft('');
     setFailed(false);
     setMessages([]);
     setBusy(false);
@@ -1007,6 +1047,10 @@ function Conversations({
     const { error } = await supabase
       .from('messages')
       .insert({ thread_id: selected.offer_id, sender_id: userId, text: draft.trim() });
+    if (!error) {
+      setDrafts(prev => prev[selected.offer_id] === draft ? { ...prev, [selected.offer_id]: '' } : prev);
+      void inbox.refresh();
+    }
     if (chatId.current !== selected.offer_id) return;
     setBusy(false);
     if (error) {
@@ -1015,7 +1059,6 @@ function Conversations({
       await load();
       return;
     }
-    setDraft((current) => (current === draft ? '' : current));
     nearBottom.current = true;
     await load();
   };
@@ -1238,7 +1281,11 @@ const styles = StyleSheet.create({
   notice: { backgroundColor: '#d9ebe1', padding: 12 },
   noticeText: { color: '#173d31', fontWeight: '700', textAlign: 'center' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
-  auth: { backgroundColor: 'white', padding: 24, flexGrow: 1, justifyContent: 'center' },
+  auth: { padding: 16, flexGrow: 1, justifyContent: 'center', width: '100%', maxWidth: 520, alignSelf: 'center' },
+  authCard: {
+    backgroundColor: 'white', padding: 22, borderRadius: 24, borderWidth: 1, borderColor: '#dce8e0',
+    shadowColor: '#173d31', shadowOpacity: 0.06, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 2,
+  },
   content: { flex: 1, paddingHorizontal: 17, paddingTop: 19, paddingBottom: 4 },
   kicker: { color: '#568c74', fontSize: 12, fontWeight: '700', letterSpacing: 2, marginBottom: 8 },
   title: { color: '#173d31', letterSpacing: -0.9, fontSize: 28, fontWeight: '800', marginBottom: 12 },
