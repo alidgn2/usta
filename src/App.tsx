@@ -1,5 +1,5 @@
 import { isTopic } from '@/help/topics';
-import { lazy, Suspense, useEffect } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { AppProviders } from '@/providers';
 import { ToastProvider } from '@/components/ToastProvider';
 import { useSession } from '@/session/context';
@@ -25,10 +25,11 @@ function Router() {
 
 function Shell({ route, navigate }: { route: string; navigate: (r: string) => void }) {
   const { user, loading } = useSession();
+  const [loginRevision, resetLogin] = useState(0);
 
   // Route guard: dashboards require a signed-in user with matching role.
   const guardedRoute = (() => {
-    if (user && (route === 'landing' || route === 'how')) return user.role;
+    if (user && (route === 'landing' || route === 'how' || route === 'auth')) return user.role;
     if (route === 'customer' && user && user.role !== 'admin') return 'customer';
     if (route === 'provider' && user && user.role !== 'admin') return 'provider';
     if (route === 'admin' && user?.role === 'admin') return 'admin';
@@ -48,12 +49,18 @@ function Shell({ route, navigate }: { route: string; navigate: (r: string) => vo
 
   return (
     <div className="min-h-screen flex flex-col bg-white">
-      <Header onNavigate={navigate} current={guardedRoute} />
+      <Header onNavigate={next => {
+        if (next === 'auth' && guardedRoute === 'auth') {
+          resetLogin(revision => revision + 1);
+          window.scrollTo(0, 0);
+        }
+        navigate(next);
+      }} current={guardedRoute} />
       <div className="flex-1">
         {isTopic(guardedRoute) && <Suspense fallback={<div role="status" className="p-8 text-center">PRISKOČI…</div>}><Help topic={guardedRoute} /></Suspense>}
         {guardedRoute === 'landing' && <Landing navigate={navigate} />}
         {guardedRoute === 'how' && <Landing navigate={navigate} />}
-        {guardedRoute === 'auth' && <Auth navigate={navigate} />}
+        {guardedRoute === 'auth' && <Auth key={loginRevision} navigate={navigate} />}
         {guardedRoute === 'admin-login' && <AdminAccess navigate={navigate} />}
         {guardedRoute === 'reset-password' && <ResetPassword navigate={navigate} />}
         {guardedRoute === 'customer' && <CustomerDashboard navigate={navigate} />}

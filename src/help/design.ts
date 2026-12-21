@@ -1,5 +1,15 @@
 import { local } from './topics';
 export const copyUI = {
+  invalidDate: local('Izaberite danas ili kasniji datum.', 'Bugünü veya daha ileri bir tarihi seçin.', 'Choose today or a later date.', 'Выберите сегодняшнюю или более позднюю дату.'),
+  invalidBudget: local('Unesite iznos od 0 € ili više, sa najviše dvije decimale.', 'Bütçe 0 € veya üzerinde ve en fazla iki ondalık basamaklı olmalı.', 'Enter €0 or more with up to two decimal places.', 'Введите сумму от 0 € с точностью до двух знаков.'),
+  invalidOffer: local(
+    'Unesite cijenu od 0 € ili više (najviše dvije decimale) i cijeli broj dana od 1 naviše.',
+    'Fiyat 0 € veya üzerinde ve en fazla iki ondalık basamaklı olmalı. Süreyi en az 1 tam gün olarak girin.',
+    'Enter a price of €0 or more with up to two decimal places and a whole number of days starting at 1.',
+    'Введите цену от 0 € с точностью до двух знаков и целое число дней от 1.',
+  ),
+  show: local('Prikaži', 'Göster', 'Show', 'Показать'),
+  hide: local('Sakrij', 'Gizle', 'Hide', 'Скрыть'),
   jobs: local('Prilike za posao', 'İş fırsatları', 'Job opportunities', 'Предложения работы'),
   search: local('Pretraži oglase', 'İlanlarda ara', 'Search requests', 'Поиск заявок'),
   filter: local('Filteri', 'Filtrele', 'Filters', 'Фильтры'),

@@ -58,7 +58,7 @@
     @apply btn text-forest-700 px-4 py-2.5 hover:bg-forest-50;
   }
   .input {
-    @apply w-full rounded-xl border border-forest-200 bg-white px-4 py-2.5 text-forest-900 placeholder-forest-300 focus:border-forest-500 focus:ring-2 focus:ring-forest-200 focus:outline-none transition-all;
+    @apply w-full rounded-xl border border-forest-200 bg-white px-4 py-2.5 text-forest-900 placeholder-forest-500 focus:border-forest-500 focus:ring-2 focus:ring-forest-200 focus:outline-none transition-all;
   }
   .label {
     @apply block text-sm font-medium text-forest-700 mb-1.5;
@@ -73,6 +73,7 @@
 }
 
 .flex-1:has(> .dashboard) { background: #f8faf8; }
+.dashboard main :is(h1, h2, h3, p, strong) { overflow-wrap: anywhere; }
 .dashboard main h1 { font-size: clamp(1.5rem, 3vw, 2rem); line-height: 1.23; letter-spacing: -.04em; overflow-wrap: anywhere; }
 .dashboard .request-cover { width: 68px; height: 68px; border-radius: 12px; object-fit: cover; flex-shrink: 0; }
 .dashboard .job-card { display: grid; width: 100%; align-items: center; text-align: left; gap: 20px; grid-template-columns: 150px minmax(0,1fr) minmax(120px, auto); padding: 18px; transition: box-shadow .2s, border-color .2s; }

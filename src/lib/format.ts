@@ -4,7 +4,10 @@ import type { Language } from '@/types';
 export function formatDate(iso: string, lang: Language = 'cnr'): string {
   const d = new Date(iso);
   const locale = lang === 'cnr' ? 'cnr-ME' : lang;
-  return d.toLocaleDateString(locale, { day: '2-digit', month: 'short', year: 'numeric' });
+  return d.toLocaleDateString(locale, {
+    day: '2-digit', month: 'short', year: 'numeric',
+    timeZone: /^\d{4}-\d{2}-\d{2}$/.test(iso) ? 'UTC' : undefined,
+  });
 }
 
 export function formatTime(iso: string, lang: Language = 'cnr'): string {

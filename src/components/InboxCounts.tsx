@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Inbox, useCounts } from '@/hooks/useCounts';
+import { Inbox, useCounts, type Preview } from '@/hooks/useCounts';
 import { useSession } from '@/session/context';
 import { useI18n } from '@/i18n/context';
 import { supabase } from '@/lib/supabase';
 import { local } from '@/help/topics';
 
 type Panel = 'customer' | 'provider';
-type Entry = { offer_id: string; panel: Panel; unread: number };
+type Entry = Preview & { offer_id: string; panel: Panel; unread: number };
 
 export function InboxCounts({ panel, children }: { panel: Panel; children: ReactNode }) {
   const owner = useSession().user?.id;
@@ -39,7 +39,8 @@ export function InboxCounts({ panel, children }: { panel: Panel; children: React
   const value = useMemo(() => {
     const entries = snapshot && snapshot.owner === owner ? snapshot.entries.filter(e => e.panel === panel) : [];
     const counts = Object.fromEntries(entries.map(e => [e.offer_id, e.unread]));
-    return { counts, total: entries.reduce((n, e) => n + e.unread, 0), refresh };
+    const previews = Object.fromEntries(entries.map(e => [e.offer_id, e]));
+    return { counts, previews, total: entries.reduce((n, e) => n + e.unread, 0), refresh };
   }, [owner, panel, refresh, snapshot]);
   return <Inbox.Provider value={value}>{children}</Inbox.Provider>;
 }

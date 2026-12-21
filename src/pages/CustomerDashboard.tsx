@@ -4,6 +4,8 @@ import { Settings } from '@/components/Settings';
 import { WorkStrip } from '@/components/Portfolio';
 import { supabase } from '@/lib/supabase';
 import { copyUI as d } from '@/help/design';
+import { localDay } from '@/help/dates';
+import { parseEuros } from '@/help/offerInput';
 import { useWorkSamples } from '@/help/portfolio';
 import { titles } from '@/help/topics';
 import { useEffect, useMemo, useState } from 'react';
@@ -227,9 +229,16 @@ function CreateRequest({ onDone }: { onDone: () => void }) {
   const [photoError, setPhotoError] = useState('');
   const [sharePhone, setSharePhone] = useState(false);
   const [contactPhone, setContactPhone] = useState(user?.phone ?? '');
+  const invalidBudget = !!budget.trim() && parseEuros(budget) === null;
 
   const handleSubmit = async () => {
+    const today = localDay();
+    if (preferredDate && preferredDate < today) {
+      toast(d.invalidDate[lang], 'error');
+      return;
+    }
     if (
+      invalidBudget ||
       !title.trim() ||
       !description.trim() ||
       !user ||
@@ -243,8 +252,8 @@ function CreateRequest({ onDone }: { onDone: () => void }) {
       category,
       city,
       description: description.trim(),
-      preferredDate: preferredDate || new Date().toISOString().slice(0, 10),
-      budget: budget ? Number(budget) : undefined,
+      preferredDate: preferredDate || today,
+      budget: parseEuros(budget) ?? undefined,
       photoUrls: [],
       contactPhone: sharePhone ? contactPhone.trim() : undefined,
     };
@@ -370,13 +379,15 @@ function CreateRequest({ onDone }: { onDone: () => void }) {
             </label>
             <input
               id="job-budget"
-              type="number"
+              type="text"
+              inputMode="decimal"
+              aria-invalid={invalidBudget}
               className="input"
               value={budget}
               onChange={(e) => setBudget(e.target.value)}
               placeholder="€"
-              min={0}
             />
+            {invalidBudget && <p role="alert" className="mt-2 text-sm text-red-700">{d.invalidBudget[lang]}</p>}
           </div>
         </div>
         {step === 2 && (
@@ -403,6 +414,7 @@ function CreateRequest({ onDone }: { onDone: () => void }) {
               <input
                 id="job-preferredDate"
                 type="date"
+                min={localDay()}
                 className="input"
                 value={preferredDate}
                 onChange={(e) => setPreferredDate(e.target.value)}
@@ -459,7 +471,7 @@ function CreateRequest({ onDone }: { onDone: () => void }) {
           {step < 2 ? (
             <button
               className="btn-primary"
-              disabled={step === 1 && (!title.trim() || !description.trim() || Number(budget) < 0)}
+              disabled={step === 1 && (!title.trim() || !description.trim() || invalidBudget)}
               onClick={() => setStep(step + 1)}
             >
               {d.next[lang]}
