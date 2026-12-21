@@ -27,6 +27,9 @@ await assert.rejects(settle('fake'), /permission denied/);
 await db.exec(`set test.uid='${owner}';reset role;set role service_role;
 insert into public.pf_test_orders(ref,owner_id,product,units) values
 ('${one}','${owner}','small',5),('${two}','${owner}','small',5)`);
+await db.exec('reset role');
+await db.exec(await readFile(new URL('../migrations/20261221010000_inclusive_test_prices.sql', import.meta.url),'utf8'));
+await db.exec('set role service_role');
 await assert.rejects(settle('wrong',0,one,'large'),/Invalid test order/);
 await settle('paid');
 await settle('paid');
@@ -51,4 +54,23 @@ await db.exec('reset role; set role authenticated');
 assert.deepEqual(await wallet(),{spent:2,available:0,debt:2,returned:10,bought:10});
 await assert.rejects(wallet(crypto.randomUUID()),/No test credits/);
 console.log('PASS wallet permissions, package matching, duplicate orders, usage, refunds, late events, debt and overspend');
+await db.exec('reset role;set role service_role');
+for (const [units, gross, net] of [[5,899,743],[15,2399,2399],[30,4299,3553]]) {
+  const ref = crypto.randomUUID();
+  await query('insert into pf_test_orders(ref,owner_id,product,units) values ($1,$2,$3,$4)',[ref,owner,ref,units]);
+  const apply = (amount, refund=0) => query('select pf_test_settle($1,$2,$3,$4,$5,$6,$7,$8)',
+    [ref,crypto.randomUUID(),refund?'order.refunded':'order.completed',ref,ref,net,amount,refund]);
+  await assert.rejects(apply(gross+1), /Invalid test order/);
+  await assert.rejects(apply(gross-1), /Invalid test order/);
+  await apply(gross);
+  await apply(gross);
+  await db.exec('reset role;set role authenticated');
+  assert.equal((await wallet()).available,units-2);
+  await db.exec('reset role;set role service_role');
+  await apply(gross,gross);
+  await db.exec('reset role;set role authenticated');
+  assert.equal((await wallet()).debt,2);
+  await db.exec('reset role;set role service_role');
+}
+console.log('PASS inclusive prices, wrong totals, repeat delivery and refunds');
 await db.close();
