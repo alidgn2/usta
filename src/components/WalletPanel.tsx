@@ -1,5 +1,5 @@
-import { grossPrice, taxNote, vatLabel } from './OfferPrice';
-import { offerPackages, packageCount, packageFree, packageHeading } from '@/help/topics';
+import { webPackages, taxNote, vatLabel } from './OfferPrice';
+import { packagePrice, packageCount, packageFree, packageHeading } from '@/help/topics';
 import { ArrowRight, Gift } from 'lucide-react';
 import { useI18n } from '@/i18n/context';
 import { useOfferTerms } from '@/help/useOfferTerms';
@@ -38,7 +38,7 @@ export function WalletPanel({ browse }: { browse: () => void }) {
         <section>
           <h2 className="font-semibold text-forest-900 mb-3">{packageHeading[lang]}</h2>
           <div className="grid gap-3 sm:grid-cols-3">
-            {offerPackages.map((item) => (
+            {webPackages.map((item) => (
               <div key={item.count} className="card p-5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h3 className="font-semibold text-forest-900">{packageCount(item.count)[lang]}</h3>
@@ -46,7 +46,7 @@ export function WalletPanel({ browse }: { browse: () => void }) {
                 </div>
                 <p className="mt-3 flex items-center gap-3">
                   <s className="text-lg text-forest-500 decoration-sand-600 decoration-2">
-                    {grossPrice(item.price, lang)}
+                    {packagePrice(item.price, lang)}
                   </s>
                   <strong className="font-display text-3xl text-forest-800">0 €</strong>
                 </p>

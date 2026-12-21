@@ -1,6 +1,6 @@
-import { grossPrice, taxNote } from './OfferPrice';
+import { webPackages } from './OfferPrice';
 import { useState, useEffect } from 'react';
-import { local, offerPackages, packageCount } from '@/help/topics';
+import { local, packagePrice, packageCount } from '@/help/topics';
 import { useI18n } from '@/i18n/context';
 import { supabase } from '@/lib/supabase';
 
@@ -92,13 +92,18 @@ export function TestCheckout() {
         {pending === 0 ? t('common.loading') : useOne[lang] + ' (−1)'}
       </button>
       <div className="flex gap-3 flex-wrap">
-        {offerPackages.map(({ count, price }) => (
+        {webPackages.map(({ count, price }) => (
           <button className="btn-secondary" key={count} disabled={pending !== undefined} onClick={() => void open(count)}>
-            {pending === count ? t('common.loading') : packageCount(count)[lang] + ' · ' + grossPrice(price, lang)}
+            {pending === count ? t('common.loading') : packageCount(count)[lang] + ' · ' + packagePrice(price, lang)}
           </button>
         ))}
       </div>
-      <p className="mt-3 text-sm text-forest-600">{taxNote(lang)}</p>
+      <p className="mt-3 text-sm text-forest-600">{local(
+        'Provjerite iznos sa PDV-om prije testa. Drugačiji iznos neće dodati kredite.',
+        'Testten önce KDV dahil toplamı kontrol edin. Tutar farklıysa teklif hakkı yüklenmez.',
+        'Check the VAT-inclusive total before testing. A different amount will not grant credits.',
+        'Проверьте итог с НДС перед тестом. Если сумма отличается, отклики не начисляются.',
+      )[lang]}</p>
       {(failed || readError) && <p role="alert" className="mt-3 text-red-700">{t('common.loadError')}</p>}
     </section>
   );
