@@ -180,9 +180,19 @@ const words = {
   },
 } as const;
 
+let lastRenderReport = 0;
+async function sendRenderFailure() {
+  if (!supabase || Date.now() - lastRenderReport < 60000) return;
+  lastRenderReport = Date.now();
+  if ((await supabase.auth.getSession()).data.session) {
+    await supabase.rpc('priskoci_record_error', { platform_name: Platform.OS, failure_code: 'render' });
+  }
+}
+
 export default function App() {
   const [language, setLanguage] = useState<Language>('cnr');
   const report = () => {
+    void sendRenderFailure().catch(() => {});
     void AsyncStorage.getItem('priskoci-language').then(value => {
       if (value === 'tr' || value === 'en' || value === 'ru' || value === 'cnr') setLanguage(value);
     }).catch(() => {});
