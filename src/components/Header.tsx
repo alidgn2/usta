@@ -1,5 +1,6 @@
 import { useOfferTerms } from '@/help/useOfferTerms';
-import { CircleHelp, Globe, LogOut, Menu, X } from 'lucide-react';
+import { urgent } from '@/help/emergency';
+import { PhoneCall, CircleHelp, Globe, LogOut, Menu, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useI18n } from '@/i18n/context';
 import { useSession } from '@/session/context';
@@ -38,6 +39,7 @@ export function Header({ onNavigate, current }: HeaderProps) {
   const navItems = user ? [] : [
     { key: 'landing', label: t('nav.home') },
     { key: 'how', label: t('nav.howItWorks') },
+    { key: 'emergency', label: urgent.title[lang] },
     { key: 'help', label: ui.center[lang] },
   ];
 
@@ -55,7 +57,7 @@ export function Header({ onNavigate, current }: HeaderProps) {
           <button onClick={() => go(dashboardHome ?? 'landing')} aria-label={t(user ? 'dash.overview' : 'nav.home')}><span className="hidden sm:inline"><Brand /></span><span className="sm:hidden"><Brand compact /></span></button>
 
           {/* Desktop nav */}
-          <nav className="hidden md:flex items-center gap-1">
+          <nav className="hidden lg:flex items-center gap-1">
             {navItems.map((n) => (
               <button
                 key={n.key}
@@ -71,6 +73,7 @@ export function Header({ onNavigate, current }: HeaderProps) {
 
           {/* Right actions */}
           <div className="flex items-center gap-0.5 sm:gap-2">
+            {user && <button aria-label={urgent.title[lang]} title={urgent.title[lang]} onClick={()=>go('emergency')} className="flex items-center gap-2 text-sm font-semibold text-orange-900 bg-orange-50 rounded-xl p-2"><PhoneCall size={17}/><span className="hidden lg:inline">{urgent.title[lang]}</span></button>}
             {user && <button type="button" className="p-2.5 text-forest-600 hover:bg-forest-50 rounded-lg" onClick={() => go('help')} aria-label={ui.center[lang]} title={ui.center[lang]}><CircleHelp size={20} /></button>}
             {/* Language */}
             <div className="relative">
@@ -122,7 +125,7 @@ export function Header({ onNavigate, current }: HeaderProps) {
             )}
 
             {/* Mobile menu toggle */}
-            {!user && <button onClick={() => setMobileOpen((o) => !o)} aria-label={mobileOpen ? t('common.close') : t('nav.menu')} aria-expanded={mobileOpen} className="md:hidden rounded-lg p-2 sm:p-2.5 text-forest-600 hover:bg-forest-50">
+            {!user && <button onClick={() => setMobileOpen((o) => !o)} aria-label={mobileOpen ? t('common.close') : t('nav.menu')} aria-expanded={mobileOpen} className="lg:hidden rounded-lg p-2 sm:p-2.5 text-forest-600 hover:bg-forest-50">
               {mobileOpen ? <X size={20} /> : <Menu size={20} />}
             </button>}
           </div>
@@ -130,7 +133,7 @@ export function Header({ onNavigate, current }: HeaderProps) {
 
         {/* Mobile nav */}
         {mobileOpen && !user && (
-          <div className="md:hidden border-t border-forest-100 py-2 animate-slide-up">
+          <div className="lg:hidden border-t border-forest-100 py-2 animate-slide-up">
             {navItems.map((n) => (
               <button key={n.key} onClick={() => go(n.key)} className="block w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium text-forest-700 hover:bg-forest-50">
                 {n.label}

@@ -6,7 +6,7 @@ import { DEFAULT_LANG } from '@/constants';
 import type { Language } from '@/types';
 import { useSession } from '@/session/context';
 
-const VALID_ROUTES = new Set([...topics, 'landing', 'how', 'auth', 'reset-password', 'customer', 'provider', 'admin']);
+const VALID_ROUTES = new Set([...topics, 'emergency', 'landing', 'how', 'auth', 'reset-password', 'customer', 'provider', 'admin']);
 
 // Read the callback before Supabase consumes its URL fragment.
 const initialSignupCallback = typeof window !== 'undefined' && (

@@ -1,3 +1,5 @@
+import { PhoneCall } from 'lucide-react';
+import { urgent } from '@/help/emergency';
 import {copyUI as d} from '@/help/design';
 import { InboxCounts, Unread } from './InboxCounts';
 import { type ReactNode, useState } from 'react';
@@ -46,12 +48,12 @@ export function ProviderSidebar({
   return <InboxCounts panel="provider"><DashShell tabs={tabs} tab={tab} onTab={onTab}>{children}</DashShell></InboxCounts>;
 }
 
-export type AdminTab = 'overview' | 'customers' | 'providers' | 'requests' | 'offers' | 'reviews' | 'complaints' | 'revenue' | 'profile';
+export type AdminTab = 'overview' | 'customers' | 'providers' | 'requests' | 'offers' | 'reviews' | 'complaints' | 'emergency' | 'revenue' | 'profile';
 
 export function AdminSidebar({
   tab, onTab, children,
 }: { tab: AdminTab; onTab: (t: AdminTab) => void; children?: ReactNode }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const tabs: { key: AdminTab; label: string; icon: typeof LayoutDashboard }[] = [
     { key: 'overview', label: t('dash.overview'), icon: LayoutDashboard },
     { key: 'customers', label: t('dash.customers'), icon: Users },
@@ -60,6 +62,7 @@ export function AdminSidebar({
     { key: 'offers', label: t('dash.allOffers'), icon: FilePlus2 },
     { key: 'reviews', label: t('dash.reviews'), icon: Star },
     { key: 'complaints', label: t('dash.complaints'), icon: ShieldAlert },
+    { key: 'emergency', label: urgent.title[lang], icon: PhoneCall },
     { key: 'revenue', label: t('dash.revenue'), icon: Wallet },
     { key: 'profile', label: t('dash.profile'), icon: Settings },
   ];

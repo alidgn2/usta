@@ -1,3 +1,4 @@
+import { Emergency } from './Emergency';
 import { Operations } from '@/components/Operations';
 import { TestCheckout } from '@/components/TestCheckout';
 import { cases } from '@/help/cases';
@@ -90,7 +91,7 @@ function useAdminData() {
   return { ...data, loading, error, refreshing, reload, updated };
 }
 
-const ADMIN_TABS: readonly AdminTab[] = ['overview', 'customers', 'providers', 'requests', 'offers', 'reviews', 'complaints', 'revenue', 'profile'];
+const ADMIN_TABS: readonly AdminTab[] = ['overview', 'customers', 'providers', 'requests', 'offers', 'reviews', 'complaints', 'emergency', 'revenue', 'profile'];
 
 export function AdminDashboard() {
   const { t, lang } = useI18n();
@@ -133,6 +134,7 @@ export function AdminDashboard() {
       {tab === 'offers' && <Offers admin={admin} />}
       {tab === 'reviews' && <Reviews admin={admin} />}
       {tab === 'complaints' && <Complaints admin={admin} />}
+      {tab === 'emergency' && <Emergency manage updated={admin.updated} />}
       {tab === 'revenue' && <Revenue />}
       {tab === 'profile' && <div className="max-w-lg"><h1 className="text-2xl font-bold text-forest-900 mb-6">{t('dash.profile')}</h1><div className="card p-6"><PasswordEditor /></div></div>}
     </AdminSidebar>
