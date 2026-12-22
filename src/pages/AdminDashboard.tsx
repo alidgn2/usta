@@ -1,7 +1,9 @@
 import { TestCheckout } from '@/components/TestCheckout';
 import { cases } from '@/help/cases';
 import { ApproveErasure } from '@/components/ApproveErasure';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
+import { local } from '@/help/topics';
+import { localReport, recordFailure } from '@/lib/diagnostics';
 import {
   Users, Wrench, Inbox, FilePlus2, MessageSquare,
   Check, X, AlertCircle, ArrowRight, RefreshCw, Star,
@@ -10,7 +12,7 @@ import { useI18n } from '@/i18n/context';
 import { useToasts } from '@/hooks/useToasts';
 import { useDashboardTab } from '@/hooks/useDashboardTab';
 import {
-  fetchAllUsers, fetchAllProviderProfiles, fetchAllRequests, fetchAllOffers,
+  fetchAllUsers, fetchAllProviderProfiles, fetchAllRequests, fetchAllOffers, fetchErasureRequests,
   fetchComplaints, fetchAllReviews, fetchAdminMessageCount, updateProviderVerification, updateRequest,
   updateComplaintStatus,
 } from '@/data/api';
@@ -53,33 +55,44 @@ function useAdminData() {
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
+  const [updated, setUpdated] = useState<Date>();
+  const generation = useRef(0);
   const reload = async () => {
+    const run = ++generation.current;
     setRefreshing(true);
     try {
       const [users, profiles, requests, offers, reviews, messageCount, complaints, erasureQuery] = await Promise.all([
         fetchAllUsers(), fetchAllProviderProfiles(), fetchAllRequests(),
         fetchAllOffers(), fetchAllReviews(), fetchAdminMessageCount(), fetchComplaints(),
-        supabase.from('account_erasure_requests').select('user_id,requested_at,has_history,has_files,processing').order('requested_at'),
+        fetchErasureRequests().catch(() => { recordFailure('adminRead'); return null; }),
       ]);
-      setData({ users, profiles, requests, offers, reviews, messageCount, complaints, erasures: erasureQuery.data });
+      if (run !== generation.current) return;
+      const active = new Set(users.filter(u => u.role !== 'admin').map(u => u.id));
+      setData({ users, profiles: profiles.filter(p => active.has(p.userId)), requests, offers, reviews, messageCount, complaints, erasures: erasureQuery });
+      setUpdated(new Date());
       setError(null);
     } catch {
-      setError('loadError');
+      if (run === generation.current) {
+        recordFailure('adminRead');
+        setError('loadError');
+      }
     } finally {
-      setLoading(false);
-      setRefreshing(false);
+      if (run === generation.current) {
+        setLoading(false);
+        setRefreshing(false);
+      }
     }
   };
 
   useEffect(() => { reload(); }, []);
 
-  return { ...data, loading, error, refreshing, reload };
+  return { ...data, loading, error, refreshing, reload, updated };
 }
 
 const ADMIN_TABS: readonly AdminTab[] = ['overview', 'customers', 'providers', 'requests', 'offers', 'reviews', 'complaints', 'revenue', 'profile'];
 
 export function AdminDashboard() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const [tab, setTab] = useDashboardTab<AdminTab>('admin', ADMIN_TABS, 'overview');
   const admin = useAdminData();
 
@@ -103,10 +116,18 @@ export function AdminDashboard() {
 
   return (
     <AdminSidebar tab={tab} onTab={setTab}>
-      <div className="flex justify-end mb-3"><button onClick={() => void admin.reload()} disabled={admin.refreshing} className="btn-secondary text-sm px-3 py-2"><RefreshCw size={16} />{admin.refreshing ? t('common.loading') : t('admin.refresh')}</button></div>
+      <div className="flex items-center flex-wrap justify-between gap-2 mb-4">
+        <span role="status" className="text-xs text-forest-600">
+          {local('Ažurirano', 'Son güncelleme', 'Updated', 'Обновлено')[lang]} {admin.updated?.toLocaleTimeString(lang === 'cnr' ? 'sr-Latn-ME' : lang)}
+        </span>
+        <button onClick={() => void admin.reload()} disabled={admin.refreshing} className="btn-secondary text-sm px-3 py-2">
+          <RefreshCw size={16} className={admin.refreshing ? 'motion-safe:animate-spin' : ''} />
+          {admin.refreshing ? t('common.loading') : t('admin.refresh')}
+        </button>
+      </div>
       {tab === 'overview' && <Overview admin={admin} onTab={setTab} />}
-      {tab === 'customers' && <UsersTable admin={admin} role="customer" />}
-      {tab === 'providers' && <UsersTable admin={admin} role="provider" />}
+      {tab === 'customers' && <UsersTable key="customers" admin={admin} role="customer" />}
+      {tab === 'providers' && <UsersTable key="providers" admin={admin} role="provider" />}
       {tab === 'requests' && <Requests admin={admin} />}
       {tab === 'offers' && <Offers admin={admin} />}
       {tab === 'reviews' && <Reviews admin={admin} />}
@@ -141,7 +162,7 @@ function ErasureQueue({ admin }: { admin: AdminDataArg }) {
         return (
           <div key={request.user_id} className="mt-3 border-t border-forest-100 pt-3 text-sm">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <strong>{user?.name || request.user_id}</strong>
+              <strong className="break-all">{user?.name || request.user_id}</strong>
               <span>{formatDate(request.requested_at, lang)}</span>
             </div>
             <div className="break-all text-forest-600">{user?.email || request.user_id}</div>
@@ -159,6 +180,7 @@ function Overview({ admin, onTab }: { admin: AdminDataArg; onTab: (t: AdminTab) 
   const totalUsers = admin.users.filter((u) => u.role !== 'admin').length;
   const pendingVer = admin.profiles.filter((p) => p.verification === 'pending').length;
   const openComplaints = admin.complaints.filter((c) => c.status === 'open').length;
+  const report = localReport();
 
   return (
     <div className="space-y-6">
@@ -168,6 +190,18 @@ function Overview({ admin, onTab }: { admin: AdminDataArg; onTab: (t: AdminTab) 
       </div>
 
       <ErasureQueue admin={admin} />
+      {report && Object.values(report.counts).some(Boolean) && (
+        <details className="card p-4 text-sm text-forest-700">
+          <summary className="cursor-pointer font-semibold">
+            {local('Greške u ovom pregledaču danas', 'Bugün bu tarayıcıdaki hatalar', 'Errors in this browser today', 'Ошибки в этом браузере за сегодня')[lang]} (UTC)
+          </summary>
+          <div className="mt-3 flex flex-wrap gap-4">
+            <span>{local('Prikaz', 'Ekran', 'Display', 'Экран')[lang]} · {report.counts.render + report.counts.startup}</span>
+            <span>{local('Aplikacija', 'Uygulama', 'App', 'Приложение')[lang]} · {report.counts.runtime + report.counts.promise}</span>
+            <span>{t('role.admin')} · {report.counts.adminRead + report.counts.adminWrite}</span>
+          </div>
+        </details>
+      )}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard icon={<Users size={20} />} label={t('admin.totalUsers')} value={String(totalUsers)} />
         <StatCard icon={<Wrench size={20} />} label={t('admin.totalProviders')} value={String(admin.profiles.length)} />
@@ -202,7 +236,10 @@ function Overview({ admin, onTab }: { admin: AdminDataArg; onTab: (t: AdminTab) 
           </div>
         </div>
         <div className="card p-5">
-          <h2 className="font-semibold text-forest-900 mb-3">{t('admin.openComplaints')}</h2>
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <h2 className="font-semibold text-forest-900">{t('admin.openComplaints')} ({openComplaints})</h2>
+            <button className="btn-ghost text-sm" onClick={() => onTab('complaints')}>{t('common.viewAll')} <ArrowRight size={15} /></button>
+          </div>
           {openComplaints === 0 ? (
             <p className="text-sm text-forest-400 py-4 text-center">{t('admin.noComplaints')}</p>
           ) : (
@@ -224,7 +261,7 @@ function Overview({ admin, onTab }: { admin: AdminDataArg; onTab: (t: AdminTab) 
 
 function StatCard({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {
   return (
-    <div className="card p-5">
+    <div className="card min-w-0 p-4 sm:p-5">
       <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-forest-100 text-forest-700">{icon}</span>
       <p className="mt-3 font-display text-2xl font-bold text-forest-900">{value}</p>
       <p className="text-xs text-forest-500 mt-0.5">{label}</p>
@@ -233,30 +270,41 @@ function StatCard({ icon, label, value }: { icon: React.ReactNode; label: string
 }
 
 function UsersTable({ admin, role }: { admin: AdminDataArg; role: 'customer' | 'provider' }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const { toast } = useToasts();
   const [query, setQuery] = useState('');
-  const users = admin.users.filter((u) => u.role !== 'admin' && (role === 'customer' || u.role === 'provider' || admin.profiles.some((p) => p.userId === u.id)) && [u.name, u.email, u.phone, u.city, admin.profiles.find((p) => p.userId === u.id)?.businessName].some((value) => value?.toLocaleLowerCase().includes(query.toLocaleLowerCase())));
+  const [saving, setSaving] = useState(false);
+  const profiles = new Map(admin.profiles.map(p => [p.userId, p]));
+  const customers = new Set(admin.requests.map(r => r.customerId));
+  const users = admin.users.filter(u => u.role !== 'admin' && (role === 'customer'
+    ? u.role === 'customer' || customers.has(u.id)
+    : u.role === 'provider' || profiles.has(u.id)) &&
+    [u.name, u.email, u.phone, u.city, profiles.get(u.id)?.businessName]
+      .some(value => value?.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())));
 
   const handleVerification = async (profile: ProviderProfile, verification: 'verified' | 'rejected') => {
-    if (!window.confirm(t('admin.confirmStatus'))) return;
+    if (saving || !window.confirm(t('admin.confirmStatus'))) return;
+    setSaving(true);
     try {
       await updateProviderVerification(profile.id, verification);
       toast(verification === 'verified' ? t('admin.verify') : t('admin.reject'), 'success');
-      admin.reload();
-    } catch { toast(t('common.actionError'), 'error'); }
+    } catch { recordFailure('adminWrite'); toast(t('common.actionError'), 'error'); }
+    finally { await admin.reload(); setSaving(false); }
   };
 
   return (
     <div>
       <h1 className="text-2xl font-bold text-forest-900 mb-6">{role === 'customer' ? t('dash.customers') : t('dash.providers')}</h1>
       <input className="input mb-4" aria-label={t('common.search')} placeholder={t('common.search')} value={query} onChange={(e) => setQuery(e.target.value)} />
+      {!users.length && <p role="status" className="text-forest-600 text-center py-8">
+        {local('Nema rezultata', 'Sonuç bulunamadı', 'No results', 'Нет результатов')[lang]}
+      </p>}
       <div className="card overflow-hidden">
         <div className="divide-y divide-forest-50">
           {users.map((u) => {
-            const profile = admin.profiles.find((p) => p.userId === u.id);
+            const profile = profiles.get(u.id);
             return (
-              <div key={u.id} className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 p-4">
+              <div key={u.id} className="flex flex-wrap items-center gap-3 sm:gap-4 p-4">
                 <Avatar name={u.name} color={u.avatarColor} size={40} />
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
@@ -272,8 +320,8 @@ function UsersTable({ admin, role }: { admin: AdminDataArg; role: 'customer' | '
                     </div>
                   )}
                 </div>
-                {profile && profile.verification === 'pending' && (
-                  <div className="flex gap-2 shrink-0 flex-wrap">
+                {role === 'provider' && profile?.verification === 'pending' && (
+                  <fieldset disabled={saving || admin.refreshing} className="flex gap-2 w-full xl:w-auto min-w-0 flex-wrap">
                     <VerificationDocument providerId={profile.userId} />
                     <button onClick={() => handleVerification(profile, 'verified')} className="btn-primary text-sm px-3 py-1.5">
                       <Check size={14} /> {t('admin.verify')}
@@ -281,7 +329,7 @@ function UsersTable({ admin, role }: { admin: AdminDataArg; role: 'customer' | '
                     <button onClick={() => handleVerification(profile, 'rejected')} className="btn-secondary text-sm px-3 py-1.5">
                       <X size={14} /> {t('admin.reject')}
                     </button>
-                  </div>
+                  </fieldset>
                 )}
               </div>
             );
@@ -295,6 +343,11 @@ function UsersTable({ admin, role }: { admin: AdminDataArg; role: 'customer' | '
 function VerificationDocument({ providerId }: { providerId: string }) {
   const { t } = useI18n();
   const [url, setUrl] = useState('');
+  useEffect(() => {
+    if (!url) return;
+    const timer = window.setTimeout(() => setUrl(''), 270_000);
+    return () => window.clearTimeout(timer);
+  }, [url]);
   const [error, setError] = useState(false);
   const [busy, setBusy] = useState(false);
   const load = async () => {
@@ -305,7 +358,7 @@ function VerificationDocument({ providerId }: { providerId: string }) {
       const { data: signed, error: signError } = await supabase.storage.from('verification-documents').createSignedUrl(data.object_path, 300);
       if (signError || !signed) throw signError;
       setUrl(signed.signedUrl);
-    } catch { setError(true); }
+    } catch { recordFailure('adminRead'); setError(true); }
     finally { setBusy(false); }
   };
   return <span className="flex items-center gap-2">{url ? <a href={url} target="_blank" rel="noreferrer" className="btn-secondary text-sm px-3 py-1.5">{t('verification.openDocument')}</a> : <button onClick={() => void load()} disabled={busy} className="btn-secondary text-sm px-3 py-1.5">{busy ? t('common.loading') : t('verification.reviewDocument')}</button>}{error && <span role="alert" className="text-xs text-red-600">{t('verification.loadError')}</span>}</span>;
@@ -315,12 +368,15 @@ function Requests({ admin }: { admin: AdminDataArg }) {
   const { t, lang } = useI18n();
   const { toast } = useToasts();
   const [detail, setDetail] = useState<ServiceRequest | null>(null);
+  const [saving, setSaving] = useState(false);
   const [query, setQuery] = useState('');
 
   const handleStatus = async (r: ServiceRequest, status: ServiceRequest['status']) => {
-    if (!window.confirm(t('admin.confirmStatus'))) return;
-    try { await updateRequest(r.id, { status }); toast(t('common.confirm'), 'success'); setDetail(null); void admin.reload(); }
-    catch { toast(t('common.actionError'), 'error'); }
+    if (saving || !window.confirm(t('admin.confirmStatus'))) return;
+    setSaving(true);
+    try { await updateRequest(r.id, { status }, r.status); toast(t('common.confirm'), 'success'); }
+    catch { recordFailure('adminWrite'); toast(t('common.actionError'), 'error'); }
+    finally { setDetail(null); await admin.reload(); setSaving(false); }
   };
 
   return (
@@ -347,7 +403,7 @@ function Requests({ admin }: { admin: AdminDataArg }) {
         })}
       </div>
       {detail && (
-        <Modal open onClose={() => setDetail(null)} title={detail.title} size="lg">
+        <Modal open onClose={() => { if (!saving) setDetail(null); }} title={detail.title} size="lg">
           <div className="space-y-4">
             <div className="flex items-center gap-2 flex-wrap">
               <span className="badge bg-forest-100 text-forest-700">{t(`cat.${detail.category}`)}</span>
@@ -359,14 +415,14 @@ function Requests({ admin }: { admin: AdminDataArg }) {
             <div className="grid grid-cols-2 gap-3 text-sm">
               <div><p className="text-xs text-forest-400">{t('auth.city')}</p><p className="font-medium">{t(`city.${detail.city}`)}</p></div>
               <div><p className="text-xs text-forest-400">{t('req.preferredDate')}</p><p className="font-medium">{formatDate(detail.preferredDate, lang)}</p></div>
-              {detail.budget && <div><p className="text-xs text-forest-400">{t('req.budget')}</p><p className="font-medium">{formatEur(detail.budget)}</p></div>}
+              {detail.budget != null && <div><p className="text-xs text-forest-600">{t('req.budget')}</p><p className="font-medium">{formatEur(detail.budget)}</p></div>}
             </div>
             <div className="flex gap-2">
               {detail.status === 'open' && (
-                <button onClick={() => handleStatus(detail, 'cancelled')} className="btn-secondary text-sm">{t('common.cancel')}</button>
+                <button disabled={saving} onClick={() => handleStatus(detail, 'cancelled')} className="btn-secondary text-sm">{t('common.cancel')}</button>
               )}
               {detail.status === 'in_progress' && (
-                <button onClick={() => handleStatus(detail, 'completed')} className="btn-primary text-sm">
+                <button disabled={saving} onClick={() => handleStatus(detail, 'completed')} className="btn-primary text-sm">
                   <Check size={14} /> {t('req.completed')}
                 </button>
               )}
@@ -392,8 +448,8 @@ function Offers({ admin }: { admin: AdminDataArg }) {
             const provider = admin.users.find((u) => u.id === o.providerId);
             const profile = admin.profiles.find((p) => p.userId === o.providerId);
             return (
-              <div key={o.id} className="flex items-center gap-4 p-4">
-                <div className="flex-1 min-w-0">
+              <div key={o.id} className="flex flex-wrap items-center gap-3 p-4">
+                <div className="basis-full lg:basis-40 grow min-w-0">
                   <p className="font-medium text-forest-900 truncate">{req?.title ?? '—'}</p>
                   <p className="text-xs text-forest-500">{profile?.businessName ?? provider?.name} · {relativeTime(o.createdAt, lang)}</p>
                 </div>
@@ -425,7 +481,7 @@ function Complaints({ admin }: { admin: AdminDataArg }) {
     if (saving || note.trim().length < 3 || status !== decision) return;
     setSaving(true);
     try { await updateComplaintStatus(c.id, status, note); setNote(''); toast(t('common.confirm'), 'success'); setDetail(null); void admin.reload(); }
-    catch { toast(t('common.actionError'), 'error'); }
+    catch { recordFailure('adminWrite'); toast(t('common.actionError'), 'error'); }
     finally { setSaving(false); }
   };
 

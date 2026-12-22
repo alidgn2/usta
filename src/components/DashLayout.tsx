@@ -3,7 +3,7 @@ import { InboxCounts, Unread } from './InboxCounts';
 import { type ReactNode, useState } from 'react';
 import { useI18n } from '@/i18n/context';
 import {
-  LayoutDashboard, FilePlus2, Inbox, MessageSquare, Star, Wallet, User as UserIcon, ChevronDown,
+  LayoutDashboard, FilePlus2, Inbox, MessageSquare, Star, Wallet, User as UserIcon, ChevronDown, Users, Wrench, ShieldAlert, Settings,
 } from 'lucide-react';
 
 export type CustomerTab = 'overview' | 'create' | 'requests' | 'messages' | 'reviews' | 'profile';
@@ -54,14 +54,14 @@ export function AdminSidebar({
   const { t } = useI18n();
   const tabs: { key: AdminTab; label: string; icon: typeof LayoutDashboard }[] = [
     { key: 'overview', label: t('dash.overview'), icon: LayoutDashboard },
-    { key: 'customers', label: t('dash.customers'), icon: UserIcon },
-    { key: 'providers', label: t('dash.providers'), icon: UserIcon },
+    { key: 'customers', label: t('dash.customers'), icon: Users },
+    { key: 'providers', label: t('dash.providers'), icon: Wrench },
     { key: 'requests', label: t('dash.allRequests'), icon: Inbox },
     { key: 'offers', label: t('dash.allOffers'), icon: FilePlus2 },
     { key: 'reviews', label: t('dash.reviews'), icon: Star },
-    { key: 'complaints', label: t('dash.complaints'), icon: MessageSquare },
-    { key: 'revenue', label: t('dash.revenue'), icon: LayoutDashboard },
-    { key: 'profile', label: t('dash.profile'), icon: UserIcon },
+    { key: 'complaints', label: t('dash.complaints'), icon: ShieldAlert },
+    { key: 'revenue', label: t('dash.revenue'), icon: Wallet },
+    { key: 'profile', label: t('dash.profile'), icon: Settings },
   ];
   return <DashShell tabs={tabs} tab={tab} onTab={onTab}>{children}</DashShell>;
 }
