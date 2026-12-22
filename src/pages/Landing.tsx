@@ -1,5 +1,6 @@
 import { useOfferTerms } from '@/help/useOfferTerms';
-import { ArrowRight, MapPin, CheckCircle2, Wallet, Star, ShieldCheck, Wrench, TrendingUp } from 'lucide-react';
+import { urgent } from '@/help/emergency';
+import { PhoneCall, ArrowRight, MapPin, CheckCircle2, Wallet, Star, ShieldCheck, Wrench, TrendingUp } from 'lucide-react';
 import { useI18n } from '@/i18n/context';
 import { CATEGORIES, CITIES } from '@/constants';
 import { CategoryIcon } from '@/components/CategoryIcon';
@@ -44,6 +45,7 @@ export function Landing({ navigate }: LandingProps) {
                   {t('landing.hero.cta2')}
                 </button>
               </div>
+              <button onClick={()=>navigate('emergency')} className="mt-4 inline-flex items-center gap-2 py-2 text-orange-900 font-semibold"><PhoneCall size={17}/>{urgent.title[lang]}<ArrowRight size={16}/></button>
             </div>
 
           </div>

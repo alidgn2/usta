@@ -8,6 +8,7 @@ import { Header, Footer } from '@/components/Header';
 import { Auth } from '@/components/Auth';
 import { ResetPassword } from '@/components/ResetPassword';
 import { AdminAccess } from '@/components/AdminAccess';
+import { Emergency } from '@/pages/Emergency';
 import { Landing } from '@/pages/Landing';
 import { CustomerDashboard } from '@/pages/CustomerDashboard';
 import { ProviderDashboard } from '@/pages/ProviderDashboard';
@@ -58,6 +59,7 @@ function Shell({ route, navigate }: { route: string; navigate: (r: string) => vo
       }} current={guardedRoute} />
       <div className="flex-1">
         {isTopic(guardedRoute) && <Suspense fallback={<div role="status" className="p-8 text-center">PRISKOČI…</div>}><Help topic={guardedRoute} /></Suspense>}
+        {guardedRoute === 'emergency' && <Emergency />}
         {guardedRoute === 'landing' && <Landing navigate={navigate} />}
         {guardedRoute === 'how' && <Landing navigate={navigate} />}
         {guardedRoute === 'auth' && <Auth key={loginRevision} navigate={navigate} />}
