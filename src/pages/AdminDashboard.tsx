@@ -1,3 +1,4 @@
+import { Operations } from '@/components/Operations';
 import { TestCheckout } from '@/components/TestCheckout';
 import { cases } from '@/help/cases';
 import { ApproveErasure } from '@/components/ApproveErasure';
@@ -189,6 +190,7 @@ function Overview({ admin, onTab }: { admin: AdminDataArg; onTab: (t: AdminTab) 
         <p className="text-sm text-forest-500 mt-1">PRISKOČI — {t('role.admin')}</p>
       </div>
 
+      <Operations updated={admin.updated} />
       <ErasureQueue admin={admin} />
       {report && Object.values(report.counts).some(Boolean) && (
         <details className="card p-4 text-sm text-forest-700">
