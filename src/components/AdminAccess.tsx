@@ -13,13 +13,15 @@ export function AdminAccess({ navigate }: { navigate: (route: string) => void })
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const handleSubmit = async (event: FormEvent) => {
-    event.preventDefault(); setBusy(true); setError('');
+    event.preventDefault();
+    if (busy) return;
+    setBusy(true); setError('');
     try {
       const { data, error: authError } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
       if (authError || !data.user) throw authError ?? new Error('Authentication failed');
       const { data: profile, error: profileError } = await supabase.from('user_profiles').select('*').eq('id', data.user.id).single();
       if (profileError || !profile || profile.role !== 'admin') {
-        await supabase.auth.signOut();
+        await supabase.auth.signOut({ scope: 'local' });
         throw new Error('Admin access required');
       }
       signIn(rowToUser(profile as UserProfileRow));

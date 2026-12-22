@@ -111,8 +111,8 @@ export async function updateCity(userId: string, city: string): Promise<User> {
   return rowToUser(data as UserProfileRow);
 }
 
-export async function updateProviderVerification(profileId: string, verification: 'verified' | 'rejected' | 'pending'): Promise<void> {
-  const { data, error } = await supabase.from('provider_profiles').update({ verification }).eq('id', profileId).select('id').maybeSingle();
+export async function updateProviderVerification(profileId: string, verification: 'verified' | 'rejected'): Promise<void> {
+  const { data, error } = await supabase.from('provider_profiles').update({ verification }).eq('id', profileId).eq('verification', 'pending').select('id').maybeSingle();
   if (error || !data) throw error ?? new Error('Verification update failed');
 }
 
@@ -142,11 +142,18 @@ export async function fetchAllUsers(): Promise<User[]> {
   return (await fetchAdminRows<UserProfileRow>('user_profiles')).filter(row => !row.archived).map(rowToUser);
 }
 
-async function fetchAdminRows<T>(table: string): Promise<T[]> {
+export async function fetchErasureRequests() {
+  return fetchAdminRows<{
+    processing: boolean; user_id: string; requested_at: string; has_files: boolean; has_history: boolean;
+  }>('account_erasure_requests', 'user_id,requested_at,has_history,has_files,processing', 'user_id')
+    .then(rows => rows.sort((a, b) => a.requested_at.localeCompare(b.requested_at)));
+}
+
+async function fetchAdminRows<T>(table: string, columns = '*', key = 'id'): Promise<T[]> {
   const rows: T[] = [];
   const pageSize = 500;
   for (let offset = 0; ; offset += pageSize) {
-    const { data, error } = await supabase.from(table).select('*').order('id', { ascending: true }).range(offset, offset + pageSize - 1);
+    const { data, error } = await supabase.from(table).select(columns).order(key, { ascending: true }).range(offset, offset + pageSize - 1);
     if (error) throw error;
     const page = (data ?? []) as T[];
     rows.push(...page);
@@ -226,8 +233,10 @@ export async function createRequest(customerId: string, input: CreateRequestInpu
   return rowToServiceRequest(data as ServiceRequestRow);
 }
 
-export async function updateRequest(id: string, patch: { status?: string; title?: string; description?: string; budget?: number; preferred_date?: string; category?: string; city?: string }): Promise<void> {
-  const { data, error } = await supabase.from('service_requests').update(patch).eq('id', id).select('id').maybeSingle();
+export async function updateRequest(id: string, patch: { status?: string; title?: string; description?: string; budget?: number; preferred_date?: string; category?: string; city?: string }, expectedStatus?: string): Promise<void> {
+  let query = supabase.from('service_requests').update(patch).eq('id', id);
+  if (expectedStatus) query = query.eq('status', expectedStatus);
+  const { data, error } = await query.select('id').maybeSingle();
   if (error) throw error;
   if (!data) throw new Error('Request update failed');
 }

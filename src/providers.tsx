@@ -27,8 +27,10 @@ export function AppProviders({ children }: { children: (args: { route: string; n
   const { user, loading, passwordRecovery } = useSession();
   const [signupCallback, setSignupCallback] = useState(initialSignupCallback);
   const [lang, setLang] = useState<Language>(() => {
-    const stored = typeof localStorage !== 'undefined' ? localStorage.getItem('usta-lang') : null;
-    return (stored && stored in languageLabels ? stored : DEFAULT_LANG) as Language;
+    try {
+      const stored = localStorage.getItem('usta-lang');
+      return (stored && Object.prototype.hasOwnProperty.call(languageLabels, stored) ? stored : DEFAULT_LANG) as Language;
+    } catch { return DEFAULT_LANG; }
   });
   const [route, setRoute] = useState<string>(getInitialRoute);
 
