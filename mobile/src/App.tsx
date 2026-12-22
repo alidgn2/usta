@@ -1,3 +1,4 @@
+import { Emergency } from './Emergency';
 import { BlockControl, BlockList } from './BlockControl';
 import { blockText, useBlocks, fetchLimits } from '../../src/help/blocks';
 import { ReportCase } from './ReportCase';
@@ -219,6 +220,7 @@ export default function App() {
 function Main() {
   const [language, setLanguage] = useState<Language>('cnr');
   const t = words[language];
+  const [emergency, setEmergency] = useState(false);
   const [topic, setTopic] = useState<Topic | null>(null);
   const [category, setCategory] = useState<string>();
   const [languageReady, setLanguageReady] = useState(false);
@@ -460,7 +462,7 @@ function Main() {
   return (
     <SafeAreaView style={styles.safe}>
       <StatusBar barStyle="dark-content" />
-      {!compactChat && <TopBar lang={language} change={changeLanguage} help={() => setTopic('help')} />}
+      {!compactChat && <TopBar emergency={()=>setEmergency(true)} lang={language} change={changeLanguage} help={() => setTopic('help')} />}
       <MailReturn
         lang={language}
         manual={manualMail}
@@ -472,6 +474,7 @@ function Main() {
           setTopic(null);
         }}
       />
+      {emergency && <Emergency lang={language} close={()=>setEmergency(false)} />}
       {topic && <HelpSheet lang={language} initial={topic} close={() => setTopic(null)} />}
       {!configured ? (
         <View style={styles.center}>

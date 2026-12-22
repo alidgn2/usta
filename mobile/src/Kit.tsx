@@ -1,3 +1,4 @@
+import { urgent } from '../../src/help/emergency';
 import { copyUI as design } from '../../src/help/design';
 import mark from '../assets/mark.png';
 import assetElectrical from '../../public/services/electrical.webp';
@@ -267,7 +268,9 @@ export function TopBar({
   lang,
   change,
   help,
+  emergency,
 }: {
+  emergency: () => void;
   lang: Language;
   change: (l: Language) => void;
   help: () => void;
@@ -279,6 +282,10 @@ export function TopBar({
       <Text style={k.brand} numberOfLines={1} adjustsFontSizeToFit>
         PRISKOČI<Text style={{ color: '#b87854' }}>.</Text>
       </Text>
+      <Pressable accessibilityRole="button" accessibilityLabel={urgent.title[lang]} onPress={emergency}
+        style={{minHeight:44,justifyContent:'center'}}>
+        <Text style={{color:'#90421d',fontSize:13,fontWeight:'700',backgroundColor:'#fff1e5',padding:7,borderRadius:10}}>{urgent.short[lang]}</Text>
+      </Pressable>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={ui.center[lang]}
@@ -513,11 +520,11 @@ export const k = StyleSheet.create({
   touch: { minWidth: 44, minHeight: 46, justifyContent: 'center', alignItems: 'center' },
   top: {
     backgroundColor: 'white',
-    paddingHorizontal: 18,
+    paddingHorizontal: 12,
     paddingVertical: 6,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 9,
+    gap: 5,
   },
   brand: { fontSize: 22, fontWeight: '900', letterSpacing: -0.9, flex: 1, color: '#16392f' },
   count: {
