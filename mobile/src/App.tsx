@@ -13,6 +13,8 @@ import { PushControl, EraseControl } from './AccountControls';
 import { logout, usePush, type Notice } from './push';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { copyUI as design } from '../../src/help/design';
+import { RecoveryBoundary, recoveryText } from '../../src/help/RecoveryBoundary';
+import { reportKey, tally } from '../../src/help/diagnostics';
 import { menuText } from './translations';
 import { Portfolio, SettingsGroup } from './Portfolio';
 import { Icon, TopBar, Tabs, Scene, Welcome, k, type Tab, type Role } from './Kit';
@@ -179,10 +181,27 @@ const words = {
 } as const;
 
 export default function App() {
+  const [language, setLanguage] = useState<Language>('cnr');
+  const report = () => {
+    void AsyncStorage.getItem('priskoci-language').then(value => {
+      if (value === 'tr' || value === 'en' || value === 'ru' || value === 'cnr') setLanguage(value);
+    }).catch(() => {});
+    void AsyncStorage.getItem(reportKey)
+      .then(raw => AsyncStorage.setItem(reportKey, JSON.stringify(tally(raw, 'render'))))
+      .catch(() => {});
+  };
   return (
     <SafeAreaProvider>
-      <Main />
-      <LaunchIntro />
+      <RecoveryBoundary report={report} fallback={retry => (
+        <SafeAreaView style={styles.center}>
+          <Text style={styles.title}>PRISKOČI</Text>
+          <Text accessibilityRole="alert" style={styles.muted}>{recoveryText.title[language]}</Text>
+          <Button label={recoveryText.retry[language]} onPress={retry} />
+        </SafeAreaView>
+      )}>
+        <Main />
+        <LaunchIntro />
+      </RecoveryBoundary>
     </SafeAreaProvider>
   );
 }

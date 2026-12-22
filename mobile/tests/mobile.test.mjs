@@ -8,6 +8,16 @@ import { groups, topics, titles, ui } from '../../src/help/topics.ts';
 import { registerHooks } from 'node:module';
 import { chatInset } from '../src/keyboard.ts';
 import { parseOffer } from '../../src/help/offerInput.ts';
+import { tally } from '../../src/help/diagnostics.ts';
+
+test('diagnostics retain only known counters and reset on the next UTC day', () => {
+  const today = new Date('2026-12-22T12:00:00Z');
+  const first = tally('broken', 'render', today);
+  const second = tally(JSON.stringify({ ...first, email: 'private', counts: { render: 1, other: 8 } }), 'render', today);
+  assert.equal(second.counts.render, 2);
+  assert.doesNotMatch(JSON.stringify(second), /private|other/);
+  assert.equal(tally(JSON.stringify(second), undefined, new Date('2026-12-23')).counts.render, 0);
+});
 
 test('web and mobile agree on euro amounts and whole delivery days', () => {
   for (const price of ['12,50', '12.5', ' 12.50 '])
