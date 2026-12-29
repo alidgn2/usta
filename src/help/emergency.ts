@@ -14,6 +14,8 @@ export const services = {
   vet: l('Dežurni veterinar','Nöbetçi veteriner','On-call vet','Дежурный ветеринар'),
 };
 export const urgent = {
+  noCapital:l('Još nema objavljenih kontakata za Podgoricu.','Podgorica için henüz yayınlanmış işletme yok.','No listings in Podgorica yet.','В Подгорице пока нет опубликованных контактов.'),
+  more:l('Prikaži još','Daha fazla göster','Show more','Показать ещё'),
   title:l('Hitne usluge','Acil hizmetler','Urgent services','Срочные услуги'),
   short:l('Hitno','Acil','Urgent','Срочно'),
   intro:l('Pozovite direktno, bez prijave. Provjerite cijenu i dostupnost prije dolaska.','Üye olmadan doğrudan arayın. Hizmet almadan önce müsaitliği ve ücreti teyit edin.','Call directly without signing in. Confirm availability and price before booking.','Звоните без регистрации. Заранее уточните доступность и цену услуги.'),
@@ -53,32 +55,41 @@ export const whatsappUrl = (phone:string) => 'https://wa.me/' + phone.slice(1);
 
 export function useDirectory(client: SupabaseClient | null, manage = false, updated?: Date) {
   const [rows, setRows] = useState<Business[]>([]);
-  const [city, setCity] = useState('');
-  const [kind, setKind] = useState('');
+  const [city, changeCity] = useState(manage ? '' : 'podgorica');
+  const [kind, changeKind] = useState('');
+  const [cursor, setCursor] = useState({page:0,updated});
+  const page = cursor.updated === updated ? cursor.page : 0;
+  const setPage = (value:number) => setCursor({page:value,updated});
+  const [more, setMore] = useState(false);
+  const setCity = (value: string) => { changeCity(value); setPage(0); };
+  const setKind = (value: string) => { changeKind(value); setPage(0); };
   const [version, setVersion] = useState(0);
-  const [status, setStatus] = useState<'loading'|'ready'|'failed'>('loading');
+  const [status, setStatus] = useState<'loading'|'ready'|'failed'|'more'>('loading');
   useEffect(() => {
     let active = true;
     async function load() {
       if (!client) throw Error();
-      const result: Business[] = [];
-      for (let start = 0; ; start += 250) {
-        let query = client.from('emergency_directory').select('*').order('name').order('id');
-        if (!manage) query = query.eq('published',true).eq('consent',true);
-        const {data,error} = await query.range(start,start+249);
-        if (!active) return;
-        if (error || !data) throw Error();
-        result.push(...data);
-        if (data.length < 250) break;
-      }
-      setRows(result);
+      const size = 30;
+      let query = client.from('emergency_directory').select('*').order('name').order('id');
+      if (!manage) query = query.eq('published',true).eq('consent',true);
+      if (city) query = query.eq('city',city);
+      if (kind) query = query.eq('category',kind);
+      const {data,error} = await query.range(page * size, (page + 1) * size);
+      if (!active) return;
+      if (error || !data) throw Error();
+      setMore(data.length > size);
+      setRows(prev => {
+        const entries = page ? prev.concat(data.slice(0,size)) : data.slice(0,size);
+        return [...new Map(entries.map(row=>[row.id,row])).values()];
+      });
       setStatus('ready');
     }
-    setStatus('loading');
+    setStatus(page ? 'more' : 'loading');
     void load().catch(() => { if (active) setStatus('failed'); });
     return () => { active = false; };
-  },[client,manage,version,updated]);
-  return { city, kind, setCity, setKind, status, refresh:()=>setVersion(v=>v+1),
-    clear:()=>{setCity('');setKind('');}, empty:rows.length===0,
-    items:rows.filter(b=>(!city||b.city===city)&&(!kind||b.category===kind)) };
+  },[client,manage,version,updated,city,kind,page]);
+  return { city, kind, setCity, setKind, status, refresh:()=>{setPage(0);setVersion(v=>v+1);},
+    more, next:()=>setPage(page+1), defaultView:city==='podgorica'&&!kind,
+    clear:()=>{setCity('');setKind('');},
+    items:rows };
 }

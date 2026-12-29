@@ -48,12 +48,18 @@ export function Emergency({ manage=false, updated }: {manage?:boolean; updated?:
       <label>{u.city[lang]}<select className={input} value={d.city} onChange={e=>d.setCity(e.target.value)}><option value="">{u.all[lang]}</option>{townOptions}</select></label>
       <label>{u.service[lang]}<select className={input} value={d.kind} onChange={e=>d.setKind(e.target.value)}><option value="">{u.any[lang]}</option>{kindOptions}</select></label>
     </div>
+    {!manage && d.status==='ready' && !d.items.length && !d.kind && <div className="flex flex-wrap gap-2">
+      {kinds.map(k=>{
+        const Icon=icons[k];
+        return <button key={k} className="btn-secondary text-sm" onClick={()=>d.setKind(k)}><Icon size={17}/>{services[k][lang]}</button>;
+      })}
+    </div>}
     {error && !draft && <p className="text-red-700" role="alert">{error}</p>}
     {d.status==='loading' ? <p role="status">{t('common.loading')}</p> : d.status==='failed' ?
       <div role="alert">{u.failed[lang]} <button className="btn-secondary" onClick={d.refresh}>{u.retry[lang]}</button></div> :
       !d.items.length ? <div className="text-center py-10 rounded-2xl bg-forest-50 text-forest-700" role="status">
-        {d.empty?u.empty[lang]:u.none[lang]}
-        {(d.city||d.kind)&&<button className="block mx-auto mt-3 underline" onClick={d.clear}>{u.reset[lang]}</button>}
+        {d.defaultView?u.noCapital[lang]:d.city||d.kind?u.none[lang]:u.empty[lang]}
+        {(d.city||d.kind)&&<button className="block mx-auto mt-3 underline" onClick={d.clear}>{d.defaultView?u.all[lang]:u.reset[lang]}</button>}
       </div> :
       <div className="grid gap-4 lg:grid-cols-2">
         {d.items.map(b=>{
@@ -75,6 +81,8 @@ export function Emergency({ manage=false, updated }: {manage?:boolean; updated?:
           </article>;
         })}
       </div>}
+    {d.status==='more' && <p role="status">{t('common.loading')}</p>}
+    {d.status==='ready' && d.more && <button className="btn-secondary" onClick={d.next}>{u.more[lang]}</button>}
     {manage && draft && <Modal open title={draft.id?t('common.edit'):u.add[lang]} onClose={()=>{if(!busy)setDraft(null);}}>
       <form onSubmit={e=>{e.preventDefault();void save(draft);}}>
         <fieldset disabled={busy} className="space-y-4 text-sm font-medium min-w-0">
