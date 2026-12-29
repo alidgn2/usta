@@ -29,8 +29,8 @@ export function Emergency({lang,close}:{lang:Locale;close:()=>void}) {
       </View>
       {d.status==='loading'? <ActivityIndicator color="#255443"/> : d.status==='failed'?
         <View style={s.card}><Text style={s.copy}>{u.failed[lang]}</Text>{chip('retry',u.retry[lang],true,d.refresh)}</View> :
-        !d.items.length ? <View style={s.card}><Text style={s.copy}>{d.empty?u.empty[lang]:u.none[lang]}</Text>
-          {!!(d.kind||d.city)&&chip('reset',u.reset[lang],false,d.clear)}</View> :
+        !d.items.length ? <View style={s.card}><Text style={s.copy}>{d.defaultView?u.noCapital[lang]:d.city||d.kind?u.none[lang]:u.empty[lang]}</Text>
+          {!!(d.kind||d.city)&&chip('reset',d.defaultView?u.all[lang]:u.reset[lang],false,d.clear)}</View> :
         d.items.map(b=><View style={s.card} key={b.id}>
           <Text style={s.label}>{services[b.category][lang]} · {towns[b.city]}</Text>
           <Text style={s.title}>{b.name}</Text>
@@ -40,6 +40,8 @@ export function Emergency({lang,close}:{lang:Locale;close:()=>void}) {
             {b.whatsapp && <Pressable accessibilityRole="link" style={s.chip} onPress={()=>link(whatsappUrl(b.phone),b.phone)}><Text style={s.label}>WhatsApp</Text></Pressable>}
           </View>
         </View>)}
+      {d.status==='more' && <ActivityIndicator color="#255443"/>}
+      {d.status==='ready' && d.more && chip('more',u.more[lang],false,d.next)}
     </ScrollView>
   </Sheet>;
 }
