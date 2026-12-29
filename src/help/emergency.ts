@@ -11,7 +11,7 @@ export const services = {
   lockout: l('Hitno otvaranje vrata','Çilingir · Kapıda kalma','Emergency door opening','Аварийное открытие дверей'),
   battery: l('Startovanje kablovima','Akü takviyesi','Jump start','Запуск аккумулятора'),
   tire: l('Mobilni vulkanizer','Mobil lastikçi','Mobile tire service','Выездной шиномонтаж'),
-  vet: l('Dežurni veterinar','Nöbetçi veteriner','On-call vet','Дежурный ветеринар'),
+  vet: l('Hitna veterinarska pomoć','Acil Veteriner','Emergency vet','Срочная ветеринарная помощь'),
 };
 export const urgent = {
   noCapital:l('Još nema objavljenih kontakata za Podgoricu.','Podgorica için henüz yayınlanmış işletme yok.','No listings in Podgorica yet.','В Подгорице пока нет опубликованных контактов.'),
